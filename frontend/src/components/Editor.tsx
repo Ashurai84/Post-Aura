@@ -478,6 +478,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
       }
     } catch (error) {
       console.error("Error saving post:", error);
+      alert("Post generated successfully but failed to save in your profile. Please check your connection or try again.");
     }
   };
 
