@@ -202,6 +202,58 @@ export function CalendarPage({ posts, onSelectPost, onCreatePost, onSchedulePost
   const goNext = () => setAnchorDate((date) => (view === "month" ? addMonths(date, 1) : addWeeks(date, 1)));
   const goToday = () => setAnchorDate(new Date());
 
+  const todayButtonText = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const anchor = new Date(anchorDate);
+    anchor.setHours(0, 0, 0, 0);
+
+    // If anchor is exactly yesterday
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    if (isSameDay(anchor, yesterday)) {
+      return "Yesterday";
+    }
+
+    // If anchor is exactly tomorrow
+    const tomorrow = new Date(today);
+    tomorrow.setDate(today.getDate() + 1);
+    if (isSameDay(anchor, tomorrow)) {
+      return "Tomorrow";
+    }
+
+    if (view === "month") {
+      if (isSameMonth(anchor, today)) {
+        return "Today";
+      }
+      const prevMonth = subMonths(today, 1);
+      if (isSameMonth(anchor, prevMonth)) {
+        return "Last Month";
+      }
+      const nextMonth = addMonths(today, 1);
+      if (isSameMonth(anchor, nextMonth)) {
+        return "Next Month";
+      }
+    } else if (view === "week") {
+      const todayStartOfWeek = startOfWeek(today, { weekStartsOn: 1 });
+      const anchorStartOfWeek = startOfWeek(anchor, { weekStartsOn: 1 });
+
+      if (isSameDay(todayStartOfWeek, anchorStartOfWeek)) {
+        return "Today";
+      }
+      const prevWeekStart = startOfWeek(subWeeks(today, 1), { weekStartsOn: 1 });
+      if (isSameDay(anchorStartOfWeek, prevWeekStart)) {
+        return "Last Week";
+      }
+      const nextWeekStart = startOfWeek(addWeeks(today, 1), { weekStartsOn: 1 });
+      if (isSameDay(anchorStartOfWeek, nextWeekStart)) {
+        return "Next Week";
+      }
+    }
+
+    return "Today";
+  }, [anchorDate, view]);
+
   const title = view === "month"
     ? format(anchorDate, "MMMM yyyy")
     : `${format(visibleDays[0], "MMM d")} - ${format(visibleDays[6], "MMM d, yyyy")}`;
@@ -232,7 +284,7 @@ export function CalendarPage({ posts, onSelectPost, onCreatePost, onSchedulePost
                 <ChevronLeft className="h-4 w-4" />
               </Button>
               <Button variant="ghost" className="h-11 rounded-none border-x border-border px-7 text-base font-semibold" onClick={goToday}>
-                Today
+                {todayButtonText}
               </Button>
               <Button variant="ghost" size="icon" className="h-11 w-12 rounded-none" onClick={goNext} title="Next">
                 <ChevronRight className="h-4 w-4" />
