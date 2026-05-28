@@ -38,8 +38,10 @@ function getRazorpayInstance(): Razorpay | null {
 
 // Plan pricing in paise (1 INR = 100 paise)
 const PLAN_PRICING: Record<string, { amount: number; name: string }> = {
-  student: { amount: 299900, name: "PostAura Starter Plan" },   // ₹2,999
-  pro:     { amount: 499900, name: "PostAura Creator Plan" },    // ₹4,999
+  aura_plus:         { amount: 4900, name: "PostAura Aura+" },                   // ₹49
+  aura_plus_yearly:  { amount: 69900, name: "PostAura Aura+ (Yearly)" },        // ₹699
+  aura_teams:        { amount: 69900, name: "PostAura Aura Teams" },             // ₹699
+  aura_teams_yearly: { amount: 699900, name: "PostAura Aura Teams (Yearly)" },   // ₹6,999
 };
 
 // ── POST /api/payment/create-order ───────────────────────────
@@ -50,7 +52,7 @@ router.post("/create-order", verifyFirebaseToken, async (req: AuthRequest, res) 
     // Validate plan
     const planConfig = PLAN_PRICING[plan];
     if (!planConfig) {
-      return res.status(400).json({ error: "Invalid plan. Must be 'student' or 'pro'." });
+      return res.status(400).json({ error: "Invalid plan. Must be 'aura_plus', 'aura_plus_yearly', 'aura_teams', or 'aura_teams_yearly'." });
     }
 
     // Validate amount >= 100 paise (Razorpay minimum)

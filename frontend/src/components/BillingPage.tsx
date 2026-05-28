@@ -1,6 +1,26 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, Info, Sparkles, Loader2, AlertCircle } from "lucide-react";
+import { 
+  Check, 
+  Info, 
+  Sparkles, 
+  Loader2, 
+  AlertCircle, 
+  FileText, 
+  Zap, 
+  TrendingUp, 
+  Users, 
+  Send, 
+  Award, 
+  Layers, 
+  CheckCircle, 
+  Calendar, 
+  ShieldAlert, 
+  BarChart, 
+  ChevronDown, 
+  HelpCircle, 
+  Lock 
+} from "lucide-react";
 import { Button } from "./ui/button";
 import { auth } from "../firebase";
 import { getApiBase } from "../lib/api";
@@ -28,7 +48,7 @@ function loadRazorpayScript(): Promise<boolean> {
 }
 
 export function BillingPage() {
-  const [isYearly, setIsYearly] = useState(false);
+  const [isYearly, setIsYearly] = useState(true);
   const [isOrdering, setIsOrdering] = useState(false);
   const [isDemoMode, setIsDemoMode] = useState(true);
   const [paymentError, setPaymentError] = useState<string | null>(null);
@@ -39,7 +59,7 @@ export function BillingPage() {
     loadRazorpayScript();
   }, []);
 
-  const handleUpgrade = useCallback(async (plan: "student" | "pro") => {
+  const handleUpgrade = useCallback(async (plan: "aura_plus" | "aura_plus_yearly" | "aura_teams" | "aura_teams_yearly") => {
     setIsOrdering(true);
     setPaymentError(null);
     const apiBase = getApiBase();
@@ -185,16 +205,31 @@ export function BillingPage() {
   }, [isDemoMode, navigate]);
 
   return (
-    <div className="flex-1 overflow-y-auto bg-white p-8">
+    <div className="flex-1 overflow-y-auto bg-gray-50/50 p-8 font-sans">
       <div className="max-w-5xl mx-auto space-y-12 pb-20">
+        
+        {/* Urgency Alert Banner */}
+        <div className="bg-[#d4522a]/5 border border-[#d4522a]/25 rounded-2xl p-3.5 flex items-center justify-center gap-2 text-sm text-[#d4522a] font-medium max-w-2xl mx-auto animate-pulse">
+          <Sparkles className="h-4 w-4 shrink-0 text-[#d4522a]" />
+          <span>⚡ Early creator pricing active. Prices increase after beta.</span>
+        </div>
+
         <div className="text-center space-y-4">
-          <h1 className="text-4xl font-bold tracking-tight">Ready to save time on LinkedIn?</h1>
-          <div className="flex items-center justify-center gap-2">
-            <p className="text-muted-foreground text-lg">Tip: hover your cursor over each feature for more explanations.</p>
+          <h1 className="text-4xl font-extrabold tracking-tight text-gray-900 md:text-5xl">
+            Ready to save time on LinkedIn?
+          </h1>
+          <div className="flex flex-col items-center gap-2">
+            <p className="text-gray-500 text-lg max-w-lg mx-auto">
+              Tip: hover your cursor over each feature for more explanations.
+            </p>
             {/* Discreet demo toggle */}
             <button 
               onClick={() => setIsDemoMode(!isDemoMode)}
-              className={`text-[10px] px-2 py-0.5 rounded-full border ${isDemoMode ? 'bg-emerald-50 text-emerald-600 border-emerald-200' : 'bg-muted text-muted-foreground'}`}
+              className={`text-[10px] px-2.5 py-1 rounded-full border font-medium mt-1 transition-all ${
+                isDemoMode 
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 shadow-sm' 
+                  : 'bg-gray-100 text-gray-500 border-gray-200'
+              }`}
               title="Toggle Demo Mode (skips payment)"
             >
               Demo: {isDemoMode ? "ON" : "OFF"}
@@ -212,217 +247,261 @@ export function BillingPage() {
             </div>
           )}
           
-          <div className="flex items-center justify-center gap-3 pt-4">
-            <div className="relative flex items-center bg-muted/50 rounded-full p-1 border border-border">
+          {/* Monthly / Yearly Billing Toggle */}
+          <div className="flex flex-col items-center justify-center gap-3 pt-6">
+            <div className="relative flex items-center bg-gray-200/60 border border-gray-200 rounded-full p-1 max-w-[280px] w-full shadow-inner">
+              {/* Sliding pill container */}
+              <div 
+                className="absolute top-1 bottom-1 rounded-full bg-white shadow-sm border border-gray-200/50 transition-all duration-300 ease-out"
+                style={{
+                  left: isYearly ? '50%' : '4px',
+                  right: isYearly ? '4px' : '50%',
+                  width: 'calc(50% - 4px)'
+                }}
+              />
               <button 
                 onClick={() => setIsYearly(false)}
-                className={`px-6 py-2 rounded-full text-sm font-medium transition-colors ${!isYearly ? 'bg-white shadow-sm border border-border/50 text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                className={`w-1/2 py-2 rounded-full text-sm font-semibold z-10 transition-colors duration-200 ${
+                  !isYearly ? 'text-gray-900' : 'text-gray-500 hover:text-gray-800'
+                }`}
               >
                 Monthly
               </button>
               <button 
                 onClick={() => setIsYearly(true)}
-                className={`px-6 py-2 rounded-full text-sm font-medium transition-colors ${isYearly ? 'bg-[#333333] text-white shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                className={`w-1/2 py-2 rounded-full text-sm font-semibold z-10 transition-colors duration-200 ${
+                  isYearly ? 'text-gray-900' : 'text-gray-500 hover:text-gray-800'
+                }`}
               >
                 Yearly
               </button>
-              <span className="absolute -top-3 -right-2 bg-white text-xs font-semibold px-2 py-0.5 rounded-full border shadow-sm flex items-center gap-1">
-                Save 40% <span className="rotate-45 block">↗</span>
+            </div>
+            
+            {isYearly && (
+              <span className="bg-[#d4522a]/10 text-[#d4522a] text-xs font-bold px-3 py-1 rounded-full border border-[#d4522a]/20 animate-fade-in">
+                🔥 Locked-in Pricing (Save up to 40%)
               </span>
-            </div>
+            )}
           </div>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-6">
-          {/* Starter Plan */}
-          <div className="border border-border rounded-2xl p-6 bg-white flex flex-col hover:border-border/80 transition-colors shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-xl font-bold">Starter</h3>
-              <span className="bg-[#d4522a]/10 text-[#d4522a] text-xs font-bold px-2 py-1 rounded-md">40% off</span>
+        {/* Micro Social Proof / Trust Strip */}
+        <div className="text-center max-w-xl mx-auto border-y border-gray-200/50 py-3 mt-6">
+          <p className="text-xs font-semibold tracking-wider text-gray-400 uppercase">
+            Used by creators, founders & students building their audience online
+          </p>
+        </div>
+
+        {/* 3-Card Pricing Grid */}
+        <div className="grid md:grid-cols-3 gap-8 items-stretch pt-4">
+          
+          {/* Free Plan */}
+          <div className="border border-gray-200/80 rounded-3xl p-8 bg-white flex flex-col hover:border-gray-300 hover:scale-[1.02] hover:shadow-md transition-all duration-300 ease-out shadow-sm relative">
+            <div className="mb-6">
+              <h3 className="text-2xl font-bold text-gray-900 mb-1">Free</h3>
+              <p className="text-sm text-gray-400">Kickstart your audience building</p>
             </div>
-            <div className="mb-4">
-              <div className="flex items-end gap-2">
-                <span className="text-4xl font-bold">₹{isYearly ? "1,999" : "2,999"}</span>
-                <span className="text-muted-foreground line-through text-xl">₹{isYearly ? "2,999" : "4,999"}</span>
-                <span className="text-muted-foreground text-sm mb-1">/ month</span>
+            
+            <div className="mb-8">
+              <div className="flex items-end gap-1.5">
+                <span className="text-5xl font-extrabold text-gray-900 tracking-tight">₹0</span>
+                <span className="text-gray-400 text-sm mb-1">/ month</span>
               </div>
-              <p className="text-xs text-muted-foreground mt-2">ⓘ Annual payment of ₹{isYearly ? "23,988" : "35,988"}</p>
+              <p className="text-xs text-gray-400/80 mt-2">ⓘ Free forever</p>
             </div>
-            <p className="text-sm mb-6 min-h-[40px]">Start producing faster and better on LinkedIn.</p>
+
             <Button 
-              className="w-full bg-[#333333] hover:bg-[#222222] text-white mb-6 rounded-lg h-11"
-              onClick={() => handleUpgrade("student")}
-              disabled={isOrdering}
+              className="w-full bg-gray-100 hover:bg-gray-200 text-gray-800 mb-8 rounded-xl h-12 text-sm font-semibold transition-all border border-gray-200"
+              onClick={() => navigate("/")}
             >
-              {isOrdering ? <Loader2 className="h-5 w-5 animate-spin" /> : "Purchase plan"}
+              Start free
             </Button>
             
             <div className="space-y-4 flex-1">
-              <div>
-                <p className="font-semibold text-sm mb-2">Post generation:</p>
-                <div className="flex items-center gap-2 text-sm">
-                  <Check className="h-4 w-4 text-foreground shrink-0" />
-                  <span>20 credits /month</span>
-                </div>
-              </div>
-              <div>
-                <p className="font-semibold text-sm mb-2">Features:</p>
-                <ul className="space-y-2">
-                  {['Hooks generator', 'Ideas generator', 'Formatting and preview', 'Publishing and scheduling'].map(feature => (
-                    <li key={feature} className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Check className="h-4 w-4 text-foreground shrink-0" />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <p className="text-xs font-bold text-gray-400 tracking-wider uppercase">Included Features</p>
+              <ul className="space-y-3.5">
+                {[
+                  { text: "10 AI posts/month", icon: <FileText className="h-4.5 w-4.5 text-gray-400 shrink-0" /> },
+                  { text: "Basic hooks", icon: <Zap className="h-4.5 w-4.5 text-gray-400 shrink-0" /> },
+                  { text: "Limited inspiration", icon: <Sparkles className="h-4.5 w-4.5 text-gray-400 shrink-0" /> },
+                  { text: "Basic post scoring", icon: <TrendingUp className="h-4.5 w-4.5 text-gray-400 shrink-0" /> },
+                  { text: "Community support", icon: <Users className="h-4.5 w-4.5 text-gray-400 shrink-0" /> }
+                ].map((feat, i) => (
+                  <li key={i} className="flex items-center gap-3 text-[13.5px] text-gray-500 font-medium">
+                    {feat.icon}
+                    <span>{feat.text}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
+            <p className="text-[11px] text-center text-gray-400 mt-6 font-medium">No credit card required</p>
           </div>
 
-          {/* Creator Plan */}
-          <div className="border-2 border-[#d4522a]/50 rounded-2xl p-6 bg-white flex flex-col relative shadow-md transform md:-translate-y-2">
-            <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#d4522a] text-white text-xs font-bold px-3 py-1 rounded-full">
-              Most popular
+          {/* Aura+ Plan (Most Popular / Standard) */}
+          <div className="border-2 border-[#d4522a] rounded-3xl p-8 bg-white flex flex-col relative shadow-[0_0_35px_rgba(212,82,42,0.12)] scale-[1.01] hover:scale-[1.03] hover:shadow-[0_0_40px_rgba(212,82,42,0.18)] transition-all duration-300 ease-out">
+            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[#d4522a] text-white text-[11px] font-extrabold px-4 py-1.5 rounded-full uppercase tracking-wider flex items-center gap-1 shadow-sm">
+              <Sparkles className="h-3 w-3 fill-white" />
+              <span>Most Popular</span>
             </div>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-xl font-bold">Creator</h3>
-              <span className="bg-[#d4522a]/10 text-[#d4522a] text-xs font-bold px-2 py-1 rounded-md">40% off</span>
-            </div>
-            <div className="mb-4">
-              <div className="flex items-end gap-2">
-                <span className="text-4xl font-bold">₹{isYearly ? "3,499" : "4,999"}</span>
-                <span className="text-muted-foreground line-through text-xl">₹{isYearly ? "4,999" : "7,999"}</span>
-                <span className="text-muted-foreground text-sm mb-1">/ month</span>
+            
+            <div className="mb-6">
+              <div className="flex items-center gap-2 mb-1">
+                <h3 className="text-2xl font-bold text-gray-900">Aura+</h3>
+                <span className="bg-[#d4522a]/10 text-[#d4522a] text-[10px] font-extrabold px-2 py-0.5 rounded-md border border-[#d4522a]/20">
+                  Popular with students
+                </span>
               </div>
-              <p className="text-xs text-muted-foreground mt-2">ⓘ Annual payment of ₹{isYearly ? "41,988" : "59,988"}</p>
+              <p className="text-sm text-gray-400">Best for students & creators</p>
             </div>
-            <p className="text-sm mb-6 min-h-[40px]">Speed up your LinkedIn content strategy from A to Z.</p>
+            
+            <div className="mb-8">
+              <div className="flex items-end gap-1.5">
+                <span className="text-5xl font-extrabold text-gray-900 tracking-tight">
+                  ₹{isYearly ? "58" : "49"}
+                </span>
+                <span className="text-gray-400 text-sm mb-1">/ month</span>
+                {!isYearly && (
+                  <span className="text-gray-400 line-through text-base ml-1.5 mb-1">₹149</span>
+                )}
+              </div>
+              <p className="text-xs text-gray-500 font-semibold mt-2">
+                {isYearly 
+                  ? "ⓘ Billed annually (₹699/year - Save 40%)" 
+                  : "ⓘ Billed monthly (Beta pricing)"}
+              </p>
+            </div>
+
             <Button 
-              className="w-full bg-[#d4522a] hover:bg-[#a84121] text-white mb-6 rounded-lg h-11"
-              onClick={() => handleUpgrade("pro")}
+              className="w-full bg-[#d4522a] hover:bg-[#b03c18] text-white mb-8 rounded-xl h-12 text-sm font-bold shadow-md hover:shadow-lg transition-all"
+              onClick={() => handleUpgrade(isYearly ? "aura_plus_yearly" : "aura_plus")}
               disabled={isOrdering}
             >
-              {isOrdering ? <Loader2 className="h-5 w-5 animate-spin" /> : "Purchase plan"}
+              {isOrdering ? <Loader2 className="h-5 w-5 animate-spin mx-auto" /> : "Upgrade to Aura+"}
             </Button>
             
             <div className="space-y-4 flex-1">
-              <div>
-                <p className="font-semibold text-sm mb-2">Post generation:</p>
-                <div className="flex items-center gap-2 text-sm">
-                  <Check className="h-4 w-4 text-foreground shrink-0" />
-                  <span className="flex items-center gap-1">Unlimited posts <Sparkles className="h-3 w-3 text-amber-400" /></span>
-                </div>
-              </div>
-              <div>
-                <p className="font-semibold text-sm mb-2">All of the Starter plan, plus:</p>
-                <ul className="space-y-2">
-                  {['Inspiration library', 'Planned comments', 'Analytics dashboard', 'Priority support'].map(feature => (
-                    <li key={feature} className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Check className="h-4 w-4 text-foreground shrink-0" />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <p className="text-xs font-bold text-[#d4522a] tracking-wider uppercase">Premium Moat Features</p>
+              <ul className="space-y-3.5">
+                {[
+                  { text: "Up to 1000 AI generations/month", icon: <Sparkles className="h-4.5 w-4.5 text-[#d4522a] shrink-0" /> },
+                  { text: "LinkedIn publishing & scheduling", icon: <Send className="h-4.5 w-4.5 text-[#d4522a] shrink-0" /> },
+                  { text: "AI PostAura Score™", icon: <Award className="h-4.5 w-4.5 text-[#d4522a] shrink-0 font-extrabold" /> },
+                  { text: "Smart trend engine", icon: <TrendingUp className="h-4.5 w-4.5 text-[#d4522a] shrink-0" /> },
+                  { text: "Rewrite & hook optimization", icon: <Layers className="h-4.5 w-4.5 text-[#d4522a] shrink-0" /> }
+                ].map((feat, i) => (
+                  <li key={i} className="flex items-center gap-3 text-[13.5px] text-gray-700 font-semibold">
+                    {feat.icon}
+                    <span>{feat.text}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
+            <p className="text-[11px] text-center text-gray-400 mt-6 font-medium">Cancel anytime • No hidden charges</p>
           </div>
 
-          {/* Team Plan */}
-          <div className="border border-border rounded-2xl p-6 bg-white flex flex-col hover:border-border/80 transition-colors shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex bg-muted/50 rounded-full p-0.5 border border-border text-xs">
-                <button className="px-3 py-1 bg-white rounded-full shadow-sm font-medium">Team</button>
-                <button className="px-3 py-1 text-muted-foreground hover:text-foreground">Agency</button>
-              </div>
-              <span className="bg-[#d4522a]/10 text-[#d4522a] text-xs font-bold px-2 py-1 rounded-md">40% off</span>
+          {/* Aura Teams Plan */}
+          <div className="border border-gray-200/80 rounded-3xl p-8 bg-white flex flex-col hover:border-gray-300 hover:scale-[1.02] hover:shadow-md transition-all duration-300 ease-out shadow-sm relative">
+            <div className="mb-6">
+              <h3 className="text-2xl font-bold text-gray-900 mb-1">Aura Teams</h3>
+              <p className="text-sm text-gray-400">Built for startups & creator teams</p>
             </div>
-            <div className="mb-4">
-              <div className="flex items-end gap-2">
-                <span className="text-4xl font-bold">₹{isYearly ? "6,999" : "9,999"}</span>
-                <span className="text-muted-foreground line-through text-xl">₹{isYearly ? "9,999" : "15,999"}</span>
-                <div className="flex flex-col mb-1 text-xs text-muted-foreground leading-tight">
-                  <span>From</span>
-                  <span>/ month</span>
-                </div>
+            
+            <div className="mb-8">
+              <div className="flex items-end gap-1.5">
+                <span className="text-5xl font-extrabold text-gray-900 tracking-tight">
+                  ₹{isYearly ? "583" : "699"}
+                </span>
+                <span className="text-gray-400 text-sm mb-1">/ month</span>
               </div>
-              <p className="text-xs text-muted-foreground mt-2">ⓘ Annual payment of ₹{isYearly ? "83,988" : "119,988"}</p>
+              <p className="text-xs text-gray-500 font-semibold mt-2">
+                {isYearly 
+                  ? "ⓘ Billed annually (₹6,999/year - Save 2 months)" 
+                  : "ⓘ Billed monthly"}
+              </p>
             </div>
-            <p className="text-sm mb-6 min-h-[40px]">Turn your teams into ambassadors on LinkedIn.</p>
-            <Button variant="outline" className="w-full mb-2 rounded-lg h-11 border-border font-medium">Select number of seats</Button>
-            <p className="text-[10px] text-right text-muted-foreground mb-4">More information ↗</p>
+
+            <Button 
+              className="w-full bg-[#333333] hover:bg-[#222222] text-white mb-8 rounded-xl h-12 text-sm font-semibold transition-all shadow-sm"
+              onClick={() => handleUpgrade(isYearly ? "aura_teams_yearly" : "aura_teams")}
+              disabled={isOrdering}
+            >
+              {isOrdering ? <Loader2 className="h-5 w-5 animate-spin mx-auto" /> : "Start Aura Teams"}
+            </Button>
             
             <div className="space-y-4 flex-1">
-              <div>
-                <p className="font-semibold text-sm mb-2">Post generation:</p>
-                <div className="flex items-center gap-2 text-sm">
-                  <Check className="h-4 w-4 text-foreground shrink-0" />
-                  <span className="flex items-center gap-1">Unlimited posts <Sparkles className="h-3 w-3 text-amber-400" /></span>
-                </div>
-              </div>
-              <div>
-                <p className="font-semibold text-sm mb-2">All of the Creator plan, plus:</p>
-                <ul className="space-y-2">
-                  {['Multi-account management', 'Team schedule', 'Approval workflows', 'Dedicated account manager'].map(feature => (
-                    <li key={feature} className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Check className="h-4 w-4 text-foreground shrink-0" />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <p className="text-xs font-bold text-gray-400 tracking-wider uppercase">Team Capabilities</p>
+              <ul className="space-y-3.5">
+                {[
+                  { text: "Everything in Aura+", icon: <CheckCircle className="h-4.5 w-4.5 text-gray-600 shrink-0" /> },
+                  { text: "Multi-user workspace & collab", icon: <Users className="h-4.5 w-4.5 text-gray-600 shrink-0" /> },
+                  { text: "Shared content calendar", icon: <Calendar className="h-4.5 w-4.5 text-gray-600 shrink-0" /> },
+                  { text: "Team approval workflows", icon: <ShieldAlert className="h-4.5 w-4.5 text-gray-600 shrink-0" /> },
+                  { text: "Team scheduling & analytics", icon: <BarChart className="h-4.5 w-4.5 text-gray-600 shrink-0" /> }
+                ].map((feat, i) => (
+                  <li key={i} className="flex items-center gap-3 text-[13.5px] text-gray-500 font-medium">
+                    {feat.icon}
+                    <span>{feat.text}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
+            <p className="text-[11px] text-center text-gray-400 mt-6 font-medium">Cancel anytime • No hidden charges</p>
           </div>
         </div>
 
-        <div className="mt-20">
-          <h2 className="text-2xl font-bold text-center mb-8">Compare plans</h2>
-          <div className="border border-border rounded-xl overflow-hidden bg-white">
-            <table className="w-full text-sm text-left">
-              <thead className="bg-muted/30 text-foreground border-b border-border">
-                <tr>
-                  <th className="p-4 font-medium w-1/4"></th>
-                  <th className="p-4 font-semibold text-center border-l border-border/50">Starter</th>
-                  <th className="p-4 font-semibold text-center border-l border-border/50">Creator</th>
-                  <th className="p-4 font-semibold text-center border-l border-border/50">
-                    <div className="flex justify-center">
-                      <div className="flex bg-muted/50 rounded-full p-0.5 border border-border text-xs w-max">
-                        <button className="px-3 py-1 bg-white rounded-full shadow-sm font-medium">Team</button>
-                        <button className="px-3 py-1 text-muted-foreground">Agency</button>
-                      </div>
-                    </div>
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/50">
-                <tr className="bg-muted/10">
-                  <td colSpan={4} className="p-4 font-bold text-foreground">Content creation</td>
-                </tr>
-                <tr className="hover:bg-muted/30 transition-colors">
-                  <td className="p-4 text-muted-foreground flex items-center justify-between">Post generation <Info className="h-3 w-3 opacity-50" /></td>
-                  <td className="p-4 text-center border-l border-border/50">20 /month</td>
-                  <td className="p-4 text-center border-l border-border/50">Unlimited</td>
-                  <td className="p-4 text-center border-l border-border/50">Unlimited</td>
-                </tr>
-                <tr className="hover:bg-muted/30 transition-colors">
-                  <td className="p-4 text-muted-foreground flex items-center justify-between">AI modifications <Info className="h-3 w-3 opacity-50" /></td>
-                  <td className="p-4 text-center border-l border-border/50">
-                    <Check className="h-4 w-4 mx-auto text-foreground" />
-                    <span className="text-[10px] text-muted-foreground">Max 10/day</span>
-                  </td>
-                  <td className="p-4 text-center border-l border-border/50"><Check className="h-4 w-4 mx-auto text-foreground" /></td>
-                  <td className="p-4 text-center border-l border-border/50"><Check className="h-4 w-4 mx-auto text-foreground" /></td>
-                </tr>
-                <tr className="hover:bg-muted/30 transition-colors">
-                  <td className="p-4 text-muted-foreground flex items-center justify-between">Hooks generator <Info className="h-3 w-3 opacity-50" /></td>
-                  <td className="p-4 text-center border-l border-border/50"><Check className="h-4 w-4 mx-auto text-foreground" /></td>
-                  <td className="p-4 text-center border-l border-border/50"><Check className="h-4 w-4 mx-auto text-foreground" /></td>
-                  <td className="p-4 text-center border-l border-border/50"><Check className="h-4 w-4 mx-auto text-foreground" /></td>
-                </tr>
-              </tbody>
-            </table>
+        {/* Lock-in Guarantee Strip */}
+        <div className="bg-gray-100/80 rounded-2xl p-4 flex items-center justify-center gap-2 text-sm text-gray-500 font-semibold max-w-2xl mx-auto shadow-sm border border-gray-200/50">
+          <Lock className="h-4 w-4 shrink-0 text-gray-400" />
+          <span>🔒 Locked-in Pricing: Subscribe during beta and keep this pricing forever.</span>
+        </div>
+
+        {/* Interactive FAQ Section */}
+        <div className="mt-24 max-w-3xl mx-auto space-y-6 pt-8 border-t border-gray-200">
+          <div className="text-center space-y-2 mb-10">
+            <h2 className="text-3xl font-extrabold text-gray-900 tracking-tight">Frequently Asked Questions</h2>
+            <p className="text-gray-400 text-sm">Everything you need to know about our plans and terms.</p>
+          </div>
+          
+          <div className="space-y-4">
+            {[
+              {
+                q: "Can I cancel anytime?",
+                a: "Yes. You can cancel your subscription at any time with a single click in your settings panel. You will retain access until the end of your billing cycle."
+              },
+              {
+                q: "Do I need a credit card?",
+                a: "No credit card is required for the Free plan. For paid plans, we support UPI, net banking, debit cards, and credit cards."
+              },
+              {
+                q: "Will pricing increase later?",
+                a: "No. If you subscribe during our beta period, you lock in this exact pricing forever. Even if our standard pricing increases in the future, your rate will remain unchanged."
+              },
+              {
+                q: "Is LinkedIn publishing included?",
+                a: "Yes. Direct LinkedIn scheduling and publishing are fully integrated into both the Aura+ and Aura Teams plans."
+              }
+            ].map((faq, idx) => (
+              <details 
+                key={idx} 
+                className="group border border-gray-200/70 rounded-2xl bg-white p-5 [&_summary::-webkit-details-marker]:hidden transition-all duration-300"
+              >
+                <summary className="flex items-center justify-between cursor-pointer focus:outline-none select-none">
+                  <h3 className="font-bold text-gray-800 text-base group-hover:text-[#d4522a] transition-colors">
+                    {faq.q}
+                  </h3>
+                  <ChevronDown className="h-4 w-4 text-gray-400 group-open:rotate-180 transition-transform duration-200 shrink-0" />
+                </summary>
+                <p className="mt-4 text-gray-500 text-[14px] leading-relaxed border-t border-gray-100 pt-4 font-medium">
+                  {faq.a}
+                </p>
+              </details>
+            ))}
           </div>
         </div>
+
       </div>
     </div>
+  );
+}
   );
 }
