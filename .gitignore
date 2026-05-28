@@ -37,3 +37,9 @@ npm-debug.log*
 # Test coverage
 coverage/
 docs/firebase-applet-config.json
+
+# Screenshots & unused assets
+version 2 screenshots/
+"postaura_logo_system (1).html"
+*.html.tmp
+
