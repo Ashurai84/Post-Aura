@@ -75,7 +75,19 @@ router.post("/create-order", verifyFirebaseToken, async (req: AuthRequest, res) 
         updatedAt: FieldValue.serverTimestamp(),
       }, { merge: true });
 
-      return res.json({ demo: true, redirect_url: `${FRONTEND_URL}/payment/success?demo=true` });
+      // Dynamically resolve frontend URL using request origin or referer to prevent localhost redirect issues
+      const requestOrigin = req.get("origin") || req.get("referer");
+      let resolvedFrontendUrl = FRONTEND_URL;
+      if (requestOrigin) {
+        try {
+          const parsed = new URL(requestOrigin);
+          resolvedFrontendUrl = parsed.origin;
+        } catch {
+          // Fallback to FRONTEND_URL if URL parsing fails
+        }
+      }
+
+      return res.json({ demo: true, redirect_url: `${resolvedFrontendUrl}/payment/success?demo=true` });
     }
 
     const razorpayInstance = getRazorpayInstance();
