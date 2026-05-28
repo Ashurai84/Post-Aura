@@ -286,7 +286,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
   };
 
   const handleGenerate = async () => {
-    if (!rawInput.trim()) return;
+    if (isGenerating || !rawInput.trim()) return;
 
     const finalAudience = showAdvanced && customAudience ? customAudience : (selectedAction?.audience || "College Students");
     const finalTone = showAdvanced && customTone ? customTone : (selectedAction?.tone || "Conversational");
@@ -337,7 +337,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
   };
 
   const handleRegeneratePost = async () => {
-    if (!content || !topic || !audience || !tone) return;
+    if (isGenerating || !content || !topic || !audience || !tone) return;
 
     setIsGenerating(true);
     try {
@@ -373,7 +373,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
   };
 
   const handleIterate = async (instruction: string) => {
-    if (!content || !instruction.trim()) return;
+    if (isGenerating || !content || !instruction.trim()) return;
 
     setIsGenerating(true);
     try {
@@ -1123,6 +1123,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                           size="sm"
                           className="h-7 px-2 text-[10px] font-semibold text-orange-600 hover:bg-orange-100 dark:hover:bg-orange-500/20 transition-all"
                           onClick={() => {
+                            if (isGenerating) return;
                             setIsGenerating(true);
                             iteratePost(
                               content,

@@ -315,7 +315,7 @@ router.post("/ai/synthesize", validateBody(synthesizeBodySchema), verifyFirebase
       // Continue without voice profile - this is OK for local testing
     }
 
-    const rawResult = await aiService.synthesizePost(topic, takeaway || "", audience, tone, voiceProfile, targetHashtagCount);
+    const rawResult = await aiService.synthesizePost(topic, takeaway || "", audience, tone, voiceProfile, targetHashtagCount, req.user!.uid);
   await incrementUsage(req.user!.uid);
     const extractedHashtags = extractHashtags(rawResult);
     const safeHashtags = ensureMandatoryHashtags(extractedHashtags, topic || "", audience || "", targetHashtagCount);
@@ -405,7 +405,7 @@ router.post("/ai/iterate", validateBody(iterateBodySchema), verifyFirebaseToken,
     const { currentContent, instruction, topic, audience, hashtags, hashtagCount } = req.body;
     const targetHashtagCount = normalizeHashtagCount(hashtagCount);
     const lockedHashtags = Array.isArray(hashtags) ? hashtags.filter((tag) => typeof tag === "string") : [];
-    const rawResult = await aiService.iteratePost(currentContent, instruction, lockedHashtags, targetHashtagCount);
+    const rawResult = await aiService.iteratePost(currentContent, instruction, lockedHashtags, targetHashtagCount, req.user!.uid);
     await incrementUsage(req.user!.uid);
     const extractedHashtags = extractHashtags(rawResult);
     const safeHashtags = ensureMandatoryHashtags(

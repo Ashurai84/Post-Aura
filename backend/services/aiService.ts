@@ -1,213 +1,86 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// 🚀 AI Service: Google Gemini (Hybrid Free + Paid Rotation)
+// 🚀 AI Service: Centralized Provider Routing & Fallback
 // ═══════════════════════════════════════════════════════════════════════════
-// Free keys are loaded from GEMINI_API_KEY (comma-separated).
-// Paid key is loaded from GEMINI_PAID_KEY and kept last in the pool.
+// Delegated to AIProviderRouter for Groq -> Gemini failover and priority queue.
+// Double-layered caching is automatically applied for generic trend/inspiration queries.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { GoogleGenAI } from "@google/genai";
-import axios from "axios";
 import dotenv from "dotenv";
+import { generateCompletion, PriorityTier } from "./AIProviderRouter";
+import { getCachedGeneration, setCachedGeneration } from "./AICache";
+import { User } from "../models/User.model";
+
 dotenv.config();
 
-// ── Multi-Key Configuration ───────────────────────────────────────────────
 const pollinationsApiKey = process.env.POLLINATIONS_API_KEY;
-const KEY_EXHAUSTION_WINDOW_MS = 23 * 60 * 60 * 1000;
 
-// Parse free keys from GEMINI_API_KEY (comma-separated)
-const rawFreeKeys = process.env.GEMINI_API_KEY || "";
-const API_KEYS = rawFreeKeys
-  .split(",")
-  .map((k) => k.trim())
-  .filter((k) => k.length > 0);
+// ── Priority Helper ──────────────────────────────────────────────────────────
 
-const PAID_KEY = process.env.GEMINI_PAID_KEY?.trim() || null;
+/**
+ * Resolves the priority tier ('free' | 'pro' | 'teams') from a user's ID.
+ */
+async function getUserTier(userId?: string): Promise<PriorityTier> {
+  if (!userId) return "free";
+  try {
+    const userDoc = await User.findOne({ userId });
+    if (userDoc && userDoc.plan === "pro") {
+      const adminEmails = (process.env.ADMIN_EMAILS || "")
+        .split(",")
+        .map(e => e.trim().toLowerCase())
+        .filter(Boolean);
 
-const aiClients = API_KEYS.map((key) => new GoogleGenAI({ apiKey: key }));
-const paidClient = PAID_KEY ? new GoogleGenAI({ apiKey: PAID_KEY }) : null;
-const keyExhaustedAt = new Map<number, number>();
-
-if (PAID_KEY) {
-  console.log("✅ Gemini: Paid key loaded as emergency fallback");
-} else {
-  console.log("⚠️  Gemini: No paid key found. Running on free keys only.");
-}
-
-console.log(`
-╔══════════════════════════════════╗
-║     Gemini Key System Ready      ║
-╠══════════════════════════════════╣
-║ Free keys:  ${API_KEYS.length} loaded
-║ Paid key:   ${PAID_KEY ? "Yes ✅" : "No ⚠️ "}
-║ Model order: 1.5 → 2.0 → 2.5
-║ Daily capacity: ${API_KEYS.length * 1500} req/day
-╚══════════════════════════════════╝
-`);
-
-// Round-robin index for free keys only
-let currentKeyIndex = 0;
-
-function isKeyFresh(keyIndex: number): boolean {
-  const exhaustedAt = keyExhaustedAt.get(keyIndex) ?? null;
-  if (exhaustedAt === null) return true;
-  return Date.now() - exhaustedAt >= KEY_EXHAUSTION_WINDOW_MS;
-}
-
-function markKeyExhausted(keyIndex: number): void {
-  keyExhaustedAt.set(keyIndex, Date.now());
-}
-
-function getNextClient(usedKeys: Set<number>): { client: GoogleGenAI; keyIndex: number } | null {
-  if (aiClients.length === 0) return null;
-
-  for (let offset = 0; offset < aiClients.length; offset += 1) {
-    const keyIndex = (currentKeyIndex + offset) % aiClients.length;
-    if (usedKeys.has(keyIndex)) continue;
-    if (!isKeyFresh(keyIndex)) continue;
-
-    currentKeyIndex = (keyIndex + 1) % aiClients.length;
-    return { client: aiClients[keyIndex], keyIndex };
-  }
-
-  return null;
-}
-
-// Models in priority order — optimized for free-tier limits
-const MODELS = [
-  "gemini-1.5-flash",
-  "gemini-2.0-flash",
-  "gemini-2.5-flash",
-];
-
-function isRetryableError(err: unknown): boolean {
-  if (err && typeof err === "object" && "status" in err) {
-    const status = (err as any).status;
-    return status === 429 || status === 503;
-  }
-  const msg = err instanceof Error ? err.message : String(err);
-  return /429|503|RESOURCE_EXHAUSTED|UNAVAILABLE|quota|rate.?limit/i.test(msg);
-}
-
-function isQuotaExhausted(err: unknown): boolean {
-  const msg = err instanceof Error ? err.message : String(err);
-  const code = (err as any)?.status ?? (err as any)?.code ?? (err as any)?.httpCode ?? 0;
-  return (
-    code === 429 ||
-    /429|RESOURCE_EXHAUSTED|quota|rate.?limit|exceeded/i.test(msg)
-  );
-}
-
-async function callWithRotationAndFallback(
-  promptFn: (ai: GoogleGenAI, model: string) => Promise<string>,
-  maxRetries = 2, // Allow retries for 503 temporary overloads
-): Promise<string> {
-  if (aiClients.length === 0 && !paidClient) {
-    throw new Error("AI service is not configured. GEMINI_API_KEY / GEMINI_PAID_KEY is missing.");
-  }
-
-  let lastError: any = null;
-  const freeKeysAttempted = new Set<number>();
-
-  async function runModelsForKey(client: GoogleGenAI, keyIndex: number, isPaid: boolean): Promise<string | null> {
-    const paidIndex = API_KEYS.length;
-    const displayIndex = isPaid ? "PAID" : `${keyIndex + 1}/${API_KEYS.length}`;
-
-    for (const model of MODELS) {
-      for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
-        try {
-          const result = await promptFn(client, model);
-          if (!result) {
-            throw new Error("Empty response from Gemini");
-          }
-
-          if (isPaid) {
-            console.log(`[Gemini] PAID Key | ${model} ✓`);
-          } else {
-            console.log(`[Gemini] FREE Key ${displayIndex} | ${model} ✓`);
-          }
-          return result;
-        } catch (err: any) {
-          lastError = err;
-          const errMsg = err instanceof Error ? err.message : String(err);
-          const httpStatus = err?.status ?? err?.code ?? err?.httpCode ?? 0;
-          console.error(`[Gemini] Key ${displayIndex} | ${model} | Error (${httpStatus}): ${errMsg.slice(0, 200)}`);
-
-          if (isQuotaExhausted(err)) {
-            markKeyExhausted(isPaid ? paidIndex : keyIndex);
-            if (isPaid) {
-              console.log("[Gemini] ❌ Paid key also failed. All options exhausted.");
-            } else {
-              console.log(`[Gemini] FREE Key ${displayIndex} quota exhausted → trying next...`);
-            }
-            return null;
-          }
-
-          // If the API returned a 4xx/5xx that isn't quota, skip to next model
-          if (httpStatus >= 400 && httpStatus < 500) {
-            console.log(`[Gemini] Key ${displayIndex} | ${model} | Client error ${httpStatus}, skipping model...`);
-            break;
-          }
-
-          if (isRetryableError(err) && attempt < maxRetries) {
-            continue;
-          }
-          break;
-        }
+      if (userDoc.email && adminEmails.includes(userDoc.email.toLowerCase())) {
+        return "teams";
       }
+      return "pro";
     }
-
-    return null;
+  } catch (err: any) {
+    console.warn(`[AI Service] Failed to lookup user plan for ${userId}:`, err.message || err);
   }
-
-  // Step 1: Free keys only (round-robin), skipping keys in 23h cooldown.
-  while (freeKeysAttempted.size < aiClients.length) {
-    const entry = getNextClient(freeKeysAttempted);
-    if (!entry) {
-      break;
-    }
-
-    freeKeysAttempted.add(entry.keyIndex);
-    const result = await runModelsForKey(entry.client, entry.keyIndex, false);
-    if (result) {
-      return result;
-    }
-  }
-
-  // Step 2: Paid fallback only after all free keys are exhausted/unavailable.
-  const allFreeExhausted = aiClients.every((_, index) => !isKeyFresh(index));
-  if (!allFreeExhausted) {
-    // A free key may still be available but failed for non-quota reasons.
-    if (lastError) throw lastError;
-    throw new Error("Gemini request failed before fallback");
-  }
-
-  if (!paidClient) {
-    console.log("[Gemini] ❌ All keys exhausted");
-    throw new Error("quota: All free Gemini keys exhausted. Please try again tomorrow or upgrade to Pro for priority access.");
-  }
-
-  const paidIndex = API_KEYS.length;
-  if (!isKeyFresh(paidIndex)) {
-    console.log("[Gemini] ❌ All keys exhausted");
-    throw new Error("quota: All free and paid Gemini keys are exhausted. Please try again tomorrow.");
-  }
-
-  console.log("[Gemini] ⚠️  All free keys exhausted. Using PAID key.");
-  console.log("[Gemini] ⚠️  Using PAID fallback key");
-
-  const paidResult = await runModelsForKey(paidClient, paidIndex, true);
-  if (paidResult) {
-    return paidResult;
-  }
-
-  console.log("[Gemini] ❌ All keys exhausted");
-  if (lastError && isQuotaExhausted(lastError)) {
-    throw new Error("quota: All free and paid Gemini keys are exhausted. Please try again tomorrow.");
-  }
-  if (lastError) throw lastError;
-  throw new Error("All Gemini keys and models failed. Please try again later.");
+  return "free";
 }
 
+/**
+ * Helper to run completions with the double-layered cache pipeline for generic/inspiration prompts.
+ */
+async function callRouterWithCache(
+  prompt: string,
+  tier: PriorityTier,
+  temperature: number,
+  maxTokens = 1024
+): Promise<string> {
+  // Check if this query is a generic inspiration, trend, hook, or starter idea (doesn't contain specific takeaways)
+  const isCacheable =
+    /inspiration|trend|hook.?today|creator.?hooks|starter.?idea|inspiration.?feed/i.test(prompt) &&
+    !prompt.includes("TAKEAWAY:") &&
+    !prompt.includes("VOICE PROFILE");
+
+  if (isCacheable) {
+    const cached = await getCachedGeneration(prompt);
+    if (cached) {
+      console.log("[AI Service] Caching Hit! Serving from double-layered cache.");
+      return cached;
+    }
+  }
+
+  try {
+    const result = await generateCompletion(prompt, tier, { temperature, maxTokens });
+    
+    if (isCacheable && result) {
+      await setCachedGeneration(prompt, result, 1800); // 30 minutes TTL
+    }
+    
+    return result;
+  } catch (err: any) {
+    const errMsg = err.message || String(err);
+    if (errMsg.includes("traffic") || errMsg.includes("exhausted") || errMsg.includes("failed")) {
+      throw new Error("PostAura is experiencing high AI traffic right now. Please try again in a few moments.");
+    }
+    throw err;
+  }
+}
+
+// ── Core Service Functions ───────────────────────────────────────────────────
 
 export async function synthesizePost(
   topic: string,
@@ -216,6 +89,7 @@ export async function synthesizePost(
   tone: string,
   voiceProfile?: any,
   hashtagCount = 5,
+  userId?: string
 ): Promise<string> {
   // Build voice instructions from profile
   let voiceInstructions = "";
@@ -284,17 +158,11 @@ export async function synthesizePost(
     HashTags: Generate exactly ${hashtagCount} relevant hashtags.
   `;
 
-  return callWithRotationAndFallback(async (ai, model) => {
-    const response = await ai.models.generateContent({
-      model,
-      contents: prompt,
-      config: {
-        tools: [{ googleSearch: {} }],
-        temperature: 0.8,
-      },
-    });
-    return response.text || "";
-  });
+  // Dynamic Priority Resolution
+  const tier = await getUserTier(userId);
+
+  // Posts use 0.7 temperature
+  return callRouterWithCache(prompt, tier, 0.7);
 }
 
 export async function iteratePost(
@@ -302,6 +170,7 @@ export async function iteratePost(
   instruction: string,
   existingHashtags: string[] = [],
   hashtagCount = 5,
+  userId?: string
 ): Promise<string> {
   const prompt = `
     You are an expert LinkedIn copywriter editing an existing post.
@@ -323,18 +192,16 @@ export async function iteratePost(
     6. Return ONLY updated content.
   `;
 
-  return callWithRotationAndFallback(async (ai, model) => {
-    const response = await ai.models.generateContent({
-      model,
-      contents: prompt,
-      config: {
-        temperature: 0.7,
-      },
-    });
-    return response.text || "";
-  });
+  // Dynamic Priority Resolution
+  const tier = await getUserTier(userId);
+
+  // Iterations use 0.7 temperature
+  return callRouterWithCache(prompt, tier, 0.7);
 }
 
+/**
+ * Handles image generation via Pollinations AI. Keep intact as it is independent.
+ */
 export async function generateImage(prompt: string, size: "1K" | "2K" | "4K"): Promise<string> {
   let width = 1024;
   let height = 1024;
