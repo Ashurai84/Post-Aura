@@ -58,12 +58,13 @@ type CalendarEditorContext = {
   dateISO: string;
 };
 
-function Dashboard({ user, posts, activePostId, setActivePostId, onDeletePost }: { 
+function Dashboard({ user, posts, activePostId, setActivePostId, onDeletePost, isPro }: { 
   user: User, 
   posts: Post[], 
   activePostId: string | null, 
   setActivePostId: (id: string | null) => void,
   onDeletePost: (id: string) => void,
+  isPro: boolean,
 }) {
   const activePost = posts.find(p => p.id === activePostId) || null;
   const weekStart = getStartOfWeek();
@@ -129,12 +130,13 @@ function Dashboard({ user, posts, activePostId, setActivePostId, onDeletePost }:
         user={user}
         onNavigate={setActiveTab}
         activeTab={activeTab}
+        isPro={isPro}
       />
       
       <main className="flex-1 flex flex-col h-[100dvh] min-h-0 overflow-hidden">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col h-full min-h-0">
           <div className="v2-topbar px-8 py-4 flex items-center justify-between">
-            <TrialCountdown user={user} />
+            <TrialCountdown user={user} isPro={isPro} />
 
             <TabsList className="shadow-none border border-indigo-300/30 bg-white/10 text-white">
               <TabsTrigger value="editor" className="data-[state=active]:bg-white data-[state=active]:text-indigo-900 text-white/80">Editor</TabsTrigger>
@@ -256,6 +258,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [onboardingCompleted, setOnboardingCompleted] = useState<boolean | null>(null);
+  const [isPro, setIsPro] = useState(false);
   const [posts, setPosts] = useState<Post[]>([]);
   const [activePostId, setActivePostId] = useState<string | null>(null);
   const isAuthenticated = !!user || !!auth.currentUser;
@@ -271,6 +274,7 @@ export default function App() {
   useEffect(() => {
     if (!user) {
       setOnboardingCompleted(null);
+      setIsPro(false);
       return;
     }
 
@@ -279,8 +283,10 @@ export default function App() {
       if (snapshot.exists()) {
         const data = snapshot.data();
         setOnboardingCompleted(data?.onboardingCompleted === true);
+        setIsPro(data?.isPro === true);
       } else {
         setOnboardingCompleted(false);
+        setIsPro(false);
       }
     }, (error) => {
       console.error("Error checking user onboarding status:", error);
@@ -397,6 +403,7 @@ export default function App() {
               activePostId={activePostId} 
               setActivePostId={setActivePostId}
               onDeletePost={handleDeletePost}
+              isPro={isPro}
             />
           )
         ) : <Navigate to="/" replace />} />
@@ -417,6 +424,7 @@ export default function App() {
                   if (tab !== 'billing') window.location.href = '/dashboard';
                 }}
                 activeTab={'billing'}
+                isPro={isPro}
               />
               <BillingPage />
             </div>

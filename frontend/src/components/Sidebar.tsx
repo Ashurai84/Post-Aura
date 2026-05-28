@@ -37,6 +37,7 @@ interface SidebarProps {
   user: any;
   onNavigate: (tab: string) => void;
   activeTab: string;
+  isPro?: boolean;
 }
 
 function SectionLabel({ title, isCollapsed }: { title: string, isCollapsed?: boolean }) {
@@ -62,7 +63,7 @@ function NavRow({ icon, label, active = false, onClick, isCollapsed }: { icon: R
   );
 }
 
-export function Sidebar({ posts, activePostId, onSelectPost, onNewPost, onDeletePost, user, onNavigate, activeTab }: SidebarProps) {
+export function Sidebar({ posts, activePostId, onSelectPost, onNewPost, onDeletePost, user, onNavigate, activeTab, isPro = false }: SidebarProps) {
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const navigate = useNavigate();
@@ -126,25 +127,27 @@ export function Sidebar({ posts, activePostId, onSelectPost, onNewPost, onDelete
       </div>
 
       <div className={`pb-8 pt-4 space-y-3 relative shrink-0 mt-auto ${isCollapsed ? "px-2" : "px-5"}`}>
-        {hasEnded && !isCollapsed && (
+        {!isPro && hasEnded && !isCollapsed && (
           <div className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 flex items-center gap-2.5">
             <TriangleAlert className="h-4 w-4 text-orange-500 shrink-0" />
             <p className="text-xs font-medium text-orange-600">Your free trial has ended</p>
           </div>
         )}
-        {hasEnded && isCollapsed && (
+        {!isPro && hasEnded && isCollapsed && (
           <div className="rounded-lg border border-orange-200 bg-orange-50 p-2 flex items-center justify-center" title="Your free trial has ended">
             <TriangleAlert className="h-4 w-4 text-orange-500 shrink-0" />
           </div>
         )}
 
-        <Button 
-          onClick={() => navigate('/billing')}
-          title={isCollapsed ? "Choose a plan" : undefined}
-          className={`bg-[#d4522a] hover:bg-[#a84121] text-white h-10 w-full rounded-lg text-sm font-semibold tracking-wide flex items-center justify-center shadow-sm transition-all ${isCollapsed ? "p-0" : "gap-2"}`}
-        >
-          <PlusCircle className="h-4 w-4" /> {!isCollapsed && "Choose a plan"}
-        </Button>
+        {!isPro && (
+          <Button 
+            onClick={() => navigate('/billing')}
+            title={isCollapsed ? "Choose a plan" : undefined}
+            className={`bg-[#d4522a] hover:bg-[#a84121] text-white h-10 w-full rounded-lg text-sm font-semibold tracking-wide flex items-center justify-center shadow-sm transition-all ${isCollapsed ? "p-0" : "gap-2"}`}
+          >
+            <PlusCircle className="h-4 w-4" /> {!isCollapsed && "Choose a plan"}
+          </Button>
+        )}
 
         <div className="relative pt-2 flex flex-col">
           {isUserMenuOpen && (
@@ -236,7 +239,7 @@ export function Sidebar({ posts, activePostId, onSelectPost, onNewPost, onDelete
               {!isCollapsed && (
                 <div className="min-w-0 text-left flex flex-col justify-center">
                   <p className="text-sm font-medium leading-none truncate text-foreground mb-1">{user?.displayName || "User"}</p>
-                  <p className="text-[11px] leading-none text-muted-foreground truncate">Free plan</p>
+                  <p className="text-[11px] leading-none text-muted-foreground truncate">{isPro ? "Aura+ plan" : "Free plan"}</p>
                 </div>
               )}
             </div>

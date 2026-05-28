@@ -41,10 +41,10 @@ export function useTrialStatus(user: User | null | undefined) {
   return { timeLeft, hasEnded };
 }
 
-export function TrialCountdown({ user }: { user: User | null | undefined }) {
+export function TrialCountdown({ user, isPro = false }: { user: User | null | undefined; isPro?: boolean }) {
   const { timeLeft, hasEnded } = useTrialStatus(user);
 
-  if (!user) return null;
+  if (!user || isPro) return null;
 
   if (hasEnded) {
     return null; // Don't show red warning at the top, it kills the vibe
