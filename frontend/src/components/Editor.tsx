@@ -321,8 +321,8 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
       await savePost(rawInput, finalAudience, finalTone, generatedText, newHistory, generatedHashtags || [], generatedBestTime || null);
     } catch (error: any) {
       console.error("Synthesize error:", error);
-      if (error.message === "UPGRADE_REQUIRED") {
-        navigate('/billing');
+      if (error.message === "UPGRADE_REQUIRED" || error.message.includes("free posts") || error.message.includes("upgrade")) {
+        navigate('/billing', { state: { error: error.message } });
       } else if (error.message === "QUOTA_EXCEEDED") {
         alert("Gemini API quota exceeded. Try again later or check your plan.");
       } else {
@@ -390,8 +390,8 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
       await savePost(topic, audience, tone, result, newHistory, safeHashtags, bestPostingTime);
     } catch (error: any) {
       console.error("Iterate error:", error);
-      if (error.message === "UPGRADE_REQUIRED") {
-        navigate('/billing');
+      if (error.message === "UPGRADE_REQUIRED" || error.message.includes("free posts") || error.message.includes("upgrade")) {
+        navigate('/billing', { state: { error: error.message } });
       } else if (error.message === "QUOTA_EXCEEDED") {
         alert("Gemini API quota exceeded. Try again later.");
       } else {

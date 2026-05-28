@@ -50,7 +50,8 @@ export async function synthesizePost(
   });
 
   if (response.status === 402) {
-    throw new Error("UPGRADE_REQUIRED");
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.error || "UPGRADE_REQUIRED");
   }
 
   if (response.status === 429) {
@@ -92,7 +93,8 @@ export async function iteratePost(
   });
 
   if (response.status === 402) {
-    throw new Error("UPGRADE_REQUIRED");
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.error || "UPGRADE_REQUIRED");
   }
 
   if (response.status === 429) {
@@ -124,7 +126,8 @@ export async function generateImage(prompt: string, size: "1K" | "2K" | "4K"): P
   });
 
   if (response.status === 402) {
-    throw new Error("UPGRADE_REQUIRED");
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.error || "UPGRADE_REQUIRED");
   }
 
   if (response.status === 429) {

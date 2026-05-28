@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { 
   Check, 
   Info, 
@@ -53,6 +53,16 @@ export function BillingPage() {
   const [isDemoMode, setIsDemoMode] = useState(true);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Set initial payment error from location state if present (e.g. limit reached error redirection)
+  useEffect(() => {
+    if (location.state && (location.state as any).error) {
+      setPaymentError((location.state as any).error);
+      // Clear the state so it doesn't show again on reload
+      navigate(location.pathname, { replace: true });
+    }
+  }, [location, navigate]);
 
   // Preload Razorpay script on mount
   useEffect(() => {
@@ -299,7 +309,7 @@ export function BillingPage() {
           <div className="border border-gray-200/80 rounded-3xl p-8 bg-white flex flex-col hover:border-gray-300 hover:scale-[1.02] hover:shadow-md transition-all duration-300 ease-out shadow-sm relative">
             <div className="mb-6">
               <h3 className="text-2xl font-bold text-gray-900 mb-1">Free</h3>
-              <p className="text-sm text-gray-400">Kickstart your audience building</p>
+              <p className="text-sm text-gray-400">Start building your LinkedIn presence</p>
             </div>
             
             <div className="mb-8">
@@ -321,10 +331,10 @@ export function BillingPage() {
               <p className="text-xs font-bold text-gray-400 tracking-wider uppercase">Included Features</p>
               <ul className="space-y-3.5">
                 {[
-                  { text: "10 AI posts/month", icon: <FileText className="h-4.5 w-4.5 text-gray-400 shrink-0" /> },
-                  { text: "Basic hooks", icon: <Zap className="h-4.5 w-4.5 text-gray-400 shrink-0" /> },
-                  { text: "Limited inspiration", icon: <Sparkles className="h-4.5 w-4.5 text-gray-400 shrink-0" /> },
-                  { text: "Basic post scoring", icon: <TrendingUp className="h-4.5 w-4.5 text-gray-400 shrink-0" /> },
+                  { text: "3 AI-powered posts/month", icon: <FileText className="h-4.5 w-4.5 text-gray-400 shrink-0" /> },
+                  { text: "Basic hook generation", icon: <Zap className="h-4.5 w-4.5 text-gray-400 shrink-0" /> },
+                  { text: "Limited inspiration feed", icon: <Sparkles className="h-4.5 w-4.5 text-gray-400 shrink-0" /> },
+                  { text: "Basic PostAura Score™", icon: <Award className="h-4.5 w-4.5 text-gray-400 shrink-0" /> },
                   { text: "Community support", icon: <Users className="h-4.5 w-4.5 text-gray-400 shrink-0" /> }
                 ].map((feat, i) => (
                   <li key={i} className="flex items-center gap-3 text-[13.5px] text-gray-500 font-medium">

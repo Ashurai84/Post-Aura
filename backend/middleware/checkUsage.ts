@@ -36,8 +36,11 @@ export async function checkUsage(req: AuthRequest, res: Response, next: NextFunc
   }
 
   const freeGenerationsUsed = userData?.freeGenerationsUsed || 0;
-  if (freeGenerationsUsed >= 5) {
-    return res.status(402).json({ code: "UPGRADE_REQUIRED", error: "Free limit reached. Please upgrade to Pro." });
+  if (freeGenerationsUsed >= 3) {
+    return res.status(402).json({ 
+      code: "UPGRADE_REQUIRED", 
+      error: "You’ve used all your free posts this month. Upgrade to Aura+ for unlimited AI writing, post scoring, hooks, and LinkedIn publishing." 
+    });
   }
 
   next();

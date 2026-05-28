@@ -23,8 +23,8 @@ export function ImageGenerator() {
       setImageUrl(url);
     } catch (error: any) {
       console.error("Image generation error:", error);
-      if (error.message === "UPGRADE_REQUIRED") {
-        navigate('/billing');
+      if (error.message === "UPGRADE_REQUIRED" || error.message.includes("free posts") || error.message.includes("upgrade")) {
+        navigate('/billing', { state: { error: error.message } });
       } else if (error.message === "QUOTA_EXCEEDED") {
         alert(
           "Gemini API quota exceeded. Enable billing or upgrade your plan in Google AI Studio, then try again."
