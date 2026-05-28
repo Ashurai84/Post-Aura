@@ -38,8 +38,8 @@ function getRazorpayInstance(): Razorpay | null {
 
 // Plan pricing in paise (1 INR = 100 paise)
 const PLAN_PRICING: Record<string, { amount: number; name: string }> = {
-  student: { amount: 4900, name: "PostAura Student Plan" },   // ₹49
-  pro:     { amount: 9900, name: "PostAura Creator Plan" },    // ₹99
+  student: { amount: 299900, name: "PostAura Starter Plan" },   // ₹2,999
+  pro:     { amount: 499900, name: "PostAura Creator Plan" },    // ₹4,999
 };
 
 // ── POST /api/payment/create-order ───────────────────────────

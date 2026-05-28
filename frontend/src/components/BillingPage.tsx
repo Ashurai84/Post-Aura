@@ -242,11 +242,11 @@ export function BillingPage() {
             </div>
             <div className="mb-4">
               <div className="flex items-end gap-2">
-                <span className="text-4xl font-bold">${isYearly ? "29" : "49"}</span>
-                <span className="text-muted-foreground line-through text-xl">${isYearly ? "49" : "79"}</span>
+                <span className="text-4xl font-bold">₹{isYearly ? "1,999" : "2,999"}</span>
+                <span className="text-muted-foreground line-through text-xl">₹{isYearly ? "2,999" : "4,999"}</span>
                 <span className="text-muted-foreground text-sm mb-1">/ month</span>
               </div>
-              <p className="text-xs text-muted-foreground mt-2">ⓘ Annual payment of ${isYearly ? "348" : "588"}</p>
+              <p className="text-xs text-muted-foreground mt-2">ⓘ Annual payment of ₹{isYearly ? "23,988" : "35,988"}</p>
             </div>
             <p className="text-sm mb-6 min-h-[40px]">Start producing faster and better on LinkedIn.</p>
             <Button 
@@ -290,11 +290,11 @@ export function BillingPage() {
             </div>
             <div className="mb-4">
               <div className="flex items-end gap-2">
-                <span className="text-4xl font-bold">${isYearly ? "39" : "69"}</span>
-                <span className="text-muted-foreground line-through text-xl">${isYearly ? "69" : "115"}</span>
+                <span className="text-4xl font-bold">₹{isYearly ? "3,499" : "4,999"}</span>
+                <span className="text-muted-foreground line-through text-xl">₹{isYearly ? "4,999" : "7,999"}</span>
                 <span className="text-muted-foreground text-sm mb-1">/ month</span>
               </div>
-              <p className="text-xs text-muted-foreground mt-2">ⓘ Annual payment of ${isYearly ? "468" : "828"}</p>
+              <p className="text-xs text-muted-foreground mt-2">ⓘ Annual payment of ₹{isYearly ? "41,988" : "59,988"}</p>
             </div>
             <p className="text-sm mb-6 min-h-[40px]">Speed up your LinkedIn content strategy from A to Z.</p>
             <Button 
@@ -338,14 +338,14 @@ export function BillingPage() {
             </div>
             <div className="mb-4">
               <div className="flex items-end gap-2">
-                <span className="text-4xl font-bold">${isYearly ? "79" : "129"}</span>
-                <span className="text-muted-foreground line-through text-xl">${isYearly ? "129" : "215"}</span>
+                <span className="text-4xl font-bold">₹{isYearly ? "6,999" : "9,999"}</span>
+                <span className="text-muted-foreground line-through text-xl">₹{isYearly ? "9,999" : "15,999"}</span>
                 <div className="flex flex-col mb-1 text-xs text-muted-foreground leading-tight">
                   <span>From</span>
                   <span>/ month</span>
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground mt-2">ⓘ Annual payment of ${isYearly ? "948" : "1548"}</p>
+              <p className="text-xs text-muted-foreground mt-2">ⓘ Annual payment of ₹{isYearly ? "83,988" : "119,988"}</p>
             </div>
             <p className="text-sm mb-6 min-h-[40px]">Turn your teams into ambassadors on LinkedIn.</p>
             <Button variant="outline" className="w-full mb-2 rounded-lg h-11 border-border font-medium">Select number of seats</Button>
