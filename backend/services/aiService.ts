@@ -93,14 +93,13 @@ function isQuotaExhausted(err: unknown): boolean {
   const code = (err as any)?.status ?? (err as any)?.code ?? (err as any)?.httpCode ?? 0;
   return (
     code === 429 ||
-    code === 503 ||
-    /429|503|RESOURCE_EXHAUSTED|UNAVAILABLE|quota|rate.?limit|overloaded|capacity|exceeded/i.test(msg)
+    /429|RESOURCE_EXHAUSTED|quota|rate.?limit|exceeded/i.test(msg)
   );
 }
 
 async function callWithRotationAndFallback(
   promptFn: (ai: GoogleGenAI, model: string) => Promise<string>,
-  maxRetries = 0, // No retries — just rotate to next model/key instantly
+  maxRetries = 2, // Allow retries for 503 temporary overloads
 ): Promise<string> {
   if (aiClients.length === 0 && !paidClient) {
     throw new Error("AI service is not configured. GEMINI_API_KEY / GEMINI_PAID_KEY is missing.");

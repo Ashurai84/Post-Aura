@@ -186,9 +186,12 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
       setCurrentPostId(post.id || null);
       setHashtags(post.hashtags || []);
       if ((post.hashtags || []).length === 3 || (post.hashtags || []).length === 5 || (post.hashtags || []).length === 10) {
-        setHashtagCount((post.hashtags || []).length as 3 | 5 | 10);
+        const c = (post.hashtags || []).length as 3 | 5 | 10;
+        setHashtagCount(c);
+        prevHashtagCountRef.current = c;
       } else {
         setHashtagCount(5);
+        prevHashtagCountRef.current = 5;
       }
       setAlternativeHashtags([]);
       setBestPostingTime(post.bestPostingTime || null);
