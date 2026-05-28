@@ -149,6 +149,39 @@ export function Sidebar({ posts, activePostId, onSelectPost, onNewPost, onDelete
           </Button>
         )}
 
+        {isPro && !isCollapsed && (
+          <div className="rounded-2xl border border-[#d4522a]/15 bg-gradient-to-br from-[#d4522a]/10 to-amber-500/5 p-4 space-y-3 relative overflow-hidden shadow-xs">
+            <div className="flex items-center gap-2">
+              <span className="text-sm">✨</span>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#d4522a] dark:text-[#e86b43]">Aura+ Active Perks</p>
+            </div>
+            <div className="space-y-1.5 pl-0.5">
+              <div className="flex items-center gap-2 text-[11px] text-foreground/80 font-medium">
+                <span className="text-[#d4522a]">✓</span>
+                <span>Unlimited AI writing</span>
+              </div>
+              <div className="flex items-center gap-2 text-[11px] text-foreground/80 font-medium">
+                <span className="text-[#d4522a]">✓</span>
+                <span>Advanced post scoring</span>
+              </div>
+              <div className="flex items-center gap-2 text-[11px] text-foreground/80 font-medium">
+                <span className="text-[#d4522a]">✓</span>
+                <span>Smart trend engine</span>
+              </div>
+              <div className="flex items-center gap-2 text-[11px] text-foreground/80 font-medium">
+                <span className="text-[#d4522a]">✓</span>
+                <span>LinkedIn publishing</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {isPro && isCollapsed && (
+          <div className="rounded-lg border border-[#d4522a]/15 bg-[#d4522a]/5 p-2 flex items-center justify-center" title="Aura+ Active Perks">
+            <span className="text-xs">✨</span>
+          </div>
+        )}
+
         <div className="relative pt-2 flex flex-col">
           {isUserMenuOpen && (
             <>
