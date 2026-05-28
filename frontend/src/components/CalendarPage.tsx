@@ -62,6 +62,14 @@ function getPostStatus(post: Post): NonNullable<Post["status"]> | "draft" {
   return "draft";
 }
 
+function isPastDay(day: Date): boolean {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const target = new Date(day);
+  target.setHours(0, 0, 0, 0);
+  return target.getTime() < today.getTime();
+}
+
 function statusStyles(status: ReturnType<typeof getPostStatus>) {
   if (status === "published") {
     return "border-emerald-200 bg-emerald-50 text-emerald-800";
@@ -121,10 +129,12 @@ function DayActionMenu({
   onSchedulePost: (date: Date) => void;
   onInsertIdea: (date: Date) => void;
 }) {
+  const isPast = isPastDay(day);
+
   const actions = [
-    { label: "Create a post", icon: <Plus className="h-4 w-4" />, onClick: onCreatePost },
-    { label: "Schedule a post", icon: <CalendarPlus className="h-4 w-4" />, onClick: onSchedulePost },
-    { label: "Insert an idea", icon: <Lightbulb className="h-4 w-4" />, onClick: onInsertIdea },
+    { label: "Create a post", icon: <Plus className="h-4 w-4" />, onClick: onCreatePost, disabled: false },
+    { label: "Schedule a post", icon: <CalendarPlus className="h-4 w-4" />, onClick: onSchedulePost, disabled: isPast },
+    { label: "Insert an idea", icon: <Lightbulb className="h-4 w-4" />, onClick: onInsertIdea, disabled: false },
   ];
 
   return (
@@ -141,13 +151,20 @@ function DayActionMenu({
         <button
           key={action.label}
           type="button"
+          disabled={action.disabled}
           onClick={(event) => {
             event.stopPropagation();
-            action.onClick(day);
+            if (!action.disabled) {
+              action.onClick(day);
+            }
           }}
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold hover:bg-muted"
+          className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition-all ${
+            action.disabled
+              ? "opacity-40 cursor-not-allowed text-muted-foreground/60 bg-slate-50/50"
+              : "hover:bg-muted text-foreground"
+          }`}
         >
-          <span className="text-muted-foreground">{action.icon}</span>
+          <span className={action.disabled ? "text-muted-foreground/50" : "text-muted-foreground"}>{action.icon}</span>
           {action.label}
         </button>
       ))}
@@ -249,6 +266,7 @@ export function CalendarPage({ posts, onSelectPost, onCreatePost, onSchedulePost
                 {postsByDay.map(({ day, posts: dayPosts }, index) => {
                   const key = format(day, "yyyy-MM-dd");
                   const muted = !isSameMonth(day, anchorDate);
+                  const isPast = isPastDay(day);
                   const menuOpen = openMenuDate === key;
                   const rowIndex = Math.floor(index / 7);
                   const rowCount = Math.ceil(postsByDay.length / 7);
@@ -258,7 +276,13 @@ export function CalendarPage({ posts, onSelectPost, onCreatePost, onSchedulePost
                     <div
                       key={key}
                       onClick={() => setOpenMenuDate(menuOpen ? null : key)}
-                      className={`group relative min-h-0 border-b border-r border-border p-3 last:border-r-0 ${muted ? "bg-[repeating-linear-gradient(115deg,#fff_0,#fff_11px,#f1f1f3_12px,#f1f1f3_13px)] text-muted-foreground" : "bg-white"}`}
+                      className={`group relative min-h-0 border-b border-r border-border p-3 last:border-r-0 ${
+                        muted
+                          ? "bg-[repeating-linear-gradient(115deg,#fff_0,#fff_11px,#f1f1f3_12px,#f1f1f3_13px)] text-muted-foreground"
+                          : isPast
+                          ? "bg-slate-50/60 text-muted-foreground/60"
+                          : "bg-white"
+                      }`}
                     >
                       <div className="mb-2 flex items-center justify-between">
                         <span className={`flex h-7 min-w-7 items-center justify-center rounded-lg px-2 text-sm font-semibold ${isToday(day) ? "bg-primary text-primary-foreground" : ""}`}>
