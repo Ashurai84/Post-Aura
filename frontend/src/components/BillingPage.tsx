@@ -498,10 +498,7 @@ export function BillingPage() {
             ))}
           </div>
         </div>
-
       </div>
     </div>
-  );
-}
   );
 }
