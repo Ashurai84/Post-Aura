@@ -285,19 +285,20 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
     setPhase("input");
   };
 
-  const handleGenerate = async () => {
-    if (isGenerating || !rawInput.trim()) return;
+  const handleGenerate = async (inputOverride?: string) => {
+    const targetInput = inputOverride || rawInput;
+    if (isGenerating || !targetInput.trim()) return;
 
     const finalAudience = showAdvanced && customAudience ? customAudience : (selectedAction?.audience || "College Students");
     const finalTone = showAdvanced && customTone ? customTone : (selectedAction?.tone || "Conversational");
 
-    setTopic(rawInput);
+    setTopic(targetInput);
     setAudience(finalAudience);
     setTone(finalTone);
     setIsGenerating(true);
 
     try {
-      const { result: generatedText, voiceTags: tags, postsAnalyzed: count, hashtags: generatedHashtags, bestPostingTime: generatedBestTime } = await synthesizePost(rawInput, takeaway, finalAudience, finalTone, hashtagCount);
+      const { result: generatedText, voiceTags: tags, postsAnalyzed: count, hashtags: generatedHashtags, bestPostingTime: generatedBestTime } = await synthesizePost(targetInput, takeaway, finalAudience, finalTone, hashtagCount);
       setVoiceTags(tags);
       setPostsAnalyzed(count);
       setHashtags(generatedHashtags || []);
@@ -321,7 +322,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
         setShowPostQualityFeedback(true);
       }, 1500);
 
-      await savePost(rawInput, finalAudience, finalTone, generatedText, newHistory, generatedHashtags || [], generatedBestTime || null);
+      await savePost(targetInput, finalAudience, finalTone, generatedText, newHistory, generatedHashtags || [], generatedBestTime || null);
     } catch (error: any) {
       console.error("Synthesize error:", error);
       if (error.message === "UPGRADE_REQUIRED" || error.message.includes("free posts") || error.message.includes("upgrade")) {
@@ -788,8 +789,9 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                     <button
                       key={idx}
                       onClick={() => {
+                        if (isGenerating) return;
                         setRawInput(idea);
-                        setTimeout(() => inputRef.current?.focus(), 50);
+                        handleGenerate(idea);
                       }}
                       className="text-left px-5 py-3.5 rounded-2xl bg-white border border-border hover:border-primary/40 hover:bg-primary/5 transition-all text-sm font-medium flex items-center gap-3 text-foreground/90 group shadow-sm"
                     >
