@@ -132,7 +132,7 @@ function DayActionMenu({
   const isPast = isPastDay(day);
 
   const actions = [
-    { label: "Create a post", icon: <Plus className="h-4 w-4" />, onClick: onCreatePost, disabled: false },
+    { label: "Create a post", icon: <Plus className="h-4 w-4" />, onClick: onCreatePost, disabled: isPast },
     { label: "Schedule a post", icon: <CalendarPlus className="h-4 w-4" />, onClick: onSchedulePost, disabled: isPast },
     { label: "Insert an idea", icon: <Lightbulb className="h-4 w-4" />, onClick: onInsertIdea, disabled: false },
   ];

@@ -765,7 +765,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                   <div className="absolute bottom-4 right-4 flex items-center gap-2">
                     <span className="text-xs text-muted-foreground hidden sm:inline-block mr-2">Cmd + Enter</span>
                     <Button 
-                      onClick={handleGenerate}
+                      onClick={() => handleGenerate()}
                       disabled={!rawInput.trim() || isGenerating}
                       className="rounded-xl px-6 bg-[#d4522a] hover:bg-[#a84121] text-white shadow-md font-semibold h-11"
                     >
@@ -949,7 +949,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
 
               {/* Generate button */}
               <Button
-                onClick={handleGenerate}
+                onClick={() => handleGenerate()}
                 disabled={!rawInput.trim() || !takeaway.trim() || isGenerating}
                 className="premium-cta w-full h-14 rounded-2xl text-base font-semibold"
                 size="lg"
