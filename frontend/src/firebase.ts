@@ -8,7 +8,6 @@ import {
   signOut,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  OAuthProvider,
 } from "firebase/auth";
 import { getFirestore, doc, setDoc, getDoc, serverTimestamp, setLogLevel } from "firebase/firestore";
 import { getAnalytics, isSupported } from "firebase/analytics";
@@ -48,7 +47,6 @@ const firestoreDbId = import.meta.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID || "(d
 export const db = getFirestore(app, firestoreDbId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
-export const linkedinProvider = new OAuthProvider("linkedin.com");
 
 if (!import.meta.env.DEV) {
   setLogLevel("silent");
@@ -81,25 +79,6 @@ export const signInWithGoogle = async () => {
   }
 };
 
-export const signInWithLinkedIn = async () => {
-  try {
-    linkedinProvider.addScopes(["r_liteprofile", "r_emailaddress"]);
-    await signInWithPopup(auth, linkedinProvider);
-  } catch (error) {
-    const code = (error as { code?: string })?.code;
-    if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
-      await signInWithRedirect(auth, linkedinProvider);
-      return;
-    }
-
-    if (import.meta.env.DEV) {
-      console.error("Error signing in with LinkedIn", error);
-    } else {
-      console.error("Error signing in with LinkedIn");
-    }
-    throw error;
-  }
-};
 
 export const signUpWithEmail = async (email: string, password: string, displayName: string) => {
   try {
@@ -122,7 +101,7 @@ export const signUpWithEmail = async (email: string, password: string, displayNa
         planType: "free",
         planActivatedAt: null,
         planExpiresAt: null,
-        instamojoPaymentId: null,
+        razorpayPaymentId: null,
       });
     }
 
@@ -167,7 +146,7 @@ export const handleRedirectResult = async () => {
         planType: "free",
         planActivatedAt: null,
         planExpiresAt: null,
-        instamojoPaymentId: null,
+        razorpayPaymentId: null,
       });
     }
 

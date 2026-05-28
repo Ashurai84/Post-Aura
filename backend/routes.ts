@@ -1,14 +1,61 @@
 import express from "express";
+import rateLimit from "express-rate-limit";
+import { z } from "zod";
 import * as aiService from "./services/aiService";
 import paymentRoutes from "./routes/payment";
 import adminRoutes from "./routes/admin";
+import linkedinRoutes from "./routes/linkedin";
 import { verifyFirebaseToken, AuthRequest } from "./middleware/auth";
-import { checkUsage } from "./middleware/checkUsage";
+import { checkUsage, incrementUsage } from "./middleware/checkUsage";
 import { getAdminDb, FieldValue } from "./services/firebaseAdmin";
 import { Survey, SurveyResponse } from "./models/Survey.model";
 import { Feedback } from "./models/Feedback.model";
+import userRoutes from "./routes/user";
+
 
 const router = express.Router();
+
+const aiRateLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    res.status(429).send("Slow down. PostAura is for humans.");
+  },
+});
+
+const synthesizeBodySchema = z.object({
+  topic: z.string().min(1).max(500),
+  takeaway: z.string().max(500).optional(),
+  audience: z.string().min(1).max(100),
+  tone: z.string().min(1).max(50),
+  hashtagCount: z.number().min(3).max(10),
+});
+
+const iterateBodySchema = z.object({
+  currentContent: z.string().min(1).max(5000),
+  instruction: z.string().min(1).max(500),
+  topic: z.string().min(1).max(500).optional(),
+  audience: z.string().min(1).max(100).optional(),
+  hashtags: z.array(z.string()).optional(),
+  hashtagCount: z.number().min(3).max(10),
+});
+
+function validateBody(schema: z.ZodTypeAny) {
+  return (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: "Validation failed",
+        fieldErrors: parsed.error.flatten().fieldErrors,
+      });
+    }
+
+    req.body = parsed.data;
+    next();
+  };
+}
 
 console.log("[PostAura] Admin server router initialized");
 
@@ -68,10 +115,10 @@ function fallbackHashtags(topic: string, audience: string): string[] {
   return [...new Set([...words, ...base])].slice(0, 12);
 }
 
-function normalizeHashtagCount(value: unknown): 3 | 5 | 10 {
-  if (value === 3 || value === "3") return 3;
-  if (value === 10 || value === "10") return 10;
-  return 5;
+function normalizeHashtagCount(value: unknown): number {
+  const numericValue = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(numericValue)) return 5;
+  return Math.min(10, Math.max(3, Math.round(numericValue)));
 }
 
 function ensureMandatoryHashtags(extracted: string[], topic: string, audience: string, targetCount: number): string[] {
@@ -243,8 +290,15 @@ router.use("/payment", paymentRoutes);
 console.log("[PostAura] Mounting admin routes at /api/admin");
 router.use("/admin", adminRoutes);
 
+router.use("/linkedin", linkedinRoutes);
+router.use("/user", userRoutes);
+
+
+// Limit AI usage bursts per-IP on /api/ai/*
+router.use("/ai", aiRateLimiter);
+
 // AI routes with auth and usage check
-router.post("/ai/synthesize", verifyFirebaseToken, checkUsage, async (req: AuthRequest, res) => {
+router.post("/ai/synthesize", validateBody(synthesizeBodySchema), verifyFirebaseToken, checkUsage, async (req: AuthRequest, res) => {
   try {
     const { topic, takeaway, audience, tone, hashtagCount } = req.body;
     const targetHashtagCount = normalizeHashtagCount(hashtagCount);
@@ -262,6 +316,7 @@ router.post("/ai/synthesize", verifyFirebaseToken, checkUsage, async (req: AuthR
     }
 
     const rawResult = await aiService.synthesizePost(topic, takeaway || "", audience, tone, voiceProfile, targetHashtagCount);
+  await incrementUsage(req.user!.uid);
     const extractedHashtags = extractHashtags(rawResult);
     const safeHashtags = ensureMandatoryHashtags(extractedHashtags, topic || "", audience || "", targetHashtagCount);
     const result = appendHashtagLineIfMissing(rawResult, safeHashtags);
@@ -316,6 +371,23 @@ router.post("/ai/synthesize", verifyFirebaseToken, checkUsage, async (req: AuthR
     });
   } catch (error: any) {
     console.error("Synthesize error:", error);
+    console.error("Full error details:", JSON.stringify(error, null, 2));
+    if (error instanceof Error) {
+      console.error("Error stack:", error.stack);
+    }
+
+    // Log AI synthesis failure
+    try {
+      await getAdminDb().collection("analytics").add({
+        type: "ai-generation-failed",
+        userId: req.user?.uid || "unknown",
+        error: error.message || "Unknown synthesis error",
+        timestamp: FieldValue.serverTimestamp()
+      });
+    } catch (ae) {
+      console.warn("Failed to write AI synthesis failure analytics:", ae);
+    }
+
     if (isGeminiQuotaError(error)) {
       return res.status(429).json({
         code: "QUOTA_EXCEEDED",
@@ -328,12 +400,13 @@ router.post("/ai/synthesize", verifyFirebaseToken, checkUsage, async (req: AuthR
   }
 });
 
-router.post("/ai/iterate", verifyFirebaseToken, checkUsage, async (req, res) => {
+router.post("/ai/iterate", validateBody(iterateBodySchema), verifyFirebaseToken, checkUsage, async (req: AuthRequest, res) => {
   try {
     const { currentContent, instruction, topic, audience, hashtags, hashtagCount } = req.body;
     const targetHashtagCount = normalizeHashtagCount(hashtagCount);
     const lockedHashtags = Array.isArray(hashtags) ? hashtags.filter((tag) => typeof tag === "string") : [];
     const rawResult = await aiService.iteratePost(currentContent, instruction, lockedHashtags, targetHashtagCount);
+    await incrementUsage(req.user!.uid);
     const extractedHashtags = extractHashtags(rawResult);
     const safeHashtags = ensureMandatoryHashtags(
       extractedHashtags.length > 0 ? extractedHashtags : lockedHashtags,
@@ -345,6 +418,19 @@ router.post("/ai/iterate", verifyFirebaseToken, checkUsage, async (req, res) => 
     res.json({ result, hashtags: safeHashtags });
   } catch (error: any) {
     console.error("Iterate error:", error);
+
+    // Log AI iteration failure
+    try {
+      await getAdminDb().collection("analytics").add({
+        type: "ai-generation-failed",
+        userId: req.user?.uid || "unknown",
+        error: error.message || "Unknown iteration error",
+        timestamp: FieldValue.serverTimestamp()
+      });
+    } catch (ae) {
+      console.warn("Failed to write AI iteration failure analytics:", ae);
+    }
+
     if (isGeminiQuotaError(error)) {
       return res.status(429).json({
         code: "QUOTA_EXCEEDED",
@@ -361,6 +447,7 @@ router.post("/ai/generate-image", verifyFirebaseToken, checkUsage, async (req: A
   try {
     const { prompt, size } = req.body;
     const url = await aiService.generateImage(prompt, size);
+    await incrementUsage(req.user!.uid);
     
     // Log image generation analytics (with error handling)
     try {
@@ -385,6 +472,36 @@ router.post("/ai/generate-image", verifyFirebaseToken, checkUsage, async (req: A
     }
     // Do not leak internal error details to clients in production
     res.status(500).json({ error: "Internal server error. Please try again." });
+  }
+});
+
+router.post("/post-feedback", verifyFirebaseToken, async (req: AuthRequest, res) => {
+  try {
+    const { userId, userName, userEmail, postContent, topic, audience, tone, rating } = req.body;
+
+    if (!userId || !rating || !postContent) {
+      return res.status(400).json({ error: "Missing required fields" });
+    }
+
+    const db = getAdminDb();
+
+    await db.collection("analytics").add({
+      type: "post-feedback",
+      userId,
+      userName,
+      userEmail,
+      postContent: postContent.substring(0, 500),
+      topic,
+      audience,
+      tone,
+      rating,
+      timestamp: new Date(),
+    });
+
+    res.json({ success: true, message: "Feedback recorded" });
+  } catch (error: unknown) {
+    console.error("Post feedback save failed:", error);
+    res.status(500).json({ error: "Failed to save feedback" });
   }
 });
 

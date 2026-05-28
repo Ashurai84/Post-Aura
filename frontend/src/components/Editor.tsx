@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
 import { Input } from "./ui/input";
@@ -10,13 +11,14 @@ import {
   Undo2, History as HistoryIcon, Trash2, RotateCcw,
   Zap, Lightbulb, Flame, BookOpen, Trophy,
   ChevronDown, Sparkles, Pencil, Settings2,
-  ThumbsUp, ThumbsDown, Hash, Clock3
+  ThumbsUp, ThumbsDown, Hash, Clock3,
+  CalendarPlus, X
 } from "lucide-react";
 import { db, auth } from "../firebase";
 import { doc, updateDoc, setDoc, serverTimestamp, collection } from "firebase/firestore";
 import Markdown from "react-markdown";
-import { PaywallModal } from "./PaywallModal";
 import { getApiBase } from "../lib/api";
+import { Logo } from "./Logo";
 
 const HASHTAG_COUNT_OPTIONS: Array<3 | 5 | 10> = [3, 5, 10];
 
@@ -79,6 +81,13 @@ interface EditorProps {
   weeklyPostCount: number;
   weeklyGoal: number;
   postsToReview: Post[];
+  starterIdea?: string;
+  onStarterIdeaConsumed?: () => void;
+  calendarContext?: {
+    intent: "create" | "schedule";
+    dateISO: string;
+  } | null;
+  onClearCalendarContext?: () => void;
 }
 
 type EditorPhase = "select" | "input" | "result";
@@ -120,8 +129,9 @@ function extractHashtagsFromText(text: string): string[] {
 }
 
 // ── Component ──────────────────────────────────────────────────
-export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePost, weeklyPostCount, weeklyGoal, postsToReview }: EditorProps) {
+export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePost, weeklyPostCount, weeklyGoal, postsToReview, starterIdea, onStarterIdeaConsumed, calendarContext, onClearCalendarContext }: EditorProps) {
   // Core state
+  const navigate = useNavigate();
   const [phase, setPhase] = useState<EditorPhase>("select");
   const [selectedAction, setSelectedAction] = useState<typeof QUICK_ACTIONS[0] | null>(null);
   const [rawInput, setRawInput] = useState("");
@@ -140,7 +150,6 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
   // UI state
   const [isGenerating, setIsGenerating] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
-  const [showPaywall, setShowPaywall] = useState(false);
   const [iterationInstruction, setIterationInstruction] = useState("");
   const [copied, setCopied] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -154,10 +163,17 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
   const [hashtags, setHashtags] = useState<string[]>([]);
   const [hashtagCount, setHashtagCount] = useState<3 | 5 | 10>(5);
   const [bestPostingTime, setBestPostingTime] = useState<{ label: string; reason: string } | null>(null);
+  const [currentPostId, setCurrentPostId] = useState<string | null>(null);
   const [reviewMessage, setReviewMessage] = useState<string | null>(null);
+  const [isScheduling, setIsScheduling] = useState(false);
+  const [scheduleMessage, setScheduleMessage] = useState<string | null>(null);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const prevHashtagCountRef = useRef<3 | 5 | 10>(5);
+  const hookContainerRef = useRef<HTMLDivElement>(null);
+  const bodyContainerRef = useRef<HTMLDivElement>(null);
+  const hashtagsContainerRef = useRef<HTMLDivElement>(null);
+  const copyButtonRef = useRef<HTMLButtonElement>(null);
 
   // ── Sync with post prop ────────────────────────────────────
   useEffect(() => {
@@ -167,6 +183,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
       setTone(post.tone || "");
       setContent(post.content || "");
       setHistory(post.history || []);
+      setCurrentPostId(post.id || null);
       setHashtags(post.hashtags || []);
       if ((post.hashtags || []).length === 3 || (post.hashtags || []).length === 5 || (post.hashtags || []).length === 10) {
         setHashtagCount((post.hashtags || []).length as 3 | 5 | 10);
@@ -187,6 +204,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
       setAudience("");
       setTone("");
       setHistory([]);
+      setCurrentPostId(null);
       setShowAdvanced(false);
       setShowHistory(false);
       setIsEditing(false);
@@ -203,6 +221,28 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
       setTimeout(() => inputRef.current?.focus(), 100);
     }
   }, [phase]);
+
+  useEffect(() => {
+    if (!starterIdea) return;
+    setPhase("select");
+    setSelectedAction(null);
+    setRawInput(starterIdea);
+    setTakeaway("");
+    setContent("");
+    setTopic("");
+    setAudience("");
+    setTone("");
+    setHistory([]);
+    setHashtags([]);
+    setAlternativeHashtags([]);
+    setHashtagCount(5);
+    setBestPostingTime(null);
+    setShowAdvanced(false);
+    setShowHistory(false);
+    setIsEditing(false);
+    onStarterIdeaConsumed?.();
+    setTimeout(() => inputRef.current?.focus(), 100);
+  }, [starterIdea, onStarterIdeaConsumed]);
 
   // ── Regenerate hashtags when count changes in result phase ──
   useEffect(() => {
@@ -243,7 +283,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
   };
 
   const handleGenerate = async () => {
-    if (!rawInput.trim() || !takeaway.trim()) return;
+    if (!rawInput.trim()) return;
 
     const finalAudience = showAdvanced && customAudience ? customAudience : (selectedAction?.audience || "College Students");
     const finalTone = showAdvanced && customTone ? customTone : (selectedAction?.tone || "Conversational");
@@ -282,7 +322,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
     } catch (error: any) {
       console.error("Synthesize error:", error);
       if (error.message === "UPGRADE_REQUIRED") {
-        setShowPaywall(true);
+        navigate('/billing');
       } else if (error.message === "QUOTA_EXCEEDED") {
         alert("Gemini API quota exceeded. Try again later or check your plan.");
       } else {
@@ -351,7 +391,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
     } catch (error: any) {
       console.error("Iterate error:", error);
       if (error.message === "UPGRADE_REQUIRED") {
-        setShowPaywall(true);
+        navigate('/billing');
       } else if (error.message === "QUOTA_EXCEEDED") {
         alert("Gemini API quota exceeded. Try again later.");
       } else {
@@ -403,6 +443,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
     try {
       if (post?.id) {
         const postRef = doc(db, "posts", post.id);
+        setCurrentPostId(post.id);
         await updateDoc(postRef, {
           topic: t, audience: a, tone: tn, content: c, history: h,
           hashtags: tags,
@@ -429,6 +470,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
           createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
         };
         await setDoc(newPostRef, newPostData);
+        setCurrentPostId(newPostRef.id);
         onPostUpdated({ ...newPostData, id: newPostRef.id, createdAt: new Date(), updatedAt: new Date() } as Post);
       }
     } catch (error) {
@@ -440,7 +482,8 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
     const linkedInReadyContent = convertMarkdownBoldToUnicode(content);
     const fallbackHashtags = extractHashtagsFromText(linkedInReadyContent);
     const finalHashtags = hashtags.length > 0 ? hashtags : fallbackHashtags;
-    const hashtagLine = finalHashtags.length > 0 ? `\n\n${finalHashtags.join(" ")}` : "";
+    const containsHashtags = linkedInReadyContent.includes("#");
+    const hashtagLine = (!containsHashtags && finalHashtags.length > 0) ? `\n\n${finalHashtags.join(" ")}` : "";
     const fullText = `${linkedInReadyContent}${hashtagLine}`.trim();
     navigator.clipboard.writeText(fullText);
     setCopied(true);
@@ -475,6 +518,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
     setAudience("");
     setTone("");
     setHistory([]);
+    setCurrentPostId(null);
     setHashtags([]);
     setAlternativeHashtags([]);
     setHashtagCount(5);
@@ -482,7 +526,68 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
     setShowAdvanced(false);
     setShowHistory(false);
     setIsEditing(false);
+    onClearCalendarContext?.();
     onStartNewPost();
+  };
+
+  const calendarTargetDate = calendarContext ? new Date(calendarContext.dateISO) : null;
+  const calendarTargetLabel = calendarTargetDate
+    ? calendarTargetDate.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })
+    : "";
+
+  const getCalendarScheduledDate = () => {
+    if (!calendarTargetDate) return null;
+    const scheduledDate = new Date(calendarTargetDate);
+    scheduledDate.setHours(9, 0, 0, 0);
+    if (scheduledDate.getTime() <= Date.now()) {
+      scheduledDate.setTime(Date.now() + 10 * 60 * 1000);
+    }
+    return scheduledDate;
+  };
+
+  const handleScheduleForCalendarDate = async () => {
+    const postId = post?.id || currentPostId;
+    if (!postId || !calendarContext) return;
+
+    const scheduledDate = getCalendarScheduledDate();
+    if (!scheduledDate) return;
+
+    try {
+      setIsScheduling(true);
+      setScheduleMessage(null);
+      const user = auth.currentUser;
+      if (!user) throw new Error("You must be logged in to schedule a post.");
+      const token = await user.getIdToken();
+
+      const response = await fetch(`${getApiBase()}/api/linkedin/schedule`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          postId,
+          scheduledAt: scheduledDate.toISOString(),
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || "Failed to schedule post.");
+      }
+
+      setScheduleMessage(`Scheduled for ${scheduledDate.toLocaleString(undefined, {
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      })}.`);
+    } catch (error: any) {
+      console.error("Schedule error:", error);
+      setScheduleMessage(error.message || "Failed to schedule post.");
+    } finally {
+      setIsScheduling(false);
+    }
   };
 
   // ── Weekly Progress Ring ───────────────────────────────────
@@ -521,7 +626,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
       if (!user) return;
       const token = await user.getIdToken();
       
-      await fetch(`${getApiBase()}/api/admin/post-feedback`, {
+      await fetch(`${getApiBase()}/api/post-feedback`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({
@@ -550,48 +655,35 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
       <div className="flex-1 overflow-y-auto">
         <div className="max-w-3xl mx-auto w-full px-4 py-6 md:px-8 md:py-10 space-y-10">
 
-          {/* ── Weekly Progress ─────────────────────────── */}
-          <div className="premium-panel rounded-2xl p-5 md:p-6 flex items-start justify-between gap-5 animate-in fade-in duration-500">
-            <div className="flex items-start gap-4">
-              <div className="relative w-14 h-14 mt-0.5">
-                <svg className="w-12 h-12 -rotate-90" viewBox="0 0 40 40">
-                  <circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-muted/40" />
-                  <circle
-                    cx="20" cy="20" r="18" fill="none"
-                    stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"
-                    strokeDasharray={circumference} strokeDashoffset={strokeDashoffset}
-                    className={progressPercent >= 100 ? "text-emerald-500" : "text-primary"}
-                    style={{ transition: "stroke-dashoffset 0.6s ease" }}
-                  />
-                </svg>
-                <span className="absolute inset-0 flex items-center justify-center text-[11px] font-bold">
-                  {weeklyPostCount >= weeklyGoal ? "🎉" : `${weeklyPostCount}/${weeklyGoal}`}
-                </span>
-              </div>
-              <div className="space-y-1.5">
-                <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground font-semibold">Weekly Momentum</p>
-                <h2 className="text-lg md:text-2xl font-semibold tracking-tight">
-                  Don&apos;t fall behind. What did you do today?
-                </h2>
-                <p className="text-sm font-semibold">
-                  {weeklyPostCount >= weeklyGoal
-                    ? "Weekly goal hit! 🔥"
-                    : `${progressLeft} more to hit your goal`}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {weeklyPostCount >= weeklyGoal
-                    ? "You're outpacing most LinkedIn users"
-                    : "Keep the streak alive while your audience is paying attention."}
-                </p>
+          {/* ── Removed Getting Started block, moved to widget ── */}
+
+          {calendarContext && calendarTargetDate && (
+            <div className="rounded-2xl border border-primary/20 bg-white p-4 shadow-sm">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <CalendarPlus className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold">
+                      {calendarContext.intent === "schedule" ? "Scheduling post" : "Creating post"} for {calendarTargetLabel}
+                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Write the post normally. Postaura will keep this calendar date as workflow context.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onClearCalendarContext}
+                  className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  aria-label="Clear calendar context"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
             </div>
-            {weeklyPostCount > 0 && weeklyPostCount < weeklyGoal && (
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-700 bg-amber-50 dark:bg-amber-500/10 px-3.5 py-2 rounded-full border border-amber-200 dark:border-amber-500/20 shadow-sm whitespace-nowrap">
-                <Flame className="h-3 w-3" />
-                Keep going
-              </div>
-            )}
-          </div>
+          )}
 
           {/* ── Post Performance Review (24h+ unreviewed) ── */}
           {postsToReview.length > 0 && phase === "select" && (
@@ -636,7 +728,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
 
           {/* ═══════ PHASE: SELECT ═══════ */}
           {phase === "select" && (
-            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-500">
               {post?.id && (
                 <button
                   onClick={handleStartNew}
@@ -645,32 +737,82 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                   ← Clear selection & start a new post
                 </button>
               )}
-              <div className="text-center space-y-2 pt-2">
+              
+              {/* Top: Primary Action */}
+              <div className="space-y-4 pt-2">
                 <h2 className="text-3xl md:text-4xl font-bold tracking-tight">
-                  What did you do today?
+                  What's on your mind today?
                 </h2>
-                <p className="text-muted-foreground text-sm md:text-base">
-                  Pick the moment. PostAura turns it into a post people actually read.
-                </p>
+                <div className="relative">
+                  <textarea
+                    ref={inputRef}
+                    autoFocus
+                    value={rawInput}
+                    onChange={(e) => setRawInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                        handleGenerate();
+                      }
+                    }}
+                    placeholder="Type any idea, thought, or story here..."
+                    className="w-full min-h-[160px] resize-none p-6 rounded-3xl bg-white border border-border shadow-sm focus:border-primary focus:ring-4 focus:ring-primary/10 text-lg transition-all focus:outline-none"
+                  />
+                  <div className="absolute bottom-4 right-4 flex items-center gap-2">
+                    <span className="text-xs text-muted-foreground hidden sm:inline-block mr-2">Cmd + Enter</span>
+                    <Button 
+                      onClick={handleGenerate}
+                      disabled={!rawInput.trim() || isGenerating}
+                      className="rounded-xl px-6 bg-[#d4522a] hover:bg-[#a84121] text-white shadow-md font-semibold h-11"
+                    >
+                      {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : "Generate Post"}
+                    </Button>
+                  </div>
+                </div>
               </div>
 
-              <div className="grid gap-4">
-                {QUICK_ACTIONS.map((action) => (
-                  <button
-                    key={action.id}
-                    onClick={() => handleSelectAction(action)}
-                    className="premium-action-card group flex items-center gap-4 p-5 rounded-2xl text-left active:scale-[0.99]"
-                  >
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary/15 via-primary/10 to-transparent flex items-center justify-center text-primary group-hover:scale-110 transition-all shrink-0">
-                      {action.icon}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-base tracking-tight">{action.label}</p>
-                      <p className="text-xs text-muted-foreground truncate mt-1">{action.placeholder}</p>
-                    </div>
-                    <ArrowRight className="h-4 w-4 text-muted-foreground/50 group-hover:text-primary group-hover:translate-x-1 transition-all shrink-0" />
-                  </button>
-                ))}
+              {/* Below Input: Dynamic Suggestions */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-rose-500 font-semibold text-xs uppercase tracking-wider ml-1">
+                  <Flame className="h-4 w-4" /> Trending for you today
+                </div>
+                <div className="flex flex-col gap-2">
+                  {[
+                    "AI layoffs are rising — no one talks about this",
+                    "I built an MVP in 7 days — here’s what failed",
+                    "Most devs ignore this simple habit"
+                  ].map((idea, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => {
+                        setRawInput(idea);
+                        setTimeout(() => inputRef.current?.focus(), 50);
+                      }}
+                      className="text-left px-5 py-3.5 rounded-2xl bg-white border border-border hover:border-primary/40 hover:bg-primary/5 transition-all text-sm font-medium flex items-center gap-3 text-foreground/90 group shadow-sm"
+                    >
+                      <div className="h-2 w-2 rounded-full bg-primary/40 group-hover:bg-primary transition-colors shrink-0" />
+                      {idea}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Categories */}
+              <div className="space-y-3 pt-2">
+                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider ml-1">Turn into a post</div>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  {QUICK_ACTIONS.map((action) => (
+                    <button
+                      key={action.id}
+                      onClick={() => handleSelectAction(action)}
+                      className="group flex flex-col items-center gap-2 p-4 rounded-2xl bg-white border border-border hover:border-primary/40 hover:shadow-sm transition-all text-center"
+                    >
+                      <div className="w-10 h-10 rounded-xl bg-muted group-hover:bg-primary/10 flex items-center justify-center text-primary transition-colors">
+                        {action.icon}
+                      </div>
+                      <span className="font-semibold text-sm">{action.label}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           )}
@@ -844,6 +986,28 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                 </div>
               </div>
 
+              {calendarContext?.intent === "schedule" && calendarTargetDate && (
+                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+                  <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                    <div>
+                      <p className="text-sm font-bold text-amber-900">Ready to schedule this post?</p>
+                      <p className="mt-1 text-sm text-amber-800/80">
+                        Calendar target: {calendarTargetLabel}. Default publish time is 9:00 AM.
+                      </p>
+                      {scheduleMessage && <p className="mt-2 text-xs font-semibold text-amber-900">{scheduleMessage}</p>}
+                    </div>
+                    <Button
+                      onClick={handleScheduleForCalendarDate}
+                      disabled={!(post?.id || currentPostId) || isScheduling}
+                      className="rounded-xl bg-[#d4522a] hover:bg-[#a84121] text-white"
+                    >
+                      {isScheduling ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CalendarPlus className="mr-2 h-4 w-4" />}
+                      Schedule post
+                    </Button>
+                  </div>
+                </div>
+              )}
+
               {/* ── Post Card ─────────────────────────────── */}
               <div className="rounded-3xl border border-border/60 bg-card shadow-[0_24px_80px_-44px_rgba(15,23,42,0.45)] overflow-hidden transition-all duration-300">
                 {/* LinkedIn-style header */}
@@ -878,12 +1042,12 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                   ) : (
                     <>
                       {hookLine && (
-                        <div className="rounded-2xl border border-primary/25 bg-primary/5 px-4 py-3">
+                        <div ref={hookContainerRef} className="rounded-2xl border border-primary/25 bg-primary/5 px-4 py-3">
                           <p className="text-[11px] uppercase tracking-[0.16em] text-primary font-semibold mb-1">Hook</p>
                           <p className="text-lg md:text-xl leading-snug font-semibold tracking-tight">{hookLine}</p>
                         </div>
                       )}
-                      <div className="prose prose-sm max-w-none dark:prose-invert text-[15px] leading-relaxed">
+                      <div ref={bodyContainerRef} className="prose prose-sm max-w-none dark:prose-invert text-[15px] leading-relaxed">
                         <Markdown>{bodyMarkdown || content}</Markdown>
                       </div>
                     </>
@@ -903,6 +1067,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                     </Button>
                   </div>
                   <Button
+                    ref={copyButtonRef}
                     onClick={copyToClipboard}
                     className="premium-cta h-10 px-6 rounded-full font-semibold text-sm text-primary-foreground"
                   >
@@ -929,7 +1094,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
 
               {/* ── Best Post Time + Hashtags ─────────────── */}
               {(bestPostingTime || displayHashtags.length > 0) && (
-                <div className="grid gap-3 md:grid-cols-2 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                <div ref={hashtagsContainerRef} className="grid gap-3 md:grid-cols-2 animate-in fade-in slide-in-from-bottom-2 duration-300">
                   {bestPostingTime && (
                     <div className="bg-linear-to-r from-sky-500/10 to-indigo-500/5 border border-sky-500/20 rounded-xl p-4">
                       <div className="flex items-center gap-2 mb-2">
@@ -942,18 +1107,18 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                   )}
 
                   {displayHashtags.length > 0 && (
-                    <div className="bg-linear-to-r from-violet-500/10 to-fuchsia-500/5 border border-violet-500/20 rounded-xl p-4">
+                    <div className="bg-linear-to-r from-orange-500/10 to-amber-500/5 border border-orange-500/20 rounded-xl p-4">
                       <div className="flex items-center justify-between gap-2 mb-3">
                         <div className="flex items-center gap-2">
-                          <Hash className="h-4 w-4 text-violet-600" />
-                          <p className="text-xs font-semibold uppercase tracking-wider text-violet-700 dark:text-violet-400">
+                          <Hash className="h-4 w-4 text-orange-600" />
+                          <p className="text-xs font-semibold uppercase tracking-wider text-orange-700 dark:text-orange-400">
                             {alternativeHashtags.length > 0 ? "Alternative hashtags" : "Try different hashtags"}
                           </p>
                         </div>
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-7 px-2 text-[10px] font-semibold text-violet-600 hover:bg-violet-100 dark:hover:bg-violet-500/20 transition-all"
+                          className="h-7 px-2 text-[10px] font-semibold text-orange-600 hover:bg-orange-100 dark:hover:bg-orange-500/20 transition-all"
                           onClick={() => {
                             setIsGenerating(true);
                             iteratePost(
@@ -989,7 +1154,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                             {alternativeHashtags.map((tag) => (
                               <span
                                 key={tag}
-                                className="text-[11px] px-2 py-1 rounded-full bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/20 hover:bg-violet-500/20 cursor-pointer transition-colors"
+                                className="text-[11px] px-2 py-1 rounded-full bg-orange-500/10 text-orange-700 dark:text-orange-300 border border-orange-500/20 hover:bg-orange-500/20 cursor-pointer transition-colors"
                                 onClick={() => {
                                   setHashtags(alternativeHashtags);
                                   setAlternativeHashtags([]);
@@ -1258,20 +1423,8 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                   />
 
                   <div className="relative flex flex-col items-center gap-4">
-                    <div className="relative h-16 w-16">
-                      <motion.div
-                        className="absolute inset-0 rounded-full border-2 border-primary/35"
-                        animate={{ rotate: 360 }}
-                        transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-                      />
-                      <motion.div
-                        className="absolute inset-2 rounded-full border-2 border-sky-500/35"
-                        animate={{ rotate: -360 }}
-                        transition={{ duration: 1.6, repeat: Infinity, ease: "linear" }}
-                      />
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <Loader2 className="h-6 w-6 text-primary animate-spin" />
-                      </div>
+                    <div className="relative flex items-center justify-center h-32 w-32">
+                      <Logo variant="orbital" />
                     </div>
 
                     <div className="text-center">
@@ -1297,7 +1450,6 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
 
         </div>
       </div>
-      <PaywallModal isOpen={showPaywall} onClose={() => setShowPaywall(false)} />
     </div>
   );
 }

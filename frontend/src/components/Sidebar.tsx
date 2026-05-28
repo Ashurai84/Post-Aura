@@ -1,8 +1,32 @@
-import { Plus, LogOut, FileText, Sparkles, Brain, Trash2 } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import {
+  PlusCircle,
+  LogOut,
+  PenSquare,
+  Megaphone,
+  Lightbulb,
+  Compass,
+  LayoutGrid,
+  CalendarDays,
+  ChartLine,
+  MessageCircleMore,
+  ChevronsLeft,
+  TriangleAlert,
+  ChevronDown,
+  DollarSign,
+  BookOpen,
+  CreditCard,
+  Settings,
+  Wand2,
+  Trash2,
+} from "lucide-react";
 import { Button } from "./ui/button";
 import { ScrollArea } from "./ui/scroll-area";
 import { Post } from "../types";
 import { logOut } from "../firebase";
+import { useNavigate } from "react-router-dom";
+import { useTrialStatus } from "./TrialCountdown";
+import { Logo } from "./Logo";
 
 interface SidebarProps {
   posts: Post[];
@@ -11,87 +35,215 @@ interface SidebarProps {
   onNewPost: () => void;
   onDeletePost: (id: string) => void;
   user: any;
+  onNavigate: (tab: string) => void;
+  activeTab: string;
 }
 
-export function Sidebar({ posts, activePostId, onSelectPost, onNewPost, onDeletePost, user }: SidebarProps) {
+function SectionLabel({ title, isCollapsed }: { title: string, isCollapsed?: boolean }) {
+  if (isCollapsed) return <div className="h-px w-full bg-border/50 my-4" />;
+  return <p className="text-[11px] font-semibold tracking-wider text-muted-foreground/60 mb-2">{title}</p>;
+}
+
+function NavRow({ icon, label, active = false, onClick, isCollapsed }: { icon: ReactNode; label: string; active?: boolean; onClick?: () => void, isCollapsed?: boolean }) {
   return (
-    <div className="w-72 border-r border-border/60 bg-[linear-gradient(180deg,rgba(255,255,255,0.88),rgba(255,255,255,0.72))] dark:bg-[linear-gradient(180deg,rgba(18,18,24,0.9),rgba(18,18,24,0.78))] backdrop-blur-xl flex flex-col h-screen">
-      <div className="p-4 border-b border-border/60 space-y-3">
-        <div className="flex items-center justify-between">
-          <h1 className="font-semibold text-lg tracking-tight">PostAura</h1>
-          <Button variant="ghost" size="icon" onClick={onNewPost}>
-            <Plus className="h-4 w-4" />
-          </Button>
-        </div>
+    <button
+      onClick={onClick}
+      title={isCollapsed ? label : undefined}
+      className={`w-full flex items-center rounded-lg py-2 text-left transition-all ${
+        isCollapsed ? "justify-center px-0" : "gap-3 px-3"
+      } ${
+        active ? "text-[#d4522a] bg-[#d4522a]/10 font-medium" : "text-foreground/70 hover:bg-muted/50 hover:text-foreground font-medium"
+      }`}
+      type="button"
+    >
+      <span className="shrink-0">{icon}</span>
+      {!isCollapsed && <span className="text-[14px] leading-none">{label}</span>}
+    </button>
+  );
+}
 
-        <button
-          onClick={onNewPost}
-          className="premium-cta w-full h-11 rounded-xl text-sm font-semibold text-primary-foreground flex items-center justify-center gap-2"
+export function Sidebar({ posts, activePostId, onSelectPost, onNewPost, onDeletePost, user, onNavigate, activeTab }: SidebarProps) {
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const navigate = useNavigate();
+  const { hasEnded, timeLeft } = useTrialStatus(user);
+
+  return (
+    <aside className={`v2-sidebar flex flex-col h-full shrink-0 relative z-20 transition-all duration-300 ${isCollapsed ? "w-[72px]" : "w-64"}`}>
+      <div className={`pt-6 pb-4 shrink-0 ${isCollapsed ? "px-3" : "px-5"}`}>
+        <div className={`flex items-center px-1 ${isCollapsed ? "justify-center" : "justify-between"}`}>
+          {!isCollapsed ? (
+            <Logo variant="horizontal" className="text-foreground" />
+          ) : (
+            <Logo variant="icon" />
+          )}
+          <button 
+            className={`text-muted-foreground hover:text-foreground transition-transform ${isCollapsed ? "rotate-180 absolute -right-3 top-7 bg-white border border-border rounded-full p-0.5 shadow-sm" : ""}`}
+            type="button" 
+            aria-label="Toggle menu"
+            onClick={() => setIsCollapsed(!isCollapsed)}
+          >
+            <ChevronsLeft className="h-5 w-5" />
+          </button>
+        </div>
+      </div>
+
+      <div className={`flex-1 overflow-y-auto min-h-0 custom-scrollbar pb-2 ${isCollapsed ? "px-3" : "px-5"}`}>
+        <div className="space-y-4">
+          <div>
+            <SectionLabel title="CREATE" isCollapsed={isCollapsed} />
+            <div className="mt-1 space-y-0.5">
+              <NavRow isCollapsed={isCollapsed} icon={<PlusCircle className="h-5 w-5" />} label="Generator" active={activeTab === 'editor' && !activePostId} onClick={() => { onNavigate('editor'); onNewPost(); }} />
+              <NavRow isCollapsed={isCollapsed} icon={<PenSquare className="h-5 w-5" />} label="Editor" active={activeTab === 'editor' && !!activePostId} onClick={() => onNavigate('editor')} />
+              <NavRow isCollapsed={isCollapsed} icon={<Megaphone className="h-5 w-5" />} label="Hooks" />
+            </div>
+          </div>
+
+          <div>
+            <SectionLabel title="DISCOVER" isCollapsed={isCollapsed} />
+            <div className="mt-1 space-y-0.5">
+              <NavRow isCollapsed={isCollapsed} icon={<Lightbulb className="h-5 w-5" />} label="Ideas" active={activeTab === 'ideas'} onClick={() => onNavigate('ideas')} />
+              <NavRow isCollapsed={isCollapsed} icon={<Compass className="h-5 w-5" />} label="Inspirations" active={activeTab === 'inspirations'} onClick={() => onNavigate('inspirations')} />
+            </div>
+          </div>
+
+          <div>
+            <SectionLabel title="MANAGE" isCollapsed={isCollapsed} />
+            <div className="mt-1 space-y-0.5 flex flex-col">
+              <NavRow isCollapsed={isCollapsed} icon={<LayoutGrid className="h-5 w-5" />} label="My Posts" active={activeTab === 'myposts'} onClick={() => onNavigate('myposts')} />
+              <NavRow isCollapsed={isCollapsed} icon={<CalendarDays className="h-5 w-5" />} label="Calendar" active={activeTab === 'calendar'} onClick={() => onNavigate('calendar')} />
+            </div>
+          </div>
+
+          <div>
+            <SectionLabel title="MONITOR" isCollapsed={isCollapsed} />
+            <div className="mt-1 space-y-0.5">
+              <NavRow isCollapsed={isCollapsed} icon={<ChartLine className="h-5 w-5" />} label="Metrics" active={activeTab === 'metrics'} onClick={() => onNavigate('metrics')} />
+              <NavRow isCollapsed={isCollapsed} icon={<MessageCircleMore className="h-5 w-5" />} label="Engagement" active={activeTab === 'engagement'} onClick={() => onNavigate('engagement')} />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className={`pb-8 pt-4 space-y-3 relative shrink-0 mt-auto ${isCollapsed ? "px-2" : "px-5"}`}>
+        {hasEnded && !isCollapsed && (
+          <div className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 flex items-center gap-2.5">
+            <TriangleAlert className="h-4 w-4 text-orange-500 shrink-0" />
+            <p className="text-xs font-medium text-orange-600">Your free trial has ended</p>
+          </div>
+        )}
+        {hasEnded && isCollapsed && (
+          <div className="rounded-lg border border-orange-200 bg-orange-50 p-2 flex items-center justify-center" title="Your free trial has ended">
+            <TriangleAlert className="h-4 w-4 text-orange-500 shrink-0" />
+          </div>
+        )}
+
+        <Button 
+          onClick={() => navigate('/billing')}
+          title={isCollapsed ? "Choose a plan" : undefined}
+          className={`bg-[#d4522a] hover:bg-[#a84121] text-white h-10 w-full rounded-lg text-sm font-semibold tracking-wide flex items-center justify-center shadow-sm transition-all ${isCollapsed ? "p-0" : "gap-2"}`}
         >
-          <Sparkles className="h-4 w-4" /> New Post
-        </button>
-
-        <div className="rounded-xl border border-border/60 bg-card/80 p-3 space-y-2 shadow-sm">
-          <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground font-semibold">
-            <Brain className="h-3.5 w-3.5" /> Intelligence Layer
-          </div>
-          <p className="text-xs text-foreground/90">
-            <span className="font-semibold">Your voice:</span> Casual • Bold
-          </p>
-          <p className="text-xs text-foreground/90">
-            <span className="font-semibold">Your best posts:</span> Short + strong opinions
-          </p>
-        </div>
-      </div>
-      
-      <ScrollArea className="flex-1">
-        <div className="p-3 space-y-1.5">
-          {posts.map((post) => (
-            <div key={post.id} className="grid grid-cols-[1fr_auto] items-center gap-1.5">
-              <Button
-                variant={activePostId === post.id ? "secondary" : "ghost"}
-                className="w-full min-w-0 justify-start font-normal text-sm h-10 rounded-xl transition-all hover:scale-[1.01] hover:shadow-md"
-                onClick={() => onSelectPost(post.id!)}
-              >
-                <FileText className="mr-2 h-4 w-4 text-muted-foreground" />
-                <span className="truncate">{post.topic || "Untitled Post"}</span>
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-9 w-9 shrink-0 rounded-lg text-destructive hover:text-destructive hover:bg-destructive/10 border border-destructive/25"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (post.id) onDeletePost(post.id);
-                }}
-                title="Delete post"
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
-          ))}
-          {posts.length === 0 && (
-            <div className="p-4 text-center text-sm text-muted-foreground border border-dashed rounded-xl">
-              No posts yet. Create one!
-            </div>
-          )}
-        </div>
-      </ScrollArea>
-
-      <div className="p-4 border-t border-border/60 mt-auto flex items-center justify-between bg-card/50">
-        <div className="flex items-center gap-2 overflow-hidden">
-          {user?.photoURL && (
-            <img src={user.photoURL} alt="Avatar" className="w-8 h-8 rounded-full" referrerPolicy="no-referrer" />
-          )}
-          <div className="text-sm truncate">
-            <p className="font-medium truncate">{user?.displayName || "User"}</p>
-            <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
-          </div>
-        </div>
-        <Button variant="ghost" size="icon" onClick={logOut} title="Log out">
-          <LogOut className="h-4 w-4" />
+          <PlusCircle className="h-4 w-4" /> {!isCollapsed && "Choose a plan"}
         </Button>
+
+        <div className="relative pt-2 flex flex-col">
+          {isUserMenuOpen && (
+            <>
+              <div 
+                className="fixed inset-0 z-40" 
+                onClick={() => setIsUserMenuOpen(false)}
+              />
+              <div className="absolute bottom-full left-0 mb-2 w-full rounded-xl border border-border bg-background shadow-lg overflow-hidden flex flex-col z-50 py-1 origin-bottom-left animate-in fade-in zoom-in-95 duration-150">
+                <div className="px-4 py-3 border-b border-border">
+                  <p className="text-sm font-semibold">{user?.displayName || "Ashutosh rai"}</p>
+                  <p className="text-xs text-muted-foreground truncate">{user?.email || "raia40094@gmail.com"}</p>
+                </div>
+                
+                <button className="flex items-center gap-3 px-4 py-2 text-sm hover:bg-muted text-left transition-colors">
+                  <DollarSign className="h-4 w-4 text-pink-500" />
+                  <span className="font-semibold text-pink-600">Earn with referrals</span>
+                </button>
+                <button 
+                  onClick={() => {
+                    setIsUserMenuOpen(false);
+                    window.dispatchEvent(new CustomEvent("open-getting-started"));
+                  }}
+                  className="flex items-center gap-3 px-4 py-2 text-sm hover:bg-muted text-left text-foreground transition-colors w-full"
+                >
+                  <BookOpen className="h-4 w-4 text-muted-foreground" />
+                  Getting started tutorials
+                </button>
+                <div className="px-2 py-1">
+                  <button 
+                    onClick={() => {
+                      setIsUserMenuOpen(false);
+                      navigate('/billing');
+                    }}
+                    className="w-full flex items-center gap-3 px-2 py-2 text-sm bg-primary/10 hover:bg-primary/20 rounded-md text-left text-foreground transition-colors"
+                  >
+                    <CreditCard className="h-4 w-4 text-muted-foreground" />
+                    Subscribe to a plan
+                  </button>
+                </div>
+                <div className="px-2 py-1">
+                  <button className="w-full flex items-center justify-between px-2 py-2 text-sm bg-primary/10 hover:bg-primary/20 rounded-md text-left text-foreground transition-colors">
+                    <div className="flex items-center gap-3">
+                      <Wand2 className="h-4 w-4 text-muted-foreground" />
+                      Finish AI setup
+                    </div>
+                    <div className="h-2 w-2 rounded-full bg-[#d4522a]" />
+                  </button>
+                </div>
+                <button 
+                  onClick={() => {
+                    setIsUserMenuOpen(false);
+                    onNavigate('settings');
+                  }}
+                  className="w-full flex items-center gap-3 px-4 py-2 text-sm hover:bg-muted text-left text-foreground transition-colors"
+                >
+                  <Settings className="h-4 w-4 text-muted-foreground" />
+                  Account settings
+                </button>
+                <div className="border-t border-border mt-1 pt-1">
+                  <button onClick={logOut} className="w-full flex items-center gap-3 px-4 py-2 text-sm hover:bg-muted text-left text-foreground transition-colors">
+                    <LogOut className="h-4 w-4 text-muted-foreground" />
+                    Log out
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+
+          <button 
+            onClick={() => {
+              if (isCollapsed) {
+                setIsCollapsed(false);
+              } else {
+                setIsUserMenuOpen(!isUserMenuOpen);
+              }
+            }}
+            className={`flex items-center hover:bg-muted/60 p-2 rounded-xl transition-colors ${isUserMenuOpen && !isCollapsed ? "bg-muted/60" : ""} ${isCollapsed ? "justify-center" : "justify-between -mx-2"}`}
+            title={isCollapsed ? "Open user menu" : undefined}
+          >
+            <div className={`flex items-center gap-2.5 min-w-0 ${isCollapsed ? "justify-center" : ""}`}>
+              {user?.photoURL ? (
+                <img src={user.photoURL} alt="Avatar" className="w-8 h-8 rounded-full border border-border object-cover" referrerPolicy="no-referrer" />
+              ) : (
+                <div className="w-8 h-8 rounded-full bg-[#d4522a]/10 border border-[#d4522a]/20 flex items-center justify-center text-[#d4522a] font-medium text-xs">
+                  {user?.displayName?.[0] || "A"}
+                </div>
+              )}
+              {!isCollapsed && (
+                <div className="min-w-0 text-left flex flex-col justify-center">
+                  <p className="text-sm font-medium leading-none truncate text-foreground mb-1">{user?.displayName || "User"}</p>
+                  <p className="text-[11px] leading-none text-muted-foreground truncate">Free plan</p>
+                </div>
+              )}
+            </div>
+            {!isCollapsed && <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform duration-200 ${isUserMenuOpen ? "rotate-180" : ""}`} />}
+          </button>
+        </div>
       </div>
-    </div>
+    </aside>
   );
 }

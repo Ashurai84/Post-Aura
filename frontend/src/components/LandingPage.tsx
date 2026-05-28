@@ -111,8 +111,33 @@ export function LandingPage() {
       <nav className="fixed top-0 w-full z-50 border-b border-white/15 bg-[#0f1116]/78 backdrop-blur-xl">
         <div className="flex items-center justify-between p-4 max-w-7xl mx-auto">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center border border-white/20 bg-white/10">
-              <Linkedin className="h-5 w-5 text-[#F5F3EE]" />
+            <div className="flex items-center justify-center">
+              <svg width="52" height="52" viewBox="0 0 80 80">
+                <defs>
+                  <style dangerouslySetInnerHTML={{__html: `
+                    .ring1{transform-origin:40px 40px;animation:spin1 8s linear infinite}
+                    .ring2{transform-origin:40px 40px;animation:spin2 5s linear infinite}
+                    .ring3{transform-origin:40px 40px;animation:spin3 3s linear infinite}
+                    .glow{animation:glowpulse 2s ease-in-out infinite}
+                    @keyframes spin1{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+                    @keyframes spin2{from{transform:rotate(0deg)}to{transform:rotate(-360deg)}}
+                    @keyframes spin3{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+                    @keyframes glowpulse{0%,100%{opacity:1}50%{opacity:0.6}}
+                  `}} />
+                </defs>
+                <circle cx="40" cy="40" r="38" fill="none" stroke="rgba(212,82,42,0.08)" strokeWidth="1"/>
+                <g className="ring1">
+                  <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(212,82,42,0.15)" strokeWidth="1" strokeDasharray="6 10"/>
+                </g>
+                <g className="ring2">
+                  <circle cx="40" cy="40" r="24" fill="none" stroke="rgba(212,82,42,0.25)" strokeWidth="1.5" strokeDasharray="4 8"/>
+                </g>
+                <g className="ring3">
+                  <circle cx="40" cy="40" r="16" fill="none" stroke="rgba(212,82,42,0.4)" strokeWidth="1" strokeDasharray="2 6"/>
+                </g>
+                <circle cx="40" cy="40" r="10" fill="#D4522A" className="glow"/>
+                <text x="40" y="44.5" textAnchor="middle" fill="#F5F0E8" fontFamily="Georgia,serif" fontStyle="italic" fontSize="12">P</text>
+              </svg>
             </div>
             <span className="font-bold text-lg tracking-tight text-[#F5F3EE]">PostAura</span>
           </div>
@@ -151,15 +176,15 @@ export function LandingPage() {
             <motion.div initial="hidden" animate="visible" variants={staggerContainer} className="space-y-6">
               <motion.div variants={fadeUp} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/12 text-[#e9dfd1] text-xs sm:text-sm font-medium border border-white/15">
                 <Sparkles className="h-4 w-4 text-[#ffd4a8]" />
-                <span>Made for creators who keep skipping LinkedIn</span>
+                <span>Don't know what to post? Post anyway.</span>
               </motion.div>
 
               <motion.h1 variants={fadeUp} className="max-w-3xl text-3xl md:text-5xl xl:text-6xl font-bold leading-[1.06] tracking-tight text-[#f8f5ef]">
-                Turn 1-2 messy lines into a LinkedIn post in your voice.
+                Don't know what to post? Post anyway.
               </motion.h1>
 
               <motion.p variants={fadeUp} className="text-base md:text-lg text-[#d8d0c3] max-w-xl leading-relaxed">
-                No prompts. No rewrite loop. Just daily visibility with less effort.
+                Type 1–2 messy lines. We turn it into a LinkedIn post. Copy. Post. Done.
               </motion.p>
 
               <motion.div variants={fadeUp} className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl">
@@ -427,7 +452,7 @@ export function LandingPage() {
                   before: "Our first paying user churned in 4 days.",
                   beforeColor: "from-red-50 to-pink-50",
                   after: "Our first paying user churned in four days. Not because of features—because onboarding felt heavy. We're rebuilding the experience before adding anything new. That's what matters. #StartupLessons",
-                  afterColor: "from-indigo-50 to-purple-50",
+                  afterColor: "from-orange-50 to-amber-50",
                 },
               ].map((item, index) => (
                 <motion.div
@@ -503,7 +528,7 @@ export function LandingPage() {
                     role: "Student Founder",
                     quote: "My rough notes now turn into posts that still sound like me.",
                     proof: "Internal product test",
-                    gradient: "from-purple-100 to-pink-100",
+                    gradient: "from-orange-100 to-amber-100",
                   },
                 ].map((creator) => (
                   <motion.div
@@ -584,13 +609,13 @@ export function LandingPage() {
               </motion.div>
 
               <motion.h2 variants={fadeUp} className="text-3xl md:text-5xl font-semibold text-[#f5f3ee] leading-tight">
-                Your next post is already in your head.
+                Still thinking what to post?
                 <br />
-                Just drop it in.
+                Drop 1–2 messy lines. That's enough.
               </motion.h2>
 
               <motion.p variants={fadeUp} className="text-[#bcae9d] max-w-2xl mx-auto">
-                One small input. One clean output. Then copy, paste, publish.
+                No thinking required. No perfection needed. Just start.
               </motion.p>
 
               <motion.div variants={fadeUp}>
@@ -600,20 +625,17 @@ export function LandingPage() {
                   className="rounded-full h-12 px-8 text-base bg-[#f97316] text-white hover:bg-[#fb8a35]"
                   disabled={isSigningIn}
                 >
-                  {isSigningIn ? "Redirecting..." : "Get started writing crazy posts"}
+                  {isSigningIn ? "Redirecting..." : "Try it in 10 seconds"}
                 </Button>
               </motion.div>
 
-              <motion.div variants={fadeUp}>
-                <Button
-                  onClick={handleSignIn}
-                  variant="ghost"
-                  className="text-[#ded2c4] hover:text-white hover:bg-white/10"
-                  disabled={isSigningIn}
-                >
-                  {isSigningIn ? "Redirecting..." : "Start your best post now"}
-                </Button>
-              </motion.div>
+              <motion.p variants={fadeUp} className="text-[#9d8d7a] text-sm">
+                No prompts. No overthinking.
+              </motion.p>
+
+              <motion.p variants={fadeUp} className="text-[#7a6d60] text-xs uppercase tracking-[0.08em] font-semibold">
+                Free. No signup needed.
+              </motion.p>
             </motion.div>
           </div>
         </section>

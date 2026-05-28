@@ -33,4 +33,9 @@ export interface Post {
     label: string;
     reason: string;
   } | null;
+  status?: "draft" | "scheduled" | "published" | "failed";
+  scheduledAt?: any; // Firestore Timestamp
+  publishedAt?: any; // Firestore Timestamp
+  linkedinPostId?: string;
+  error?: string;
 }

@@ -11,12 +11,12 @@ export async function checkUsage(req: AuthRequest, res: Response, next: NextFunc
   if (!userDoc.exists) {
     // Create user doc if it doesn't exist (e.g., first generation)
     const newUser = {
-      freeGenerationsUsed: 1,
+      freeGenerationsUsed: 0,
       isPro: false,
       planType: "free",
       planActivatedAt: null,
       planExpiresAt: null,
-      instamojoPaymentId: null,
+      razorpayPaymentId: null,
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     };
@@ -40,11 +40,14 @@ export async function checkUsage(req: AuthRequest, res: Response, next: NextFunc
     return res.status(402).json({ code: "UPGRADE_REQUIRED", error: "Free limit reached. Please upgrade to Pro." });
   }
 
-  // Increment usage
-  await userRef.update({
+  next();
+}
+
+export async function incrementUsage(userId: string) {
+  const userRef = getAdminDb().collection("users").doc(userId);
+
+  await userRef.set({
     freeGenerationsUsed: FieldValue.increment(1),
     updatedAt: FieldValue.serverTimestamp(),
-  });
-
-  next();
+  }, { merge: true });
 }

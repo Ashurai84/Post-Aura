@@ -1,5 +1,3 @@
-const DEFAULT_ADMIN_EMAILS = "raia40094@gmail.com";
-
 function normalizeEmails(raw: string): string[] {
   return raw
     .split(",")
@@ -9,8 +7,7 @@ function normalizeEmails(raw: string): string[] {
 
 export function getAllowedAdminEmails(): string[] {
   const fromEnv = import.meta.env.VITE_ADMIN_EMAILS;
-  const configured = typeof fromEnv === "string" && fromEnv.trim().length > 0 ? fromEnv : DEFAULT_ADMIN_EMAILS;
-  return normalizeEmails(configured);
+  return normalizeEmails(typeof fromEnv === "string" ? fromEnv : "");
 }
 
 export function isAllowedAdminEmail(email: string | null | undefined): boolean {

@@ -1,13 +1,22 @@
+import './config/loadEnv';
 import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import backendRoutes from './routes';
 import { connectDB } from './config/db';
 import { securityHeaders } from './middleware/securityHeaders';
 import { sanitizeResponse } from './middleware/sanitizeResponse';
 import { globalRateLimiter, adminRateLimiter } from './middleware/rateLimiter';
+import { startScheduler } from './scheduler';
+import { logError } from './services/monitor.service';
 
-dotenv.config({ path: './.env' });
+// ✅ SAFETY: Prevent unhandled errors from crashing the server
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('[FATAL] Unhandled Rejection:', reason);
+});
+process.on('uncaughtException', (error) => {
+  console.error('[FATAL] Uncaught Exception:', error);
+  // Don't exit — let the server keep running
+});
 
 const app = express();
 const PORT = process.env.PORT || 8000;
@@ -83,6 +92,17 @@ app.use((err: any, req: express.Request, res: express.Response, _next: express.N
   const isDev = process.env.NODE_ENV === 'development';
   const statusCode = err.status || 500;
   
+  // Log the error to MongoDB Atlas for monitoring
+  logError({
+    route: req.path,
+    method: req.method,
+    error: err.message || String(err),
+    userId: (req as any).user?.uid,
+    statusCode,
+  }).catch((logErr) => {
+    console.error('[Monitor] Failed to persist error log:', logErr);
+  });
+  
   res.status(statusCode).json({
     error: isDev ? err.message : 'Internal server error',
     ...(isDev && { stack: err.stack })
@@ -108,6 +128,10 @@ const startServer = async () => {
     console.log(`[SECURITY] ✅ Response sanitization active`);
     console.log(`[SECURITY] ✅ Rate limiting enabled (7 CORS origins)`);
     console.log(`[SECURITY] ✅ Admin endpoints protected with stricter rate limits`);
+    
+    // Start background tasks
+    startScheduler();
+    console.log(`[PostAura] Scheduler started for background tasks.`);
   });
 };
 

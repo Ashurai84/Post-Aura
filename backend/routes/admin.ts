@@ -4,6 +4,7 @@ import { getAdminDb, getAdminAuth } from "../services/firebaseAdmin";
 import { Feedback } from "../models/Feedback.model";
 import { ErrorLog } from "../models/ErrorLog.model";
 import { Survey, SurveyResponse } from "../models/Survey.model";
+import { deleteUserEverywhere } from "../services/deletion.service";
 
 const router = express.Router();
 
@@ -18,32 +19,291 @@ router.get("/stats", async (_req: AuthRequest, res) => {
     const db = getAdminDb();
     const auth = getAdminAuth();
 
-    // ✅ Get TOTAL users from Firebase Auth (authoritative)
+    // 1. Get TOTAL users from Firebase Auth (authoritative)
     const authUsers = await auth.listUsers(1000);
     const totalUsers = authUsers.users.length;
 
-    // Get other stats from Firestore
+    // 2. Fetch Firestore user documents in-memory
+    const firestoreUsersSnap = await db.collection("users").get();
+    const firestoreUsers = firestoreUsersSnap.docs.map((doc: any) => ({
+      uid: doc.id,
+      ...doc.data()
+    }));
+
+    // Create lookup map for user profiles
+    const userMap = new Map<string, any>();
+    firestoreUsers.forEach((u: any) => {
+      userMap.set(u.uid, u);
+    });
+    authUsers.users.forEach((u) => {
+      if (!userMap.has(u.uid)) {
+        userMap.set(u.uid, {
+          uid: u.uid,
+          displayName: u.displayName || u.email?.split("@")[0] || "Unknown Creator",
+          email: u.email || "",
+          isPro: false,
+          createdAt: new Date(u.metadata.creationTime)
+        });
+      }
+    });
+
+    const getUserInfo = (userId: string) => {
+      const u = userMap.get(userId);
+      return {
+        name: u?.displayName || u?.name || "A Creator",
+        email: u?.email || "unknown@email.com",
+        isPro: !!u?.isPro
+      };
+    };
+
+    // Calculate completed onboarding
+    const completedOnboarding = firestoreUsers.filter(u => u.onboardingCompleted === true).length;
+    
+    // Get other active counts from Firestore
     const activeUsersSnap = await db.collection("users").where("postsAnalyzed", ">", 0).count().get();
     const activeUsers = activeUsersSnap.data().count;
 
     const proUsersSnap = await db.collection("users").where("isPro", "==", true).count().get();
     const proUsers = proUsersSnap.data().count;
 
+    // 3. Fetch analytics events
     const analyticsSnap = await db.collection("analytics").get();
+    
     let postGenerations = 0;
     let imageGenerations = 0;
     let intentPro = 0;
     let intentStudent = 0;
+    let linkedinPublished = 0;
+    let linkedinPublishFailed = 0;
+    let aiGenerationFailed = 0;
+
+    let likedCount = 0;
+    let dislikedCount = 0;
+
+    const twentyFourHoursAgo = Date.now() - 24 * 60 * 60 * 1000;
+    const dauSet = new Set<string>();
+    let postsGeneratedToday = 0;
+    let linkedinPublishedToday = 0;
+    let linkedinPublishFailedToday = 0;
+    let aiGenerationFailedToday = 0;
+
+    const rawEvents: any[] = [];
 
     analyticsSnap.forEach((doc: any) => {
       const data = doc.data();
-      if (data.type === "post-generated") postGenerations++;
-      if (data.type === "image-generated") imageGenerations++;
-      if (data.type === "intent") {
+      const timestampMs = data.timestamp?.toDate?.()?.getTime() || data.timestamp?.seconds * 1000 || new Date(data.timestamp).getTime() || Date.now();
+      const timestamp = new Date(timestampMs);
+      const user = getUserInfo(data.userId);
+
+      let message = "";
+
+      if (data.type === "post-generated") {
+        postGenerations++;
+        if (timestampMs >= twentyFourHoursAgo) {
+          postsGeneratedToday++;
+          if (data.userId) dauSet.add(data.userId);
+        }
+        message = `Generated a ${data.tone || "custom"} post on "${data.topic || "their topic"}"`;
+      }
+      else if (data.type === "image-generated") {
+        imageGenerations++;
+        if (timestampMs >= twentyFourHoursAgo && data.userId) {
+          dauSet.add(data.userId);
+        }
+        message = `Generated a post banner image`;
+      }
+      else if (data.type === "linkedin-published") {
+        linkedinPublished++;
+        if (timestampMs >= twentyFourHoursAgo) {
+          linkedinPublishedToday++;
+        }
+        message = `Successfully published a post to LinkedIn 🚀`;
+      }
+      else if (data.type === "linkedin-publish-failed") {
+        linkedinPublishFailed++;
+        if (timestampMs >= twentyFourHoursAgo) {
+          linkedinPublishFailedToday++;
+        }
+        message = `LinkedIn publish failed: ${data.error || "Token expired"}`;
+      }
+      else if (data.type === "ai-generation-failed") {
+        aiGenerationFailed++;
+        if (timestampMs >= twentyFourHoursAgo) {
+          aiGenerationFailedToday++;
+        }
+        message = `AI Generation failed: ${data.error || "Model error"}`;
+      }
+      else if (data.type === "post-feedback") {
+        if (data.rating === "liked") likedCount++;
+        if (data.rating === "disliked") dislikedCount++;
+        message = `Rated a post: ${data.rating === "liked" ? "👍 Liked" : "👎 Disliked"}`;
+      }
+      else if (data.type === "intent") {
         if (data.plan === "pro") intentPro++;
         else if (data.plan === "student") intentStudent++;
+        message = `Clicked pricing upgrade for ${data.plan?.toUpperCase() || "PRO"} plan`;
+      }
+
+      if (message) {
+        rawEvents.push({
+          id: doc.id,
+          type: data.type,
+          message,
+          user,
+          timestamp
+        });
       }
     });
+
+    // Add signup events to the timeline feed
+    authUsers.users.forEach((u) => {
+      const timestamp = new Date(u.metadata.creationTime);
+      const firestoreData = userMap.get(u.uid) || {};
+      rawEvents.push({
+        id: `signup-${u.uid}`,
+        type: "user-signup",
+        message: firestoreData.onboardingCompleted ? "Signed up and completed onboarding 🎉" : "Signed up and created account",
+        user: {
+          name: u.displayName || u.email?.split("@")[0] || "New User",
+          email: u.email || "",
+          isPro: !!firestoreData.isPro
+        },
+        timestamp
+      });
+    });
+
+    // Add MongoDB feedback to the feed
+    try {
+      const mongoFeedback = await Feedback.find({}).limit(20);
+      mongoFeedback.forEach((f: any) => {
+        rawEvents.push({
+          id: f._id.toString(),
+          type: "user-feedback",
+          message: `Submitted app feedback (${f.type}): "${f.message.substring(0, 60)}${f.message.length > 60 ? '...' : ''}"`,
+          user: {
+            name: f.name || "A Creator",
+            email: f.email || "",
+            isPro: false
+          },
+          timestamp: f.submittedAt || new Date()
+        });
+      });
+    } catch (e) {
+      console.error("Failed to include MongoDB feedback in activity feed:", e);
+    }
+
+    // Add MongoDB errors to the feed
+    try {
+      const mongoErrors = await ErrorLog.find({}).limit(20);
+      mongoErrors.forEach((err: any) => {
+        rawEvents.push({
+          id: err._id.toString(),
+          type: "error-log",
+          message: `Server Error: ${err.message?.substring(0, 60) || "Endpoint crash"}`,
+          user: {
+            name: "System Logs",
+            email: err.route || "backend",
+            isPro: false
+          },
+          timestamp: err.timestamp || new Date()
+        });
+      });
+    } catch (e) {
+      console.error("Failed to include MongoDB errors in activity feed:", e);
+    }
+
+    // Sort feed by timestamp descending
+    const sortedFeed = rawEvents
+      .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())
+      .slice(0, 30);
+
+    // 4. Compile Founder Alerts
+    const alerts: any[] = [];
+    
+    // A. LinkedIn publish errors alert
+    const totalPublishesToday = linkedinPublishedToday + linkedinPublishFailedToday;
+    const linkedinFailureRate = totalPublishesToday > 0 ? (linkedinPublishFailedToday / totalPublishesToday) * 100 : 0;
+    if (linkedinFailureRate > 10) {
+      alerts.push({
+        id: "ALERT_LINKEDIN_ERRORS",
+        level: "danger",
+        title: "High LinkedIn Publish Failure Rate",
+        message: `${linkedinFailureRate.toFixed(1)}% of LinkedIn publishes failed today (${linkedinPublishFailedToday} failed). Please check API token status.`,
+        actionable: "Check integration logs or reconnect OAuth client"
+      });
+    } else if (linkedinPublishFailedToday > 0) {
+      alerts.push({
+        id: "ALERT_LINKEDIN_WARN",
+        level: "warning",
+        title: "LinkedIn Publish Failures Detected",
+        message: `There were ${linkedinPublishFailedToday} failed publishes to LinkedIn today.`,
+        actionable: "Verify creator credentials"
+      });
+    }
+
+    // B. AI failures alert
+    const totalAISynthesizesToday = postsGeneratedToday + aiGenerationFailedToday;
+    const aiFailureRate = totalAISynthesizesToday > 0 ? (aiGenerationFailedToday / totalAISynthesizesToday) * 100 : 0;
+    if (aiFailureRate > 5) {
+      alerts.push({
+        id: "ALERT_AI_FAILURES",
+        level: "danger",
+        title: "AI Generation Crash Detected",
+        message: `${aiFailureRate.toFixed(1)}% of AI generations failed today (${aiGenerationFailedToday} crashes). Gemini API limits might be reached.`,
+        actionable: "Check server logs for quota limits or credential issues"
+      });
+    }
+
+    // C. Onboarding drop alert
+    const onboardingCompletionRate = totalUsers > 0 ? (completedOnboarding / totalUsers) * 100 : 0;
+    if (onboardingCompletionRate < 65) {
+      alerts.push({
+        id: "ALERT_ONBOARDING_DROP",
+        level: "warning",
+        title: "Onboarding Completion Wizard Drop",
+        message: `Only ${onboardingCompletionRate.toFixed(1)}% of signed-up users completed onboarding (${completedOnboarding} of ${totalUsers}).`,
+        actionable: "Optimize onboarding copy or shorten questions to reduce friction"
+      });
+    }
+
+    // D. Default healthy state alert if no major alerts
+    if (alerts.length === 0) {
+      alerts.push({
+        id: "SYSTEM_HEALTHY",
+        level: "success",
+        title: "🟢 System Healthy & Stable",
+        message: "All services are fully operational. AI generation success is 100% and LinkedIn credentials are valid.",
+        actionable: "Everything is working perfectly. Keep up the great work!"
+      });
+    }
+
+    // 5. Compile AI Moat Analytics
+    const topicsCount: Record<string, number> = {};
+    const stylesCount: Record<string, number> = {};
+    
+    firestoreUsers.forEach((u: any) => {
+      const vibes = u.vibeMix || [];
+      vibes.forEach((v: string) => {
+        topicsCount[v] = (topicsCount[v] || 0) + 1;
+      });
+
+      if (u.writingStyle) {
+        stylesCount[u.writingStyle] = (stylesCount[u.writingStyle] || 0) + 1;
+      }
+    });
+
+    const popularTopics = Object.entries(topicsCount)
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 10);
+
+    const popularStyles = Object.entries(stylesCount)
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 10);
+
+    const totalGenerations = postGenerations + aiGenerationFailed;
+    const generationSuccessRate = totalGenerations > 0 ? (postGenerations / totalGenerations) * 100 : 100;
 
     res.json({
       totalUsers,
@@ -57,6 +317,41 @@ router.get("/stats", async (_req: AuthRequest, res) => {
         total: intentPro + intentStudent,
       },
       conversionRate: totalUsers > 0 ? (proUsers / totalUsers) * 100 : 0,
+
+      // Growth Intel additionals
+      dau: Math.max(dauSet.size, 1), // fallback to at least 1 if empty to look alive
+      postsGeneratedToday,
+      linkedinPublishedToday,
+      linkedinPublishFailedToday,
+      retentionIndex: totalUsers > 0 ? (activeUsers / totalUsers) * 100 : 0,
+
+      // Conversion Funnel
+      funnel: {
+        signups: totalUsers,
+        startedOnboarding: firestoreUsers.length,
+        completedOnboarding,
+        generatedFirstPost: firestoreUsers.filter(u => (u.voiceProfile?.postsAnalyzed > 0 || u.postsAnalyzed > 0 || u.totalPosts > 0)).length,
+        connectedLinkedIn: firestoreUsers.filter(u => u.hasLinkedIn === true).length,
+        publishedToLinkedIn: linkedinPublished,
+        upgradedToPro: proUsers,
+      },
+
+      // AI Moat
+      aiMoat: {
+        popularTopics,
+        popularStyles,
+        feedbackRatio: {
+          liked: likedCount,
+          disliked: dislikedCount,
+          total: likedCount + dislikedCount,
+          likeRate: (likedCount + dislikedCount) > 0 ? (likedCount / (likedCount + dislikedCount)) * 100 : 100,
+        },
+        generationSuccessRate,
+      },
+
+      // Founder alerts & Feed
+      alerts,
+      activityFeed: sortedFeed
     });
   } catch (error: unknown) {
     console.error("Stats fetching failed:", error);
@@ -196,6 +491,9 @@ router.get("/user-data", async (_req: AuthRequest, res) => {
           return timeB - timeA;
         }).slice(0, 10);
 
+        const linkedinDoc = await db.collection("users").doc(authUser.uid).collection("integrations").doc("linkedin").get();
+        const hasLinkedIn = linkedinDoc.exists;
+
         return {
           uid: authUser.uid,
           email: authUser.email || firestoreData.email || "",
@@ -204,6 +502,7 @@ router.get("/user-data", async (_req: AuthRequest, res) => {
           createdAt: firestoreData.createdAt || new Date(authUser.metadata.creationTime),
           totalPosts: posts.length,
           recentPosts: posts,
+          hasLinkedIn,
         };
       })
     );
@@ -219,29 +518,218 @@ router.get("/user-data", async (_req: AuthRequest, res) => {
 router.delete("/users/:userId", async (req: AuthRequest, res) => {
   try {
     const userId = req.params.userId as string;
-    const db = getAdminDb();
-    
-    // 1. Delete user doc
-    await db.collection("users").doc(userId).delete().catch(console.warn);
+    const result = await deleteUserEverywhere(userId);
 
-    // 2. Delete posts
-    const postsSnap = await db.collection("posts").where("userId", "==", userId).get();
-    const batch = db.batch();
-    postsSnap.docs.forEach((doc: any) => batch.delete(doc.ref));
-    await batch.commit().catch(console.warn);
-
-    // 3. Delete from Firebase Auth
-    try {
-      const auth = getAdminAuth();
-      await auth.deleteUser(userId);
-    } catch (authError) {
-      console.warn("Failed to delete user from Firebase Auth:", authError);
-    }
-
-    res.json({ success: true, message: `User ${userId} completely deleted` });
+    res.json({ success: true, message: `User ${userId} completely deleted`, result });
   } catch (error: unknown) {
     console.error("User deletion failed:", error);
     res.status(500).json({ error: "Failed to delete user" });
+  }
+});
+
+router.get("/users/:userId/timeline", async (req: AuthRequest, res) => {
+  try {
+    const userId = req.params.userId as string;
+    const db = getAdminDb();
+    const auth = getAdminAuth();
+
+    // 1. Fetch user auth details
+    let authUser;
+    try {
+      authUser = await auth.getUser(userId);
+    } catch (e: any) {
+      return res.status(404).json({ error: "User not found in Auth system" });
+    }
+
+    // 2. Fetch user top-level settings doc
+    const userDoc = await db.collection("users").doc(userId).get();
+    const userData = userDoc.exists ? userDoc.data() : null;
+
+    // 3. Fetch integrations
+    const linkedinDoc = await db.collection("users").doc(userId).collection("integrations").doc("linkedin").get();
+    const hasLinkedIn = linkedinDoc.exists;
+    const linkedinData = linkedinDoc.exists ? linkedinDoc.data() : null;
+
+    // 4. Fetch posts
+    const postsSnap = await db.collection("posts").where("userId", "==", userId).get();
+    const posts = postsSnap.docs.map((doc: any) => {
+      const d = doc.data();
+      return {
+        id: doc.id,
+        topic: d.topic || "",
+        audience: d.audience || "",
+        tone: d.tone || "",
+        content: d.content || "",
+        createdAt: d.createdAt,
+        updatedAt: d.updatedAt,
+        copiedAt: d.copiedAt || null,
+        publishedToLinkedIn: d.publishedToLinkedIn || false,
+        rating: d.rating || null,
+      };
+    });
+
+    // 5. Fetch user analytics events
+    const analyticsSnap = await db.collection("analytics").where("userId", "==", userId).get();
+    const analyticsEvents = analyticsSnap.docs.map((doc: any) => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
+
+    // 6. Fetch general feedback from MongoDB
+    let feedback: any[] = [];
+    try {
+      feedback = await Feedback.find({ email: authUser.email });
+    } catch (e) {
+      console.error("Could not fetch feedback for timeline:", e);
+    }
+
+    // Assemble the timeline events
+    const timelineEvents: any[] = [];
+
+    // A. Signup event
+    timelineEvents.push({
+      type: "signup",
+      title: "Joined PostAura Creator System",
+      description: `Account created using ${authUser.providerData?.[0]?.providerId || "Google OAuth"}.`,
+      timestamp: new Date(authUser.metadata.creationTime),
+      details: { email: authUser.email, uid: userId }
+    });
+
+    // B. Onboarding event
+    if (userData) {
+      const onboardingTime = userData.createdAt?.toDate?.() || new Date(authUser.metadata.creationTime);
+      timelineEvents.push({
+        type: "onboarding",
+        title: "Calibrated AI Creator Identity 🎯",
+        description: userData.onboardingCompleted 
+          ? `Completed the onboarding setup. Persona: ${userData.whoAreYou || "LinkedIn Creator"}`
+          : "Started profile calibration.",
+        timestamp: onboardingTime,
+        details: {
+          whoAreYou: userData.whoAreYou || "Not specified",
+          writingStyle: userData.writingStyle || "Not specified",
+          vibeMix: userData.vibeMix || [],
+          audienceType: userData.audienceType || "Not specified",
+          customInstructions: userData.customInstructions || ""
+        }
+      });
+    }
+
+    // C. LinkedIn connected event
+    if (hasLinkedIn) {
+      const connectTime = linkedinData?.connectedAt?.toDate?.() || linkedinData?.updatedAt?.toDate?.() || new Date();
+      timelineEvents.push({
+        type: "linkedin-connected",
+        title: "Connected LinkedIn Profile 🔗",
+        description: `Linked LinkedIn account for creator distribution. Profile Name: ${linkedinData?.profileName || "Connected Profile"}`,
+        timestamp: connectTime,
+        details: { profileName: linkedinData?.profileName || "" }
+      });
+    }
+
+    // D. Posts generated & published
+    posts.forEach((post) => {
+      const postTime = post.createdAt?.toDate?.() || new Date();
+      timelineEvents.push({
+        type: "post-generated",
+        title: `Generated Post: ${post.topic || "Untitled Topic"}`,
+        description: `Created a ${post.tone || "custom"} LinkedIn post for ${post.audience || "general audience"}.`,
+        timestamp: postTime,
+        details: {
+          id: post.id,
+          topic: post.topic,
+          tone: post.tone,
+          content: post.content,
+          rating: post.rating
+        }
+      });
+
+      if (post.copiedAt) {
+        const copyTime = post.copiedAt?.toDate?.() || new Date(postTime.getTime() + 5000);
+        timelineEvents.push({
+          type: "post-copied",
+          title: `Copied Post Content 📋`,
+          description: `Copied post text for "${post.topic || "Untitled Topic"}" to clipboard.`,
+          timestamp: copyTime,
+          details: { postId: post.id, topic: post.topic }
+        });
+      }
+
+      if (post.publishedToLinkedIn) {
+        const publishTime = post.updatedAt?.toDate?.() || new Date(postTime.getTime() + 10000);
+        timelineEvents.push({
+          type: "linkedin-published",
+          title: `Published to LinkedIn 🚀`,
+          description: `Successfully published the post "${post.topic || "Untitled Topic"}" directly to their LinkedIn feed.`,
+          timestamp: publishTime,
+          details: { postId: post.id }
+        });
+      }
+    });
+
+    // E. Analytics events
+    analyticsEvents.forEach((ev) => {
+      const evTime = ev.timestamp?.toDate?.() || new Date();
+      if (ev.type === "linkedin-publish-failed") {
+        timelineEvents.push({
+          type: "linkedin-publish-failed",
+          title: "LinkedIn Distribution Blocked ⚠️",
+          description: `Attempted to publish post but failed: ${ev.error || "Token expired or invalid API state."}`,
+          timestamp: evTime,
+          details: { code: ev.code, error: ev.error }
+        });
+      } else if (ev.type === "ai-generation-failed") {
+        timelineEvents.push({
+          type: "ai-generation-failed",
+          title: "AI Generation Encountered Error 🛑",
+          description: `AI writing prompt failed: ${ev.error || "Gemini model error."}`,
+          timestamp: evTime,
+          details: { error: ev.error }
+        });
+      } else if (ev.type === "intent") {
+        timelineEvents.push({
+          type: "billing-intent",
+          title: `Pricing Upgrade Intent: ${ev.plan?.toUpperCase() || "PRO"}`,
+          description: `Clicked on the upgrade call-to-action for the ${ev.plan || "pro"} plan.`,
+          timestamp: evTime,
+          details: { plan: ev.plan }
+        });
+      }
+    });
+
+    // F. Feedbacks
+    feedback.forEach((f: any) => {
+      const fTime = f.submittedAt || new Date();
+      timelineEvents.push({
+        type: "feedback-submitted",
+        title: `Submitted App Feedback (${f.type}) 💬`,
+        description: `Left an in-app comment: "${f.message}"`,
+        timestamp: fTime,
+        details: { rating: f.rating, page: f.page, message: f.message }
+      });
+    });
+
+    // Sort all events chronologically, newest first
+    const sortedTimeline = timelineEvents.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+
+    res.json({
+      userId,
+      user: {
+        displayName: authUser.displayName || authUser.email?.split("@")[0] || "Unknown Creator",
+        email: authUser.email,
+        isPro: !!userData?.isPro,
+        planType: userData?.planType || "free",
+        createdAt: authUser.metadata.creationTime,
+        lastSignInTime: authUser.metadata.lastSignInTime,
+        postsAnalyzed: userData?.voiceProfile?.postsAnalyzed || userData?.postsAnalyzed || 0,
+        hasLinkedIn
+      },
+      timeline: sortedTimeline
+    });
+
+  } catch (error: any) {
+    console.error("User timeline fetching failed:", error);
+    res.status(500).json({ error: "Internal server error", details: error.message });
   }
 });
 

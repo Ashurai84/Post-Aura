@@ -1,7 +1,7 @@
 # Netlify Configuration
 [build]
   command = "npm install && npm run build"
-  publish = "frontend/dist"
+  publish = "dist"
 
 # Omit expected frontend environment variables from secrets scanning
 # These are safe client-side Firebase public keys (not secrets)

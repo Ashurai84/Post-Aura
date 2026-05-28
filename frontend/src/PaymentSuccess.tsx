@@ -59,7 +59,7 @@ export default function PaymentSuccess() {
           <>
             <Loader2 className="h-16 w-16 text-primary animate-spin mx-auto" />
             <h1 className="text-2xl font-bold">Verifying Payment...</h1>
-            <p className="text-muted-foreground">Please wait while we confirm your transaction with Instamojo.</p>
+            <p className="text-muted-foreground">Please wait while we confirm your transaction.</p>
           </>
         ) : (
           <>

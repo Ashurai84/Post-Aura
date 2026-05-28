@@ -10,7 +10,7 @@ export interface IErrorLog extends Document {
 }
 
 const ErrorLogSchema = new Schema<IErrorLog>({
-  timestamp:  { type: Date, default: Date.now, index: true },
+  timestamp:  { type: Date, default: Date.now },
   route:      { type: String, required: true },
   method:     { type: String, required: true },
   error:      { type: String, required: true },

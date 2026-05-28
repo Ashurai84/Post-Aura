@@ -5,14 +5,14 @@ import { Label } from "./ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { generateImage } from "../lib/gemini";
 import { Loader2, Image as ImageIcon, KeyRound, Download } from "lucide-react";
-import { PaywallModal } from "./PaywallModal";
+import { useNavigate } from "react-router-dom";
 
 export function ImageGenerator() {
   const [prompt, setPrompt] = useState("");
   const [size, setSize] = useState<"1K" | "2K" | "4K">("1K");
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [showPaywall, setShowPaywall] = useState(false);
+  const navigate = useNavigate();
 
   const handleGenerate = async () => {
     if (!prompt) return;
@@ -24,7 +24,7 @@ export function ImageGenerator() {
     } catch (error: any) {
       console.error("Image generation error:", error);
       if (error.message === "UPGRADE_REQUIRED") {
-        setShowPaywall(true);
+        navigate('/billing');
       } else if (error.message === "QUOTA_EXCEEDED") {
         alert(
           "Gemini API quota exceeded. Enable billing or upgrade your plan in Google AI Studio, then try again."
@@ -114,7 +114,6 @@ export function ImageGenerator() {
           </div>
         )}
       </div>
-      <PaywallModal isOpen={showPaywall} onClose={() => setShowPaywall(false)} />
     </div>
   );
 }

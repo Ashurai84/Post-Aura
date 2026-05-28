@@ -14,109 +14,62 @@ dotenv.config();
 const pollinationsApiKey = process.env.POLLINATIONS_API_KEY;
 const KEY_EXHAUSTION_WINDOW_MS = 23 * 60 * 60 * 1000;
 
-interface GeminiKeyEntry {
-  key: string;
-  isPaid: boolean;
-  client: GoogleGenAI;
-  exhaustedAt: number | null;
-}
-
-// Parse comma-separated free keys first, then append the paid key last.
+// Parse free keys from GEMINI_API_KEY (comma-separated)
 const rawFreeKeys = process.env.GEMINI_API_KEY || "";
-const freeKeyValues = rawFreeKeys
+const API_KEYS = rawFreeKeys
   .split(",")
   .map((k) => k.trim())
   .filter((k) => k.length > 0);
 
-const paidKeyValue = (process.env.GEMINI_PAID_KEY || "").trim();
+const PAID_KEY = process.env.GEMINI_PAID_KEY?.trim() || null;
 
-const allKeys: GeminiKeyEntry[] = [
-  ...freeKeyValues.map((key) => ({
-    key,
-    isPaid: false,
-    client: new GoogleGenAI({ apiKey: key }),
-    exhaustedAt: null,
-  })),
-  ...(paidKeyValue
-    ? [
-        {
-          key: paidKeyValue,
-          isPaid: true,
-          client: new GoogleGenAI({ apiKey: paidKeyValue }),
-          exhaustedAt: null,
-        },
-      ]
-    : []),
-];
-
-const freeKeys = allKeys.filter((entry) => !entry.isPaid);
-const paidKey = allKeys.find((entry) => entry.isPaid) || null;
+const aiClients = API_KEYS.map((key) => new GoogleGenAI({ apiKey: key }));
+const paidClient = PAID_KEY ? new GoogleGenAI({ apiKey: PAID_KEY }) : null;
 const keyExhaustedAt = new Map<number, number>();
 
-if (freeKeys.length === 0 && !paidKey) {
-  console.warn("⚠️  GEMINI_API_KEY and GEMINI_PAID_KEY are not defined in backend/.env");
+if (PAID_KEY) {
+  console.log("✅ Gemini: Paid key loaded as emergency fallback");
 } else {
-  console.log(
-    `HYBRID KEY SYSTEM COMPLETE ✓ Free keys: ${freeKeys.length} loaded | Paid key: ${paidKey ? "loaded" : "not found"} | Model order: 1.5 → 2.0 → 2.5`,
-  );
+  console.log("⚠️  Gemini: No paid key found. Running on free keys only.");
 }
 
-// Round-robin index — rotates through keys on each request
+console.log(`
+╔══════════════════════════════════╗
+║     Gemini Key System Ready      ║
+╠══════════════════════════════════╣
+║ Free keys:  ${API_KEYS.length} loaded
+║ Paid key:   ${PAID_KEY ? "Yes ✅" : "No ⚠️ "}
+║ Model order: 1.5 → 2.0 → 2.5
+║ Daily capacity: ${API_KEYS.length * 1500} req/day
+╚══════════════════════════════════╝
+`);
+
+// Round-robin index for free keys only
 let currentKeyIndex = 0;
 
 function isKeyFresh(keyIndex: number): boolean {
-  const exhaustedAt = keyExhaustedAt.get(keyIndex) ?? allKeys[keyIndex]?.exhaustedAt ?? null;
+  const exhaustedAt = keyExhaustedAt.get(keyIndex) ?? null;
   if (exhaustedAt === null) return true;
   return Date.now() - exhaustedAt >= KEY_EXHAUSTION_WINDOW_MS;
 }
 
 function markKeyExhausted(keyIndex: number): void {
-  const now = Date.now();
-  keyExhaustedAt.set(keyIndex, now);
-  if (allKeys[keyIndex]) {
-    allKeys[keyIndex].exhaustedAt = now;
-  }
+  keyExhaustedAt.set(keyIndex, Date.now());
 }
 
-function countExhaustedFreeKeys(): number {
-  return freeKeys.reduce((count, entry) => {
-    const keyIndex = allKeys.findIndex((candidate) => candidate.key === entry.key && !candidate.isPaid);
-    if (keyIndex === -1) return count;
-    return isKeyFresh(keyIndex) ? count : count + 1;
-  }, 0);
-}
+function getNextClient(usedKeys: Set<number>): { client: GoogleGenAI; keyIndex: number } | null {
+  if (aiClients.length === 0) return null;
 
-function getNextClient(usedKeys: Set<number>): { client: GoogleGenAI; keyIndex: number; isPaid: boolean } | null {
-  if (allKeys.length === 0) return null;
-
-  const freeCount = freeKeys.length;
-  const exhaustedFreeCount = countExhaustedFreeKeys();
-
-  for (let offset = 0; offset < allKeys.length; offset += 1) {
-    const keyIndex = (currentKeyIndex + offset) % allKeys.length;
-    const entry = allKeys[keyIndex];
-
+  for (let offset = 0; offset < aiClients.length; offset += 1) {
+    const keyIndex = (currentKeyIndex + offset) % aiClients.length;
     if (usedKeys.has(keyIndex)) continue;
-    if (entry.isPaid) continue;
     if (!isKeyFresh(keyIndex)) continue;
 
-    currentKeyIndex = (keyIndex + 1) % allKeys.length;
-    return { client: entry.client, keyIndex, isPaid: entry.isPaid };
+    currentKeyIndex = (keyIndex + 1) % aiClients.length;
+    return { client: aiClients[keyIndex], keyIndex };
   }
 
-  if (!paidKey) return null;
-
-  if (freeCount > 0 && exhaustedFreeCount < freeCount) {
-    throw new Error("Free tier exhausted on this key, rotating to next free key");
-  }
-
-  const paidKeyIndex = allKeys.findIndex((entry) => entry.isPaid);
-  if (paidKeyIndex === -1 || usedKeys.has(paidKeyIndex) || !isKeyFresh(paidKeyIndex)) {
-    return null;
-  }
-
-  currentKeyIndex = (paidKeyIndex + 1) % allKeys.length;
-  return { client: paidKey.client, keyIndex: paidKeyIndex, isPaid: true };
+  return null;
 }
 
 // Models in priority order — optimized for free-tier limits
@@ -137,70 +90,121 @@ function isRetryableError(err: unknown): boolean {
 
 function isQuotaExhausted(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
-  return /429|RESOURCE_EXHAUSTED|quota/i.test(msg);
+  const code = (err as any)?.status ?? (err as any)?.code ?? (err as any)?.httpCode ?? 0;
+  return (
+    code === 429 ||
+    code === 503 ||
+    /429|503|RESOURCE_EXHAUSTED|UNAVAILABLE|quota|rate.?limit|overloaded|capacity|exceeded/i.test(msg)
+  );
 }
 
 async function callWithRotationAndFallback(
   promptFn: (ai: GoogleGenAI, model: string) => Promise<string>,
   maxRetries = 0, // No retries — just rotate to next model/key instantly
 ): Promise<string> {
-  if (allKeys.length === 0) {
+  if (aiClients.length === 0 && !paidClient) {
     throw new Error("AI service is not configured. GEMINI_API_KEY / GEMINI_PAID_KEY is missing.");
   }
 
   let lastError: any = null;
-  const keysAttempted = new Set<number>();
+  const freeKeysAttempted = new Set<number>();
 
-  // Try each API key once per call, preferring fresh free keys before the paid key.
-  while (keysAttempted.size < allKeys.length) {
-    const entry = getNextClient(keysAttempted);
+  async function runModelsForKey(client: GoogleGenAI, keyIndex: number, isPaid: boolean): Promise<string | null> {
+    const paidIndex = API_KEYS.length;
+    const displayIndex = isPaid ? "PAID" : `${keyIndex + 1}/${API_KEYS.length}`;
 
-    if (!entry) break;
-
-    if (keysAttempted.has(entry.keyIndex)) continue;
-    keysAttempted.add(entry.keyIndex);
-
-    // For each key, try each model
-    let paidKeyWarningLogged = false;
     for (const model of MODELS) {
-      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
         try {
-          if (entry.isPaid) {
-            if (!paidKeyWarningLogged) {
-              console.warn("[Gemini] ⚠️ Using PAID key — free tier exhausted");
-              paidKeyWarningLogged = true;
-            }
-            console.log(`[Gemini] ⚠️ PAID key | ${model}`);
-          } else {
-            const freeKeyIndex = freeKeys.findIndex((candidate) => candidate.key === allKeys[entry.keyIndex].key && !candidate.isPaid) + 1;
-            console.log(`[Gemini] FREE Key ${freeKeyIndex}/${freeKeys.length} | ${model}`);
+          const result = await promptFn(client, model);
+          if (!result) {
+            throw new Error("Empty response from Gemini");
           }
-          const result = await promptFn(entry.client, model);
-          if (result) return result;
-          throw new Error("Empty response from Gemini");
-        } catch (err) {
+
+          if (isPaid) {
+            console.log(`[Gemini] PAID Key | ${model} ✓`);
+          } else {
+            console.log(`[Gemini] FREE Key ${displayIndex} | ${model} ✓`);
+          }
+          return result;
+        } catch (err: any) {
           lastError = err;
           const errMsg = err instanceof Error ? err.message : String(err);
-          console.error(`[Gemini] Key ${entry.keyIndex + 1} | ${model}:`, errMsg.substring(0, 100));
+          const httpStatus = err?.status ?? err?.code ?? err?.httpCode ?? 0;
+          console.error(`[Gemini] Key ${displayIndex} | ${model} | Error (${httpStatus}): ${errMsg.slice(0, 200)}`);
 
-          // If quota exhausted on this key, skip to next KEY immediately
           if (isQuotaExhausted(err)) {
-            markKeyExhausted(entry.keyIndex);
-            console.warn(`[Gemini] Key ${entry.keyIndex + 1} exhausted, moving to next...`);
+            markKeyExhausted(isPaid ? paidIndex : keyIndex);
+            if (isPaid) {
+              console.log("[Gemini] ❌ Paid key also failed. All options exhausted.");
+            } else {
+              console.log(`[Gemini] FREE Key ${displayIndex} quota exhausted → trying next...`);
+            }
+            return null;
+          }
+
+          // If the API returned a 4xx/5xx that isn't quota, skip to next model
+          if (httpStatus >= 400 && httpStatus < 500) {
+            console.log(`[Gemini] Key ${displayIndex} | ${model} | Client error ${httpStatus}, skipping model...`);
             break;
           }
 
-          // Non-retryable or last attempt → try next model
+          if (isRetryableError(err) && attempt < maxRetries) {
+            continue;
+          }
           break;
         }
       }
+    }
 
-      // If quota exhausted, don't try more models on this key
-      if (lastError && isQuotaExhausted(lastError)) break;
+    return null;
+  }
+
+  // Step 1: Free keys only (round-robin), skipping keys in 23h cooldown.
+  while (freeKeysAttempted.size < aiClients.length) {
+    const entry = getNextClient(freeKeysAttempted);
+    if (!entry) {
+      break;
+    }
+
+    freeKeysAttempted.add(entry.keyIndex);
+    const result = await runModelsForKey(entry.client, entry.keyIndex, false);
+    if (result) {
+      return result;
     }
   }
 
-  console.error(`[Gemini] All ${allKeys.length} key(s) × ${MODELS.length} model(s) failed.`);
+  // Step 2: Paid fallback only after all free keys are exhausted/unavailable.
+  const allFreeExhausted = aiClients.every((_, index) => !isKeyFresh(index));
+  if (!allFreeExhausted) {
+    // A free key may still be available but failed for non-quota reasons.
+    if (lastError) throw lastError;
+    throw new Error("Gemini request failed before fallback");
+  }
+
+  if (!paidClient) {
+    console.log("[Gemini] ❌ All keys exhausted");
+    throw new Error("quota: All free Gemini keys exhausted. Please try again tomorrow or upgrade to Pro for priority access.");
+  }
+
+  const paidIndex = API_KEYS.length;
+  if (!isKeyFresh(paidIndex)) {
+    console.log("[Gemini] ❌ All keys exhausted");
+    throw new Error("quota: All free and paid Gemini keys are exhausted. Please try again tomorrow.");
+  }
+
+  console.log("[Gemini] ⚠️  All free keys exhausted. Using PAID key.");
+  console.log("[Gemini] ⚠️  Using PAID fallback key");
+
+  const paidResult = await runModelsForKey(paidClient, paidIndex, true);
+  if (paidResult) {
+    return paidResult;
+  }
+
+  console.log("[Gemini] ❌ All keys exhausted");
+  if (lastError && isQuotaExhausted(lastError)) {
+    throw new Error("quota: All free and paid Gemini keys are exhausted. Please try again tomorrow.");
+  }
   if (lastError) throw lastError;
   throw new Error("All Gemini keys and models failed. Please try again later.");
 }

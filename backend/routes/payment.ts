@@ -1,29 +1,64 @@
 import express from "express";
-import axios from "axios";
 import crypto from "crypto";
+import Razorpay from "razorpay";
 import { Timestamp, FieldValue } from "firebase-admin/firestore";
 import { verifyFirebaseToken, AuthRequest } from "../middleware/auth";
 import { getAdminDb } from "../services/firebaseAdmin";
 
 const router = express.Router();
 
-const INSTAMOJO_API_KEY = process.env.INSTAMOJO_API_KEY;
-const INSTAMOJO_AUTH_TOKEN = process.env.INSTAMOJO_AUTH_TOKEN;
-const INSTAMOJO_SALT = process.env.INSTAMOJO_SALT;
-const INSTAMOJO_ENV = process.env.INSTAMOJO_ENV || "test";
+// ── Razorpay Configuration ───────────────────────────────────
 const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:3000";
 
-const INSTAMOJO_BASE_URL = INSTAMOJO_ENV === "live" 
-  ? "https://api.instamojo.com/api/1.1" 
-  : "https://test.instamojo.com/api/1.1";
+let razorpay: Razorpay | null = null;
+let razorpayInitialized = false;
 
-// POST /api/payment/create-order
+// Lazy initialization of Razorpay - only when first needed
+function getRazorpayInstance(): Razorpay | null {
+  if (!razorpayInitialized) {
+    const RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID;
+    const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET;
+
+    if (!RAZORPAY_KEY_ID || !RAZORPAY_KEY_SECRET) {
+      console.warn("[PostAura] ⚠️  RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET not set. Razorpay is disabled, only demo mode upgrades will be available.");
+    } else {
+      try {
+        razorpay = new Razorpay({
+          key_id: RAZORPAY_KEY_ID,
+          key_secret: RAZORPAY_KEY_SECRET,
+        });
+      } catch (error) {
+        console.error("[PostAura] ❌ Failed to initialize Razorpay:", error);
+      }
+    }
+    razorpayInitialized = true;
+  }
+  return razorpay;
+}
+
+// Plan pricing in paise (1 INR = 100 paise)
+const PLAN_PRICING: Record<string, { amount: number; name: string }> = {
+  student: { amount: 4900, name: "PostAura Student Plan" },   // ₹49
+  pro:     { amount: 9900, name: "PostAura Creator Plan" },    // ₹99
+};
+
+// ── POST /api/payment/create-order ───────────────────────────
 router.post("/create-order", verifyFirebaseToken, async (req: AuthRequest, res) => {
   try {
     const { plan, demo } = req.body;
-    const amount = plan === "pro" ? "99" : "49"; // ₹99 for Pro, ₹49 for Student
-    const purpose = `PostAura ${plan.charAt(0).toUpperCase() + plan.slice(1)} Plan`;
 
+    // Validate plan
+    const planConfig = PLAN_PRICING[plan];
+    if (!planConfig) {
+      return res.status(400).json({ error: "Invalid plan. Must be 'student' or 'pro'." });
+    }
+
+    // Validate amount >= 100 paise (Razorpay minimum)
+    if (planConfig.amount < 100) {
+      return res.status(400).json({ error: "Amount must be at least ₹1 (100 paise)." });
+    }
+
+    // Demo mode — skip payment, upgrade immediately
     if (demo) {
       console.log(`[DEMO] Upgrading user ${req.user?.uid} to ${plan} plan`);
       const userRef = getAdminDb().collection("users").doc(req.user!.uid);
@@ -34,96 +69,133 @@ router.post("/create-order", verifyFirebaseToken, async (req: AuthRequest, res) 
         planType: plan,
         planActivatedAt: FieldValue.serverTimestamp(),
         planExpiresAt: Timestamp.fromDate(expiresAt),
-        instamojoPaymentId: "DEMO_PAYMENT_" + Math.random().toString(36).substring(7),
+        razorpayPaymentId: "DEMO_PAYMENT_" + Math.random().toString(36).substring(7),
         updatedAt: FieldValue.serverTimestamp(),
       }, { merge: true });
 
-      return res.json({ payment_url: `${FRONTEND_URL}/payment/success?demo=true` });
+      return res.json({ demo: true, redirect_url: `${FRONTEND_URL}/payment/success?demo=true` });
     }
 
-    const payload = {
-      purpose,
-      amount,
-      buyer_name: req.user?.uid, // Use uid as identifier
-      email: req.user?.email,
-      redirect_url: `${FRONTEND_URL}/payment/success`,
-      webhook: `${process.env.BACKEND_URL}/api/payment/webhook`,
-      allow_repeated_payments: false,
-    };
+    const razorpayInstance = getRazorpayInstance();
+    if (!razorpayInstance) {
+      return res.status(503).json({
+        error: "Payment gateway is not configured. Please use the Demo Upgrade option to proceed.",
+      });
+    }
 
-    const response = await axios.post(`${INSTAMOJO_BASE_URL}/payment-requests/`, payload, {
-      headers: {
-        "X-Api-Key": INSTAMOJO_API_KEY,
-        "X-Auth-Token": INSTAMOJO_AUTH_TOKEN,
+    // Create Razorpay order
+    const receipt = `pa_${req.user!.uid.substring(0, 8)}_${Date.now()}`;
+    const order = await razorpayInstance.orders.create({
+      amount: planConfig.amount,
+      currency: "INR",
+      receipt,
+      notes: {
+        userId: req.user!.uid,
+        userEmail: req.user?.email || "",
+        plan,
       },
     });
 
-    res.json({ payment_url: response.data.payment_request.longurl });
+    console.log(`[Payment] Razorpay order created: ${order.id} for user ${req.user!.uid} (${plan})`);
+
+    res.json({
+      order_id: order.id,
+      amount: order.amount,
+      currency: order.currency,
+      key_id: process.env.RAZORPAY_KEY_ID,
+      plan_name: planConfig.name,
+    });
   } catch (error: any) {
-    console.error("Instamojo order creation failed:", error.response?.data || error.message);
-    res.status(500).json({ error: "Failed to create payment request" });
+    console.error("Razorpay order creation failed:", error.message || error);
+
+    // Handle Razorpay auth errors
+    if (error.statusCode === 401) {
+      return res.status(401).json({ error: "Payment gateway authentication failed." });
+    }
+
+    res.status(500).json({ error: "Failed to create payment order. Please try again." });
   }
 });
 
-// POST /api/payment/webhook (NO auth middleware)
-router.post("/webhook", async (req, res) => {
+// ── POST /api/payment/verify-payment ─────────────────────────
+router.post("/verify-payment", verifyFirebaseToken, async (req: AuthRequest, res) => {
   try {
-    const data = req.body;
-    const mac = data.mac;
-    delete data.mac;
+    const { razorpay_payment_id, razorpay_order_id, razorpay_signature, plan } = req.body;
 
-    // Verify MAC
-    const keys = Object.keys(data).sort();
-    let str = "";
-    for (const key of keys) {
-      str += data[key] + "|";
+    // Validate required fields
+    if (!razorpay_payment_id || !razorpay_order_id || !razorpay_signature) {
+      return res.status(400).json({
+        error: "Missing required fields: razorpay_payment_id, razorpay_order_id, razorpay_signature",
+      });
     }
-    str = str.slice(0, -1);
 
-    const calculatedMac = crypto
-      .createHmac("sha1", INSTAMOJO_SALT!)
-      .update(str)
+    if (!plan || !PLAN_PRICING[plan]) {
+      return res.status(400).json({ error: "Invalid or missing plan." });
+    }
+
+    const razorpayKeySecret = process.env.RAZORPAY_KEY_SECRET;
+    if (!razorpayKeySecret) {
+      return res.status(503).json({
+        error: "Payment gateway is not configured. Signature verification is unavailable.",
+      });
+    }
+
+    // Verify signature using HMAC-SHA256
+    const body = razorpay_order_id + "|" + razorpay_payment_id;
+    const expectedSignature = crypto
+      .createHmac("sha256", razorpayKeySecret)
+      .update(body)
       .digest("hex");
 
-    if (mac !== calculatedMac) {
-      console.error("Webhook MAC verification failed");
-      return res.status(200).send("MAC Mismatch"); // Always return 200 to Instamojo
+    if (expectedSignature !== razorpay_signature) {
+      console.error(`[Payment] Signature mismatch for order ${razorpay_order_id}. NOT marking as paid.`);
+      return res.status(400).json({ error: "Payment verification failed. Signature mismatch." });
     }
 
-    if (data.status === "Credit") {
-      const email = data.buyer_email;
-      const paymentId = data.payment_id;
-      const amount = parseFloat(data.amount);
-      const plan = amount >= 90 ? "pro" : "student";
+    // Signature valid — upgrade user
+    console.log(`[Payment] ✅ Verified payment ${razorpay_payment_id} for user ${req.user!.uid}`);
 
-      // Find user by email in Firestore
-      const usersRef = getAdminDb().collection("users");
-      const snapshot = await usersRef.where("email", "==", email).get();
+    const userRef = getAdminDb().collection("users").doc(req.user!.uid);
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000); // 30 days
 
-      if (!snapshot.empty) {
-        const userDoc = snapshot.docs[0];
-        const now = new Date();
-        const expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000); // 30 days
+    await userRef.set({
+      isPro: true,
+      planType: plan,
+      planActivatedAt: FieldValue.serverTimestamp(),
+      planExpiresAt: Timestamp.fromDate(expiresAt),
+      razorpayPaymentId: razorpay_payment_id,
+      razorpayOrderId: razorpay_order_id,
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
 
-        await userDoc.ref.update({
-          isPro: true,
-          planType: plan,
-          planActivatedAt: FieldValue.serverTimestamp(),
-          planExpiresAt: Timestamp.fromDate(expiresAt),
-          instamojoPaymentId: paymentId,
-          updatedAt: FieldValue.serverTimestamp(),
-        });
-      }
+    // Log payment analytics
+    try {
+      await getAdminDb().collection("analytics").add({
+        type: "payment-verified",
+        userId: req.user!.uid,
+        plan,
+        razorpayPaymentId: razorpay_payment_id,
+        razorpayOrderId: razorpay_order_id,
+        amount: PLAN_PRICING[plan].amount,
+        timestamp: FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      console.warn("[Payment] Analytics log failed:", e);
     }
 
-    res.status(200).send("OK");
-  } catch (error) {
-    console.error("Webhook processing failed:", error);
-    res.status(200).send("Error but OK"); // Always return 200
+    res.json({
+      success: true,
+      message: "Payment verified and plan activated.",
+      plan,
+    });
+  } catch (error: any) {
+    console.error("Payment verification failed:", error.message || error);
+    res.status(500).json({ error: "Payment verification failed. Please contact support." });
   }
 });
 
-// GET /api/payment/status
+// ── GET /api/payment/status ──────────────────────────────────
 router.get("/status", verifyFirebaseToken, async (req: AuthRequest, res) => {
   try {
     const userRef = getAdminDb().collection("users").doc(req.user!.uid);

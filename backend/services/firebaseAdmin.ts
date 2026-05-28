@@ -1,9 +1,6 @@
 import admin from "firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
-import dotenv from "dotenv";
-
-
-dotenv.config();
+import "../config/loadEnv";
 
 const serviceAccount = {
   projectId: process.env.FIREBASE_PROJECT_ID,

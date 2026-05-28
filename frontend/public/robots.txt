@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /dashboard
-Sitemap: https://post-aura-frontend.netlify.app/sitemap.xml
+Sitemap: https://postaura.dev/sitemap.xml

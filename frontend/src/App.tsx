@@ -1,17 +1,28 @@
 import { useState, useEffect } from "react";
 import { auth, db } from "./firebase";
 import { onAuthStateChanged, User } from "firebase/auth";
-import { collection, query, where, onSnapshot, deleteDoc, doc, setDoc } from "firebase/firestore";
+import { collection, query, where, onSnapshot, doc } from "firebase/firestore";
+import { OnboardingPage } from "./components/OnboardingPage";
 import { Sidebar } from "./components/Sidebar";
 import { Editor } from "./components/Editor";
 import { ImageGenerator } from "./components/ImageGenerator";
 import { LandingPage } from "./components/LandingPage";
 import { AuthPage } from "./components/AuthPage";
 import PaymentSuccess from "./PaymentSuccess";
+import { BillingPage } from "./components/BillingPage";
+import { GettingStartedWidget } from "./components/GettingStartedWidget";
+import { TrialCountdown } from "./components/TrialCountdown";
+import { MyPostsPage } from "./components/MyPostsPage";
+import { CalendarPage } from "./components/CalendarPage";
+import { IdeasPage } from "./components/IdeasPage";
+import { SettingsPage } from "./components/SettingsPage";
+import { LinkedInCallback } from "./components/LinkedInCallback";
 import { Post } from "./types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
+import { Button } from "./components/ui/button";
 import { Loader2 } from "lucide-react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom";
+import { getApiBase } from "./lib/api";
 
 /** Extract ms from Firestore Timestamp | Date | missing */
 function timestampToMs(ts: any): number {
@@ -42,6 +53,11 @@ function getStartOfWeek(): number {
 
 const WEEKLY_GOAL = 3;
 
+type CalendarEditorContext = {
+  intent: "create" | "schedule";
+  dateISO: string;
+};
+
 function Dashboard({ user, posts, activePostId, setActivePostId, onDeletePost }: { 
   user: User, 
   posts: Post[], 
@@ -63,37 +79,70 @@ function Dashboard({ user, posts, activePostId, setActivePostId, onDeletePost }:
     return copiedMs > 0 && (now - copiedMs) >= TWENTY_FOUR_HOURS;
   });
 
+  const [activeTab, setActiveTab] = useState("editor");
+  const [starterIdea, setStarterIdea] = useState("");
+  const [calendarContext, setCalendarContext] = useState<CalendarEditorContext | null>(null);
+
+  const useIdeaInEditor = (idea: string) => {
+    setActivePostId(null);
+    setStarterIdea(idea);
+    setCalendarContext(null);
+    setActiveTab("editor");
+    localStorage.setItem("ideas_generated", "true");
+  };
+
+  const createPostFromCalendar = (date: Date) => {
+    setActivePostId(null);
+    setStarterIdea("");
+    setCalendarContext({ intent: "create", dateISO: date.toISOString() });
+    setActiveTab("editor");
+  };
+
+  const schedulePostFromCalendar = (date: Date) => {
+    setActivePostId(null);
+    setStarterIdea("");
+    setCalendarContext({ intent: "schedule", dateISO: date.toISOString() });
+    setActiveTab("editor");
+  };
+
+  const insertIdeaFromCalendar = (date: Date) => {
+    setActiveTab("ideas");
+    localStorage.setItem("postaura_calendar_target_date", date.toISOString());
+  };
+
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-[radial-gradient(circle_at_top_left,_rgba(79,70,229,0.08),_transparent_25%),radial-gradient(circle_at_bottom_right,_rgba(251,146,60,0.08),_transparent_25%),hsl(var(--background))]">
+    <div className="fixed inset-0 flex overflow-hidden v2-surface">
       <Sidebar 
         posts={posts} 
         activePostId={activePostId} 
-        onSelectPost={setActivePostId} 
-        onNewPost={() => setActivePostId(null)}
+        onSelectPost={(id) => {
+          setActivePostId(id);
+          setActiveTab("editor");
+        }} 
+        onNewPost={() => {
+          setActivePostId(null);
+          setStarterIdea("");
+          setCalendarContext(null);
+          setActiveTab("editor");
+        }}
         onDeletePost={onDeletePost}
         user={user}
+        onNavigate={setActiveTab}
+        activeTab={activeTab}
       />
       
-      <main className="flex-1 flex flex-col h-screen overflow-hidden">
-        <Tabs defaultValue="editor" className="flex-1 flex flex-col h-full">
-          <div className="border-b border-border/60 px-6 py-4 flex items-center justify-between bg-background/75 backdrop-blur-xl">
-            <div className="space-y-1">
-              <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground font-semibold">Daily Momentum</p>
-              <h1 className="text-lg md:text-2xl font-semibold tracking-tight">Don&apos;t fall behind. What did you do today?</h1>
-              <p className="text-sm text-muted-foreground">
-                {remainingThisWeek === 0
-                  ? "You crushed this week. Keep posting while momentum is hot."
-                  : `${remainingThisWeek} more post${remainingThisWeek > 1 ? "s" : ""} to hit your weekly target.`}
-              </p>
-            </div>
+      <main className="flex-1 flex flex-col h-[100dvh] min-h-0 overflow-hidden">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col h-full min-h-0">
+          <div className="v2-topbar px-8 py-4 flex items-center justify-between">
+            <TrialCountdown user={user} />
 
-            <TabsList className="shadow-sm border border-border/60 bg-card/80">
-              <TabsTrigger value="editor">Editor</TabsTrigger>
-              <TabsTrigger value="images">Images</TabsTrigger>
+            <TabsList className="shadow-none border border-indigo-300/30 bg-white/10 text-white">
+              <TabsTrigger value="editor" className="data-[state=active]:bg-white data-[state=active]:text-indigo-900 text-white/80">Editor</TabsTrigger>
+              <TabsTrigger value="images" className="data-[state=active]:bg-white data-[state=active]:text-indigo-900 text-white/80">Images</TabsTrigger>
             </TabsList>
           </div>
           
-          <TabsContent value="editor" className="flex-1 m-0 overflow-hidden outline-none">
+          <TabsContent value="editor" className="flex-1 m-0 overflow-hidden outline-none min-h-0">
             <Editor 
               post={activePost} 
               userId={user.uid} 
@@ -106,15 +155,99 @@ function Dashboard({ user, posts, activePostId, setActivePostId, onDeletePost }:
                   setActivePostId(updatedPost.id);
                 }
               }}
-              onStartNewPost={() => setActivePostId(null)}
+              onStartNewPost={() => {
+                setActivePostId(null);
+                setCalendarContext(null);
+              }}
+              starterIdea={starterIdea}
+              onStarterIdeaConsumed={() => setStarterIdea("")}
+              calendarContext={calendarContext}
+              onClearCalendarContext={() => setCalendarContext(null)}
             />
           </TabsContent>
           
-          <TabsContent value="images" className="flex-1 m-0 overflow-y-auto outline-none">
+          <TabsContent value="images" className="flex-1 m-0 overflow-y-auto outline-none min-h-0">
             <ImageGenerator />
+          </TabsContent>
+
+          <TabsContent value="myposts" className="flex-1 m-0 overflow-hidden outline-none min-h-0">
+            <MyPostsPage 
+              posts={posts} 
+              onSelectPost={(id) => {
+                setActivePostId(id);
+                setActiveTab("editor");
+              }}
+              onDeletePost={onDeletePost}
+            />
+          </TabsContent>
+
+          <TabsContent value="calendar" className="flex-1 m-0 overflow-hidden outline-none min-h-0">
+            <CalendarPage 
+              posts={posts}
+              onSelectPost={(id) => {
+                setActivePostId(id);
+                setActiveTab("editor");
+              }}
+              onCreatePost={createPostFromCalendar}
+              onSchedulePost={schedulePostFromCalendar}
+              onInsertIdea={insertIdeaFromCalendar}
+            />
+          </TabsContent>
+
+          <TabsContent value="ideas" className="flex-1 m-0 overflow-hidden outline-none min-h-0">
+            <IdeasPage
+              onUseIdea={useIdeaInEditor}
+              onScheduleIdea={useIdeaInEditor}
+            />
+          </TabsContent>
+
+          <TabsContent value="inspirations" className="flex-1 m-0 overflow-hidden outline-none min-h-0">
+            <FeaturePreview
+              title="Inspirations"
+              description="Research high-performing LinkedIn patterns, save references, and turn them into original Postaura ideas."
+              primaryAction="Build this next"
+            />
+          </TabsContent>
+
+          <TabsContent value="metrics" className="flex-1 m-0 overflow-hidden outline-none min-h-0">
+            <FeaturePreview
+              title="Metrics"
+              description="Connect LinkedIn to learn which post types, days, hooks, and topics are actually working."
+              primaryAction="Connect LinkedIn"
+            />
+          </TabsContent>
+
+          <TabsContent value="engagement" className="flex-1 m-0 overflow-hidden outline-none min-h-0">
+            <FeaturePreview
+              title="Engagement"
+              description="Create creator and prospect lists, then write thoughtful replies from one focused daily workflow."
+              primaryAction="Create a list"
+            />
+          </TabsContent>
+
+          <TabsContent value="settings" className="flex-1 m-0 overflow-hidden outline-none">
+            <SettingsPage user={user} />
           </TabsContent>
         </Tabs>
       </main>
+      <GettingStartedWidget hasGeneratedPost={posts.length > 0} onNavigate={setActiveTab} />
+    </div>
+  );
+}
+
+function FeaturePreview({ title, description, primaryAction }: { title: string; description: string; primaryAction: string }) {
+  return (
+    <div className="flex-1 h-full overflow-y-auto bg-muted/10 p-8">
+      <div className="mx-auto flex min-h-[520px] max-w-3xl flex-col items-center justify-center text-center">
+        <div className="rounded-3xl border border-border bg-white p-10 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary">Coming into the workflow</p>
+          <h1 className="mt-3 text-3xl font-bold tracking-tight">{title}</h1>
+          <p className="mx-auto mt-3 max-w-xl text-muted-foreground">{description}</p>
+          <Button className="mt-6 rounded-xl bg-[#d4522a] hover:bg-[#a84121] text-white">
+            {primaryAction}
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -122,9 +255,9 @@ function Dashboard({ user, posts, activePostId, setActivePostId, onDeletePost }:
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [onboardingCompleted, setOnboardingCompleted] = useState<boolean | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
   const [activePostId, setActivePostId] = useState<string | null>(null);
-  const [recentlyDeleted, setRecentlyDeleted] = useState<Post | null>(null);
   const isAuthenticated = !!user || !!auth.currentUser;
 
   useEffect(() => {
@@ -134,6 +267,28 @@ export default function App() {
     });
     return () => unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (!user) {
+      setOnboardingCompleted(null);
+      return;
+    }
+
+    const userRef = doc(db, "users", user.uid);
+    const unsubscribe = onSnapshot(userRef, (snapshot) => {
+      if (snapshot.exists()) {
+        const data = snapshot.data();
+        setOnboardingCompleted(data?.onboardingCompleted === true);
+      } else {
+        setOnboardingCompleted(false);
+      }
+    }, (error) => {
+      console.error("Error checking user onboarding status:", error);
+      setOnboardingCompleted(true);
+    });
+
+    return () => unsubscribe();
+  }, [user]);
 
   useEffect(() => {
     if (!user) {
@@ -158,23 +313,26 @@ export default function App() {
     return () => unsubscribe();
   }, [user]);
 
-  useEffect(() => {
-    if (!recentlyDeleted) return;
-    const timer = window.setTimeout(() => setRecentlyDeleted(null), 5000);
-    return () => window.clearTimeout(timer);
-  }, [recentlyDeleted]);
-
   const handleDeletePost = async (postId: string) => {
     const confirmed = window.confirm("Delete this post permanently?");
     if (!confirmed) return;
     try {
-      const postToDelete = posts.find((p) => p.id === postId) || null;
-      await deleteDoc(doc(db, "posts", postId));
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) throw new Error("You must be logged in to delete a post.");
+
+      const response = await fetch(`${getApiBase()}/api/user/posts/${postId}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || "Failed to delete post");
+      }
       if (activePostId === postId) {
         setActivePostId(null);
-      }
-      if (postToDelete) {
-        setRecentlyDeleted(postToDelete);
       }
     } catch (error) {
       console.error("Error deleting post:", error);
@@ -182,23 +340,44 @@ export default function App() {
     }
   };
 
-  const handleUndoDelete = async () => {
-    if (!recentlyDeleted?.id) return;
-    const { id, ...data } = recentlyDeleted;
-    try {
-      await setDoc(doc(db, "posts", id), data);
-      setActivePostId(id);
-      setRecentlyDeleted(null);
-    } catch (error) {
-      console.error("Error restoring post:", error);
-      alert("Could not restore deleted post.");
-    }
-  };
+  const isAuthLoading = loading || (user !== null && onboardingCompleted === null);
 
-  if (loading) {
+  if (isAuthLoading) {
     return (
       <div className="h-screen w-screen flex items-center justify-center bg-background">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <svg width="120" height="120" viewBox="0 0 120 120">
+          <defs>
+            <style dangerouslySetInnerHTML={{__html: `
+              .orbit1{transform-origin:60px 60px;animation:orb1 10s linear infinite}
+              .orbit2{transform-origin:60px 60px;animation:orb2 7s linear infinite}
+              .orbit3{transform-origin:60px 60px;animation:orb3 4s linear infinite}
+              .dot1{animation:dotpulse 10s linear infinite}
+              .dot2{animation:dotpulse 7s linear infinite}
+              .dot3{animation:dotpulse 4s linear infinite}
+              .coreglow{animation:corepulse 2s ease-in-out infinite}
+              @keyframes orb1{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+              @keyframes orb2{from{transform:rotate(0deg)}to{transform:rotate(-360deg)}}
+              @keyframes orb3{from{transform:rotate(45deg)}to{transform:rotate(405deg)}}
+              @keyframes dotpulse{0%,100%{opacity:1;r:3}50%{opacity:0.5;r:2}}
+              @keyframes corepulse{0%,100%{r:14}50%{r:12}}
+            `}} />
+          </defs>
+          <circle cx="60" cy="60" r="56" fill="none" stroke="rgba(212,82,42,0.06)" strokeWidth="1"/>
+          <g className="orbit1">
+            <circle cx="60" cy="60" r="46" fill="none" stroke="rgba(212,82,42,0.12)" strokeWidth="1" strokeDasharray="8 14"/>
+            <circle cx="60" cy="14" r="3" fill="#D4522A" opacity="0.6" className="dot1"/>
+          </g>
+          <g className="orbit2">
+            <circle cx="60" cy="60" r="34" fill="none" stroke="rgba(212,82,42,0.2)" strokeWidth="1.5" strokeDasharray="5 10"/>
+            <circle cx="60" cy="26" r="3" fill="#D4522A" opacity="0.8" className="dot2"/>
+          </g>
+          <g className="orbit3">
+            <circle cx="60" cy="60" r="22" fill="none" stroke="rgba(212,82,42,0.35)" strokeWidth="1" strokeDasharray="3 7"/>
+            <circle cx="60" cy="38" r="2.5" fill="#D4522A" className="dot3"/>
+          </g>
+          <circle cx="60" cy="60" fill="#D4522A" className="coreglow"/>
+          <text x="60" y="65" textAnchor="middle" fill="#F5F0E8" fontFamily="Georgia,serif" fontStyle="italic" fontSize="18">P</text>
+        </svg>
       </div>
     );
   }
@@ -209,32 +388,44 @@ export default function App() {
         <Route path="/" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <LandingPage />} />
         <Route path="/login" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <AuthPage />} />
         <Route path="/dashboard" element={isAuthenticated ? (
-          <Dashboard 
-            user={user} 
-            posts={posts} 
-            activePostId={activePostId} 
-            setActivePostId={setActivePostId}
-            onDeletePost={handleDeletePost}
-          />
+          onboardingCompleted === false ? (
+            <OnboardingPage user={user} onComplete={() => setOnboardingCompleted(true)} />
+          ) : (
+            <Dashboard 
+              user={user} 
+              posts={posts} 
+              activePostId={activePostId} 
+              setActivePostId={setActivePostId}
+              onDeletePost={handleDeletePost}
+            />
+          )
         ) : <Navigate to="/" replace />} />
         <Route path="/payment/success" element={<PaymentSuccess />} />
+        <Route path="/billing" element={isAuthenticated ? (
+          onboardingCompleted === false ? (
+            <OnboardingPage user={user} onComplete={() => setOnboardingCompleted(true)} />
+          ) : (
+            <div className="flex h-screen w-screen overflow-hidden v2-surface">
+              <Sidebar 
+                posts={posts} 
+                activePostId={null} 
+                onSelectPost={setActivePostId} 
+                onNewPost={() => setActivePostId(null)}
+                onDeletePost={handleDeletePost}
+                user={user}
+                onNavigate={(tab) => {
+                  if (tab !== 'billing') window.location.href = '/dashboard';
+                }}
+                activeTab={'billing'}
+              />
+              <BillingPage />
+            </div>
+          )
+        ) : <Navigate to="/" replace />} />
         <Route path="/admin" element={<Navigate to="/" replace />} />
+        <Route path="/auth/linkedin/callback" element={<LinkedInCallback />} />
       </Routes>
 
-      {recentlyDeleted && (
-        <div className="fixed bottom-5 right-5 z-100 rounded-xl border border-border/70 bg-background/95 backdrop-blur-md shadow-2xl px-4 py-3 flex items-center gap-3 animate-in fade-in slide-in-from-bottom-2 duration-300">
-          <div className="text-sm">
-            <p className="font-medium">Post deleted</p>
-            <p className="text-xs text-muted-foreground truncate max-w-56">{recentlyDeleted.topic || "Untitled Post"}</p>
-          </div>
-          <button
-            onClick={handleUndoDelete}
-            className="h-8 px-3 rounded-lg text-xs font-semibold bg-primary text-primary-foreground hover:opacity-90"
-          >
-            Undo
-          </button>
-        </div>
-      )}
     </BrowserRouter>
   );
 }

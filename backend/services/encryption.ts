@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import "../config/loadEnv";
 
 /**
  * Encryption Service - Handles all data encryption/decryption and hashing
