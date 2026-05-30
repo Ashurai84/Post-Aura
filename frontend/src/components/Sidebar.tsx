@@ -19,6 +19,7 @@ import {
   Settings,
   Wand2,
   Trash2,
+  X,
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { ScrollArea } from "./ui/scroll-area";
@@ -38,6 +39,8 @@ interface SidebarProps {
   onNavigate: (tab: string) => void;
   activeTab: string;
   isPro?: boolean;
+  isMobileOpen?: boolean;
+  onCloseMobile?: () => void;
 }
 
 function SectionLabel({ title, isCollapsed }: { title: string, isCollapsed?: boolean }) {
@@ -63,14 +66,18 @@ function NavRow({ icon, label, active = false, onClick, isCollapsed }: { icon: R
   );
 }
 
-export function Sidebar({ posts, activePostId, onSelectPost, onNewPost, onDeletePost, user, onNavigate, activeTab, isPro = false }: SidebarProps) {
+export function Sidebar({ posts, activePostId, onSelectPost, onNewPost, onDeletePost, user, onNavigate, activeTab, isPro = false, isMobileOpen = false, onCloseMobile }: SidebarProps) {
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const navigate = useNavigate();
   const { hasEnded, timeLeft } = useTrialStatus(user);
 
   return (
-    <aside className={`v2-sidebar flex flex-col h-full shrink-0 relative z-20 transition-all duration-300 ${isCollapsed ? "w-[72px]" : "w-64"}`}>
+    <aside className={`v2-sidebar flex flex-col h-full shrink-0 z-50 md:z-20 transition-all duration-300 
+      fixed md:relative inset-y-0 md:inset-auto
+      ${isMobileOpen ? "left-0 shadow-2xl" : "left-[-100%] md:left-0"}
+      ${isCollapsed ? "md:w-[72px]" : "md:w-64"} w-64
+    `}>
       <div className={`pt-6 pb-4 shrink-0 ${isCollapsed ? "px-3" : "px-5"}`}>
         <div className={`flex items-center px-1 ${isCollapsed ? "justify-center" : "justify-between"}`}>
           {!isCollapsed ? (
@@ -78,8 +85,18 @@ export function Sidebar({ posts, activePostId, onSelectPost, onNewPost, onDelete
           ) : (
             <Logo variant="icon" />
           )}
+          
           <button 
-            className={`text-muted-foreground hover:text-foreground transition-transform ${isCollapsed ? "rotate-180 absolute -right-3 top-7 bg-white border border-border rounded-full p-0.5 shadow-sm" : ""}`}
+            className="md:hidden text-muted-foreground hover:text-foreground p-1 shrink-0"
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="Close menu"
+          >
+            <X className="h-6 w-6" />
+          </button>
+
+          <button 
+            className={`hidden md:block text-muted-foreground hover:text-foreground transition-transform ${isCollapsed ? "rotate-180 absolute -right-3 top-7 bg-white border border-border rounded-full p-0.5 shadow-sm" : ""}`}
             type="button" 
             aria-label="Toggle menu"
             onClick={() => setIsCollapsed(!isCollapsed)}

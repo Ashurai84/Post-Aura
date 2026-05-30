@@ -793,7 +793,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                         setRawInput(idea);
                         handleGenerate(idea);
                       }}
-                      className="text-left px-5 py-3.5 rounded-2xl bg-white border border-border hover:border-primary/40 hover:bg-primary/5 transition-all text-sm font-medium flex items-center gap-3 text-foreground/90 group shadow-sm"
+                      className="text-left p-3 md:px-5 md:py-3.5 rounded-2xl bg-white border border-border hover:border-primary/40 hover:bg-primary/5 transition-all text-[14px] font-medium flex items-center gap-3 text-foreground/90 group shadow-sm w-full"
                     >
                       <div className="h-2 w-2 rounded-full bg-primary/40 group-hover:bg-primary transition-colors shrink-0" />
                       {idea}

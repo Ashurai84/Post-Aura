@@ -20,7 +20,7 @@ import { LinkedInCallback } from "./components/LinkedInCallback";
 import { Post } from "./types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
 import { Button } from "./components/ui/button";
-import { Loader2 } from "lucide-react";
+import { Loader2, Menu, X } from "lucide-react";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import { getApiBase } from "./lib/api";
 
@@ -83,6 +83,7 @@ function Dashboard({ user, posts, activePostId, setActivePostId, onDeletePost, i
   const [activeTab, setActiveTab] = useState("editor");
   const [starterIdea, setStarterIdea] = useState("");
   const [calendarContext, setCalendarContext] = useState<CalendarEditorContext | null>(null);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   const useIdeaInEditor = (idea: string) => {
     setActivePostId(null);
@@ -113,32 +114,56 @@ function Dashboard({ user, posts, activePostId, setActivePostId, onDeletePost, i
 
   return (
     <div className="fixed inset-0 flex overflow-hidden v2-surface">
+      {isMobileSidebarOpen && (
+        <div 
+          className="fixed inset-0 bg-black/60 z-40 md:hidden"
+          onClick={() => setIsMobileSidebarOpen(false)}
+        />
+      )}
       <Sidebar 
         posts={posts} 
         activePostId={activePostId} 
         onSelectPost={(id) => {
           setActivePostId(id);
           setActiveTab("editor");
+          setIsMobileSidebarOpen(false);
         }} 
         onNewPost={() => {
           setActivePostId(null);
           setStarterIdea("");
           setCalendarContext(null);
           setActiveTab("editor");
+          setIsMobileSidebarOpen(false);
         }}
         onDeletePost={onDeletePost}
         user={user}
-        onNavigate={setActiveTab}
+        onNavigate={(tab) => {
+          setActiveTab(tab);
+          setIsMobileSidebarOpen(false);
+        }}
         activeTab={activeTab}
         isPro={isPro}
+        isMobileOpen={isMobileSidebarOpen}
+        onCloseMobile={() => setIsMobileSidebarOpen(false)}
       />
       
-      <main className="flex-1 flex flex-col h-[100dvh] min-h-0 overflow-hidden">
+      <main className="flex-1 flex flex-col h-[100dvh] min-h-0 overflow-hidden w-full">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col h-full min-h-0">
-          <div className="v2-topbar px-8 py-4 flex items-center justify-between">
-            <TrialCountdown user={user} isPro={isPro} />
+          <div className="v2-topbar px-4 md:px-8 py-4 flex items-center justify-between gap-4 shrink-0">
+            <button
+              onClick={() => setIsMobileSidebarOpen(true)}
+              className="md:hidden text-white hover:text-indigo-200 transition-colors p-2 shrink-0"
+              type="button"
+              aria-label="Open menu"
+            >
+              <Menu className="h-6 w-6" />
+            </button>
+            
+            <div className="flex-1 min-w-0">
+              <TrialCountdown user={user} isPro={isPro} />
+            </div>
 
-            <TabsList className="shadow-none border border-indigo-300/30 bg-white/10 text-white">
+            <TabsList className="shadow-none border border-indigo-300/30 bg-white/10 text-white shrink-0">
               <TabsTrigger value="editor" className="data-[state=active]:bg-white data-[state=active]:text-indigo-900 text-white/80">Editor</TabsTrigger>
               <TabsTrigger value="images" className="data-[state=active]:bg-white data-[state=active]:text-indigo-900 text-white/80">Images</TabsTrigger>
             </TabsList>

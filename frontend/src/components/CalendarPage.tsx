@@ -84,10 +84,10 @@ function statusStyles(status: ReturnType<typeof getPostStatus>) {
 }
 
 function StatusIcon({ status }: { status: ReturnType<typeof getPostStatus> }) {
-  if (status === "published") return <CheckCircle2 className="h-3.5 w-3.5" />;
-  if (status === "scheduled") return <Clock3 className="h-3.5 w-3.5" />;
-  if (status === "failed") return <AlertTriangle className="h-3.5 w-3.5" />;
-  return <ImageIcon className="h-3.5 w-3.5" />;
+  if (status === "published") return <CheckCircle2 className="h-3 w-3 md:h-3.5 md:w-3.5" />;
+  if (status === "scheduled") return <Clock3 className="h-3 w-3 md:h-3.5 md:w-3.5" />;
+  if (status === "failed") return <AlertTriangle className="h-3 w-3 md:h-3.5 md:w-3.5" />;
+  return <ImageIcon className="h-3 w-3 md:h-3.5 md:w-3.5" />;
 }
 
 function PostCard({ post, onSelectPost }: { post: Post; onSelectPost: (id: string) => void }) {
@@ -98,14 +98,17 @@ function PostCard({ post, onSelectPost }: { post: Post; onSelectPost: (id: strin
     <button
       type="button"
       onClick={() => post.id && onSelectPost(post.id)}
-      className={`w-full rounded-lg border px-2.5 py-2 text-left shadow-sm transition hover:shadow-md ${statusStyles(status)}`}
+      className={`rounded-lg transition ${statusStyles(status)}
+        w-full md:px-2.5 md:py-2 md:text-left md:shadow-sm md:border md:hover:shadow-md
+        p-1 flex items-center justify-center border-0 shadow-none hover:bg-black/5
+      `}
       title={post.topic || "Your post"}
     >
-      <div className="flex items-center gap-2">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-white/70">
+      <div className="flex items-center justify-center md:gap-2 w-full">
+        <span className="flex h-5 w-5 md:h-7 md:w-7 shrink-0 items-center justify-center rounded-md bg-transparent md:bg-white/70">
           <StatusIcon status={status} />
         </span>
-        <div className="min-w-0">
+        <div className="hidden md:block min-w-0">
           <p className="truncate text-xs font-semibold">{post.topic || "Your post"}</p>
           <p className="mt-0.5 text-[10px] capitalize opacity-75">
             {status} {status === "scheduled" ? format(date, "h:mm a") : ""}
@@ -260,30 +263,30 @@ export function CalendarPage({ posts, onSelectPost, onCreatePost, onSchedulePost
 
   return (
     <div className="flex h-full flex-1 flex-col overflow-hidden bg-[#f4f4f5]">
-      <div className="shrink-0 px-8 py-7">
+      <div className="shrink-0 px-4 md:px-8 py-4 md:py-7">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-4">
-            <div className="overflow-hidden rounded-xl border border-border bg-white text-center shadow-sm">
-              <div className="bg-muted px-5 py-2 text-xs font-bold uppercase text-muted-foreground">
+            <div className="overflow-hidden rounded-xl border border-border bg-white text-center shadow-sm shrink-0">
+              <div className="bg-muted px-3 md:px-5 py-1.5 md:py-2 text-[10px] md:text-xs font-bold uppercase text-muted-foreground">
                 {format(anchorDate, "MMM")}
               </div>
-              <div className="px-5 py-2 text-2xl font-bold">{format(anchorDate, "d")}</div>
+              <div className="px-3 md:px-5 py-1 md:py-2 text-xl md:text-2xl font-bold">{format(anchorDate, "d")}</div>
             </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-              <p className="mt-1 text-sm text-muted-foreground">Plan, schedule, and review your LinkedIn content.</p>
+              <h1 className="text-xl md:text-2xl font-bold tracking-tight">{title}</h1>
+              <p className="mt-0.5 text-xs md:text-sm text-muted-foreground">Plan, schedule, and review your LinkedIn content.</p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <Button variant="outline" size="icon" className="h-11 w-11 rounded-xl bg-white" onClick={goToday} title="Refresh calendar">
+          <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+            <Button variant="outline" size="icon" className="h-11 w-11 rounded-xl bg-white shrink-0" onClick={goToday} title="Refresh calendar">
               <RefreshCw className="h-4 w-4" />
             </Button>
-            <div className="flex overflow-hidden rounded-xl border border-border bg-white shadow-sm">
+            <div className="flex flex-1 lg:flex-initial overflow-hidden rounded-xl border border-border bg-white shadow-sm">
               <Button variant="ghost" size="icon" className="h-11 w-12 rounded-none" onClick={goPrevious} title="Previous">
                 <ChevronLeft className="h-4 w-4" />
               </Button>
-              <Button variant="ghost" className="h-11 rounded-none border-x border-border px-7 text-base font-semibold" onClick={goToday}>
+              <Button variant="ghost" className="h-11 flex-1 lg:flex-initial rounded-none border-x border-border px-3 md:px-7 text-xs md:text-base font-semibold" onClick={goToday}>
                 {todayButtonText}
               </Button>
               <Button variant="ghost" size="icon" className="h-11 w-12 rounded-none" onClick={goNext} title="Next">
@@ -293,7 +296,7 @@ export function CalendarPage({ posts, onSelectPost, onCreatePost, onSchedulePost
             <button
               type="button"
               onClick={() => setView((current) => (current === "month" ? "week" : "month"))}
-              className="flex h-11 min-w-40 items-center justify-between rounded-xl border border-border bg-white px-4 text-base font-semibold shadow-sm hover:bg-muted/50"
+              className="flex h-11 w-full lg:w-40 items-center justify-between rounded-xl border border-border bg-white px-4 text-xs md:text-base font-semibold shadow-sm hover:bg-muted/50"
             >
               {view === "month" ? "Month" : "Week"}
               <ChevronDown className="h-4 w-4 text-muted-foreground" />
@@ -302,14 +305,15 @@ export function CalendarPage({ posts, onSelectPost, onCreatePost, onSchedulePost
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 px-8 pb-8">
+      <div className="min-h-0 flex-1 px-2 md:px-8 pb-4 md:pb-8">
         <div className="h-full overflow-visible rounded-xl border border-border bg-white shadow-sm">
           {view === "month" ? (
             <>
               <div className="grid grid-cols-7 border-b border-border bg-white">
                 {WEEK_DAYS.map((day) => (
-                  <div key={day} className="border-r border-border py-4 text-center text-base font-bold last:border-r-0">
-                    {day}
+                  <div key={day} className="border-r border-border py-2 md:py-4 text-center text-xs md:text-base font-bold last:border-r-0">
+                    <span className="hidden sm:inline">{day}</span>
+                    <span className="inline sm:hidden">{day.slice(0, 3)}</span>
                   </div>
                 ))}
               </div>
@@ -328,7 +332,7 @@ export function CalendarPage({ posts, onSelectPost, onCreatePost, onSchedulePost
                     <div
                       key={key}
                       onClick={() => setOpenMenuDate(menuOpen ? null : key)}
-                      className={`group relative min-h-0 border-b border-r border-border p-3 last:border-r-0 ${
+                      className={`group relative min-h-0 border-b border-r border-border p-1 md:p-3 last:border-r-0 ${
                         muted
                           ? "bg-[repeating-linear-gradient(115deg,#fff_0,#fff_11px,#f1f1f3_12px,#f1f1f3_13px)] text-muted-foreground"
                           : isPast
@@ -336,23 +340,23 @@ export function CalendarPage({ posts, onSelectPost, onCreatePost, onSchedulePost
                           : "bg-white"
                       }`}
                     >
-                      <div className="mb-2 flex items-center justify-between">
-                        <span className={`flex h-7 min-w-7 items-center justify-center rounded-lg px-2 text-sm font-semibold ${isToday(day) ? "bg-primary text-primary-foreground" : ""}`}>
+                      <div className="mb-1 md:mb-2 flex items-center justify-between">
+                        <span className={`flex h-5 min-w-5 md:h-7 md:min-w-7 items-center justify-center rounded-lg px-1 md:px-2 text-[10px] md:text-sm font-semibold ${isToday(day) ? "bg-primary text-primary-foreground" : ""}`}>
                           {format(day, "d")}
                         </span>
                         {dayPosts.length === 0 && !muted && (
-                          <span className="rounded-md p-1 text-muted-foreground opacity-0 transition group-hover:opacity-100">
+                          <span className="rounded-md p-0.5 md:p-1 text-muted-foreground opacity-0 transition group-hover:opacity-100 hidden sm:inline-block">
                             <Plus className="h-4 w-4" />
                           </span>
                         )}
                       </div>
 
-                      <div className="space-y-1.5">
+                      <div className="space-y-1">
                         {dayPosts.slice(0, 3).map((post) => (
                           <PostCard key={post.id} post={post} onSelectPost={onSelectPost} />
                         ))}
                         {dayPosts.length > 3 && (
-                          <p className="px-1 text-xs font-medium text-muted-foreground">+{dayPosts.length - 3} more</p>
+                          <p className="px-0.5 md:px-1 text-[8px] md:text-xs font-medium text-muted-foreground">+{dayPosts.length - 3} more</p>
                         )}
                       </div>
 
