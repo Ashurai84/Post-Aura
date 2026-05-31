@@ -17,6 +17,7 @@ import { CalendarPage } from "./components/CalendarPage";
 import { IdeasPage } from "./components/IdeasPage";
 import { SettingsPage } from "./components/SettingsPage";
 import { LinkedInCallback } from "./components/LinkedInCallback";
+import { HooksPage } from "./components/HooksPage";
 import { Post } from "./types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
 import { Button } from "./components/ui/button";
@@ -190,6 +191,7 @@ function Dashboard({ user, posts, activePostId, setActivePostId, onDeletePost, i
               onStarterIdeaConsumed={() => setStarterIdea("")}
               calendarContext={calendarContext}
               onClearCalendarContext={() => setCalendarContext(null)}
+              onNavigate={setActiveTab}
             />
           </TabsContent>
           
@@ -225,6 +227,13 @@ function Dashboard({ user, posts, activePostId, setActivePostId, onDeletePost, i
             <IdeasPage
               onUseIdea={useIdeaInEditor}
               onScheduleIdea={useIdeaInEditor}
+            />
+          </TabsContent>
+
+          <TabsContent value="hooks" className="flex-1 m-0 overflow-hidden outline-none min-h-0">
+            <HooksPage
+              onNavigate={setActiveTab}
+              onUseIdea={useIdeaInEditor}
             />
           </TabsContent>
 

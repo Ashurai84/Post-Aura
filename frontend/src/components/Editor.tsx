@@ -19,6 +19,7 @@ import { doc, updateDoc, setDoc, serverTimestamp, collection } from "firebase/fi
 import Markdown from "react-markdown";
 import { getApiBase } from "../lib/api";
 import { Logo } from "./Logo";
+import { scorePost, ScoreResult } from "../lib/scoring";
 
 const HASHTAG_COUNT_OPTIONS: Array<3 | 5 | 10> = [3, 5, 10];
 
@@ -88,6 +89,7 @@ interface EditorProps {
     dateISO: string;
   } | null;
   onClearCalendarContext?: () => void;
+  onNavigate: (tab: string) => void;
 }
 
 type EditorPhase = "select" | "input" | "result";
@@ -129,7 +131,7 @@ function extractHashtagsFromText(text: string): string[] {
 }
 
 // ── Component ──────────────────────────────────────────────────
-export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePost, weeklyPostCount, weeklyGoal, postsToReview, starterIdea, onStarterIdeaConsumed, calendarContext, onClearCalendarContext }: EditorProps) {
+export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePost, weeklyPostCount, weeklyGoal, postsToReview, starterIdea, onStarterIdeaConsumed, calendarContext, onClearCalendarContext, onNavigate }: EditorProps) {
   // Core state
   const navigate = useNavigate();
   const [phase, setPhase] = useState<EditorPhase>("select");
@@ -139,6 +141,20 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
   const [customAudience, setCustomAudience] = useState("");
   const [customTone, setCustomTone] = useState("");
   const [takeaway, setTakeaway] = useState("");
+
+  // Live Score State
+  const [score, setScore] = useState<ScoreResult | null>(null);
+  const [previousScore, setPreviousScore] = useState<number | null>(null);
+  const [scoreDelta, setScoreDelta] = useState<number | null>(null);
+  const [showDeltaCelebration, setShowDeltaCelebration] = useState(false);
+  const [iteratingType, setIteratingType] = useState<"punchier" | "shorter" | null>(null);
+
+  // Draft banner state
+  const [showDraftBanner, setShowDraftBanner] = useState(false);
+  const [savedDraft, setSavedDraft] = useState<any>(null);
+
+  // Focus Mode Placeholder State (supporting Focus Mode architecture later)
+  const [isFocusMode, setIsFocusMode] = useState(false);
 
   // Post state
   const [content, setContent] = useState("");
@@ -246,6 +262,130 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
     onStarterIdeaConsumed?.();
     setTimeout(() => inputRef.current?.focus(), 100);
   }, [starterIdea, onStarterIdeaConsumed]);
+
+  // ── Auto-load Last Draft ───────────────────────────────────
+  useEffect(() => {
+    const raw = localStorage.getItem("postaura_last_draft");
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed.content || parsed.rawInput) {
+          // Verify we aren't currently editing a loaded post from Firestore
+          if (!post?.content && !currentPostId) {
+            setSavedDraft(parsed);
+            setShowDraftBanner(true);
+          }
+        }
+      } catch (e) {
+        console.warn("Failed to parse draft from localStorage", e);
+      }
+    }
+  }, [post, currentPostId]);
+
+  const handleRestoreDraft = () => {
+    if (savedDraft) {
+      setContent(savedDraft.content || "");
+      setRawInput(savedDraft.rawInput || "");
+      setTakeaway(savedDraft.takeaway || "");
+      setTopic(savedDraft.topic || "");
+      if (savedDraft.selectedActionId) {
+        const action = QUICK_ACTIONS.find(a => a.id === savedDraft.selectedActionId);
+        if (action) setSelectedAction(action);
+      }
+      setPhase(savedDraft.content ? "result" : "input");
+      setShowDraftBanner(false);
+    }
+  };
+
+  const handleDismissDraft = () => {
+    localStorage.removeItem("postaura_last_draft");
+    setShowDraftBanner(false);
+  };
+
+  // ── Auto-save Draft (debounced 500ms, >10 characters) ──────
+  useEffect(() => {
+    const textToSave = content || rawInput;
+    if (textToSave.trim().length < 10) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      const draftObj = {
+        content,
+        rawInput,
+        takeaway,
+        topic,
+        selectedActionId: selectedAction?.id
+      };
+      localStorage.setItem("postaura_last_draft", JSON.stringify(draftObj));
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [content, rawInput, takeaway, topic, selectedAction]);
+
+  // ── Debounced Score Calculator (300ms, frozen during generating) ─
+  useEffect(() => {
+    if (isGenerating) return; // Completely freeze calculations during generation
+    if (!content.trim()) {
+      setScore(null);
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setScore(scorePost(content));
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [content, isGenerating]);
+
+  // ── Score Delta (Dopamine Loop, positive-only) ─────────────
+  useEffect(() => {
+    if (!isGenerating && previousScore !== null && content.trim()) {
+      const newScoreVal = scorePost(content).total;
+      if (newScoreVal > previousScore) {
+        setScoreDelta(newScoreVal - previousScore);
+        setShowDeltaCelebration(true);
+        const celebrationTimer = setTimeout(() => {
+          setShowDeltaCelebration(false);
+          setPreviousScore(null);
+          setScoreDelta(null);
+        }, 4000);
+        return () => clearTimeout(celebrationTimer);
+      } else {
+        // Silent update if equal or lower
+        setPreviousScore(null);
+        setScoreDelta(null);
+        setShowDeltaCelebration(false);
+      }
+    }
+  }, [isGenerating, content]);
+
+  // ── Keyboard Shortcut listener (Cmd+Shift+P) ───────────────
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const isCmdOrCtrl = e.metaKey || e.ctrlKey;
+      if (isCmdOrCtrl && e.shiftKey && e.key.toLowerCase() === 'p') {
+        const active = document.activeElement;
+        const isEditingInput = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA');
+        
+        // Block shortcut if they are focusing inside a form input to avoid layout collision
+        if (isEditingInput && active !== inputRef.current) {
+          return;
+        }
+
+        if (content && phase === "result" && !isGenerating) {
+          e.preventDefault();
+          const currentScoreVal = score ? score.total : scorePost(content).total;
+          setPreviousScore(currentScoreVal);
+          setIteratingType("punchier");
+          handleIterate("Make this post punchier, more conversational, and improve the curiosity gap in the hook.");
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [content, phase, isGenerating, score]);
 
   // ── Regenerate hashtags when count changes in result phase ──
   useEffect(() => {
@@ -403,6 +543,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
       }
     } finally {
       setIsGenerating(false);
+      setIteratingType(null);
     }
   };
 
@@ -492,6 +633,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
     const fullText = `${linkedInReadyContent}${hashtagLine}`.trim();
     navigator.clipboard.writeText(fullText);
     setCopied(true);
+    localStorage.removeItem("postaura_last_draft"); // Clear draft on successful copy/publish
     setTimeout(() => setCopied(false), 2000);
 
     // Mark copiedAt for the 24h review loop
@@ -581,6 +723,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
         throw new Error(errorData.error || "Failed to schedule post.");
       }
 
+      localStorage.removeItem("postaura_last_draft"); // Clear draft on successful schedule
       setScheduleMessage(`Scheduled for ${scheduledDate.toLocaleString(undefined, {
         month: "short",
         day: "numeric",
@@ -656,9 +799,44 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
 
   // ── RENDER ─────────────────────────────────────────────────
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[radial-gradient(circle_at_top,_rgba(79,70,229,0.08),_transparent_35%),hsl(var(--background))] transition-colors">
+    <div className={`flex-1 flex flex-col h-full overflow-hidden bg-[radial-gradient(circle_at_top,_rgba(79,70,229,0.08),_transparent_35%),hsl(var(--background))] transition-all duration-300 ${isFocusMode ? "focus-mode-active" : ""}`}>
       <div className="flex-1 overflow-y-auto">
         <div className="max-w-3xl mx-auto w-full px-4 py-6 md:px-8 md:py-10 space-y-10">
+
+          {/* Draft banner notice */}
+          {showDraftBanner && savedDraft && (
+            <div className="rounded-2xl border border-[#d4522a]/20 bg-[#d4522a]/5 p-4 shadow-sm animate-in fade-in slide-in-from-top-2 duration-300">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#d4522a]/10 text-[#d4522a]">
+                    <BookOpen className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-indigo-950 dark:text-white">
+                      Continue where you left off?
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      We found an unsaved draft from your last session.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    onClick={handleRestoreDraft}
+                    className="rounded-lg bg-[#d4522a] hover:bg-[#a84121] text-white text-xs h-8 px-3"
+                  >
+                    Restore
+                  </Button>
+                  <button
+                    onClick={handleDismissDraft}
+                    className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* ── Removed Getting Started block, moved to widget ── */}
 
@@ -977,7 +1155,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                 <div className="flex items-center gap-3">
                   {post?.id && (
                     <button
-                      onClick={() => onDeletePost(post.id!)}
+                      onClick={() => { onDeletePost(post.id!); localStorage.removeItem("postaura_last_draft"); }}
                       className="text-xs text-destructive hover:text-destructive/80 transition-colors flex items-center gap-1 font-medium"
                     >
                       <Trash2 className="h-3.5 w-3.5" /> Delete this post
@@ -1025,7 +1203,75 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                     <p className="font-semibold text-sm">Your Name</p>
                     <p className="text-[11px] text-muted-foreground">Just now · 🌐</p>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 relative">
+                    {/* Live Score Circle */}
+                    {score !== null && !isGenerating && (
+                      <div className="relative group cursor-pointer mr-2 flex items-center">
+                        <motion.div
+                          animate={showDeltaCelebration ? { scale: [1, 1.2, 1] } : { scale: 1 }}
+                          transition={{ duration: 0.3, ease: "easeOut" }}
+                          className="relative h-10 w-10 flex items-center justify-center shrink-0"
+                        >
+                          <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                            <path
+                              className="text-border/20"
+                              strokeWidth="2.5"
+                              stroke="currentColor"
+                              fill="none"
+                              d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                            />
+                            <path
+                              className={
+                                score.total >= 70
+                                  ? "text-emerald-500"
+                                  : score.total >= 40
+                                  ? "text-amber-500"
+                                  : "text-rose-500"
+                              }
+                              strokeDasharray={`${score.total}, 100`}
+                              strokeWidth="3"
+                              strokeLinecap="round"
+                              stroke="currentColor"
+                              fill="none"
+                              d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                            />
+                          </svg>
+                          <span className="absolute text-[11px] font-extrabold">{score.total}</span>
+                        </motion.div>
+
+                        {/* Dopamine Loop celebration badge */}
+                        <AnimatePresence>
+                          {showDeltaCelebration && scoreDelta !== null && (
+                            <motion.div
+                              initial={{ opacity: 0, y: 10, scale: 0.8 }}
+                              animate={{ opacity: 1, y: 0, scale: 1 }}
+                              exit={{ opacity: 0, scale: 0.8 }}
+                              className="absolute right-full mr-2 bg-emerald-500 text-white font-bold text-[9px] px-2 py-0.5 rounded-full shadow-md whitespace-nowrap z-50 animate-bounce"
+                            >
+                              🎉 +{scoreDelta} Improved!
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+
+                        {/* Breakdown Tooltip */}
+                        <div className="absolute right-0 top-full mt-2 w-56 rounded-2xl border border-border/50 bg-background p-4 shadow-xl z-50 hidden group-hover:block space-y-2 cursor-default">
+                          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Score Breakdown</p>
+                          <div className="space-y-1.5 text-xs text-muted-foreground">
+                            <div className="flex justify-between"><span>✓ Hook Strength:</span><span className="font-semibold">{score.hook}/30</span></div>
+                            <div className="flex justify-between"><span>🔥 Formatting:</span><span className="font-semibold">{score.format}/25</span></div>
+                            <div className="flex justify-between"><span>⚡ Algorithm Fit:</span><span className="font-semibold">{score.algo}/25</span></div>
+                            <div className="flex justify-between"><span>✓ Personal Voice:</span><span className="font-semibold">{score.voice}/20</span></div>
+                          </div>
+                          {score.suggestions.length > 0 && (
+                            <div className="border-t border-border/40 pt-2 mt-1">
+                              <p className="text-[9px] font-bold text-[#d4522a] uppercase tracking-wider mb-1">🔥 Top suggestion</p>
+                              <p className="text-[10px] leading-relaxed italic text-muted-foreground">"{score.suggestions[0]}"</p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
                     {history.length > 1 && (
                       <Button variant="ghost" size="sm" className="h-8 px-2.5 text-xs" onClick={handleUndo} disabled={isGenerating}>
                         <Undo2 className="h-3.5 w-3.5 mr-1" /> Undo
@@ -1085,6 +1331,75 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                   </Button>
                 </div>
               </div>
+
+              {/* ── AI Floating Toolbar ── */}
+              <AnimatePresence>
+                {content && phase === "result" && (
+                  <motion.div
+                    initial={{ y: 40, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    exit={{ y: 40, opacity: 0 }}
+                    transition={{ duration: 0.2, ease: "easeOut" }}
+                    className="mt-6 p-4 rounded-2xl border border-[#d4522a]/20 bg-background/95 backdrop-blur-md shadow-lg flex items-center justify-between gap-4 z-40"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">AI Tools</span>
+                    </div>
+
+                    <div className="flex items-center gap-2 flex-1 justify-end">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          const currentScoreVal = score ? score.total : scorePost(content).total;
+                          setPreviousScore(currentScoreVal);
+                          setIteratingType("punchier");
+                          handleIterate("Make this post punchier, more conversational, and improve the curiosity gap in the hook.");
+                        }}
+                        disabled={isGenerating}
+                        className="rounded-xl border-border/60 text-xs font-semibold h-9"
+                      >
+                        {isGenerating && iteratingType === "punchier" ? (
+                          "✨ Making it punchier..."
+                        ) : (
+                          <>✨ Punchier</>
+                        )}
+                      </Button>
+
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          const currentScoreVal = score ? score.total : scorePost(content).total;
+                          setPreviousScore(currentScoreVal);
+                          setIteratingType("shorter");
+                          handleIterate("Make this post shorter, remove fluff, and keep only high-impact sentences.");
+                        }}
+                        disabled={isGenerating}
+                        className="rounded-xl border-border/60 text-xs font-semibold h-9"
+                      >
+                        {isGenerating && iteratingType === "shorter" ? (
+                          "⚡ Making it shorter..."
+                        ) : (
+                          <>⚡ Shorter</>
+                        )}
+                      </Button>
+
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          onNavigate("hooks");
+                        }}
+                        disabled={isGenerating}
+                        className="rounded-xl border-border/60 text-xs font-semibold h-9 hover:text-[#d4522a] hover:border-[#d4522a]/40"
+                      >
+                        📢 Add Hook
+                      </Button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               {/* ── Visible Intelligence: Voice Tags ──────── */}
               {voiceTags.length > 0 && (

@@ -113,7 +113,7 @@ export function Sidebar({ posts, activePostId, onSelectPost, onNewPost, onDelete
             <div className="mt-1 space-y-0.5">
               <NavRow isCollapsed={isCollapsed} icon={<PlusCircle className="h-5 w-5" />} label="Generator" active={activeTab === 'editor' && !activePostId} onClick={() => { onNavigate('editor'); onNewPost(); }} />
               <NavRow isCollapsed={isCollapsed} icon={<PenSquare className="h-5 w-5" />} label="Editor" active={activeTab === 'editor' && !!activePostId} onClick={() => onNavigate('editor')} />
-              <NavRow isCollapsed={isCollapsed} icon={<Megaphone className="h-5 w-5" />} label="Hooks" />
+              <NavRow isCollapsed={isCollapsed} icon={<Megaphone className="h-5 w-5" />} label="Hooks" active={activeTab === 'hooks'} onClick={() => onNavigate('hooks')} />
             </div>
           </div>
 
