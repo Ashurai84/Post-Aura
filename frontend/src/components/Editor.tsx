@@ -4,7 +4,10 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
 import { Input } from "./ui/input";
-import { synthesizePost, iteratePost, SynthesizeResult } from "../lib/gemini";
+import {
+  synthesizePost, iteratePost, generateHooks, SynthesizeResult,
+  getPersonalizedTrends, trackTrendClick, PersonalizedTrendsResult
+} from "../lib/gemini";
 import { Post, HistoryItem } from "../types";
 import {
   Loader2, Copy, Check, ArrowRight, Wand2,
@@ -12,64 +15,103 @@ import {
   Zap, Lightbulb, Flame, BookOpen, Trophy,
   ChevronDown, Sparkles, Pencil, Settings2,
   ThumbsUp, ThumbsDown, Hash, Clock3,
-  CalendarPlus, X
+  CalendarPlus, X, PlusCircle
 } from "lucide-react";
 import { db, auth } from "../firebase";
 import { doc, updateDoc, setDoc, serverTimestamp, collection } from "firebase/firestore";
 import Markdown from "react-markdown";
 import { getApiBase } from "../lib/api";
 import { Logo } from "./Logo";
-import { scorePost, ScoreResult } from "../lib/scoring";
+import { scorePost, scoreHook, ScoreResult } from "../lib/scoring";
 
 const HASHTAG_COUNT_OPTIONS: Array<3 | 5 | 10> = [3, 5, 10];
 
-// ── Quick Actions ──────────────────────────────────────────────
-const QUICK_ACTIONS = [
+export interface EditorAction {
+  id: string;
+  emoji: string;
+  label: string;
+  placeholder: string;
+  audience: string;
+  tone: string;
+  category: string;
+}
+
+const FALLBACK_TEMPLATES: EditorAction[] = [
   {
-    id: "attended",
-    icon: <Zap className="h-5 w-5" />,
-    emoji: "⚡",
-    label: "I attended something today",
-    placeholder: 'e.g. "Attended a talk by Meesho CTO at our college fest"',
+    id: "launch",
+    emoji: "🚀",
+    label: "Share your latest launch",
+    placeholder: 'e.g. "Just launched a task tracker for student teams using Next.js"',
     audience: "College Students",
     tone: "Conversational",
+    category: "Startups",
   },
   {
-    id: "built",
-    icon: <Sparkles className="h-5 w-5" />,
-    emoji: "🛠️",
-    label: "I built something",
-    placeholder: 'e.g. "Built a URL shortener using Redis and Node.js"',
+    id: "ai_workflow",
+    emoji: "🧠",
+    label: "Share an AI workflow",
+    placeholder: 'e.g. "How I use Gemini to automate 80% of my code comments"',
     audience: "College Students",
     tone: "Professional",
+    category: "AI",
   },
   {
-    id: "learned",
-    icon: <Lightbulb className="h-5 w-5" />,
-    emoji: "💡",
-    label: "I learned something",
-    placeholder: 'e.g. "Learned how Docker containers actually work"',
-    audience: "College Students",
-    tone: "Inspirational",
-  },
-  {
-    id: "hottake",
-    icon: <Flame className="h-5 w-5" />,
+    id: "hot_take",
     emoji: "🔥",
-    label: "I have a hot take",
-    placeholder: 'e.g. "DSA alone won\'t get you a good job anymore"',
+    label: "Share a controversial opinion",
+    placeholder: 'e.g. "Relying purely on DSA won\'t get you a developer job in 2026"',
     audience: "General Public",
     tone: "Controversial",
+    category: "Software Engineering",
   },
   {
-    id: "story",
-    icon: <BookOpen className="h-5 w-5" />,
-    emoji: "📖",
-    label: "I want to share a story",
-    placeholder: 'e.g. "How I went from 0 to 500 LinkedIn followers in 2 months"',
+    id: "growth_lesson",
+    emoji: "📈",
+    label: "Share a growth lesson",
+    placeholder: 'e.g. "Three micro-habits that helped me focus 4 hours straight every day"',
+    audience: "College Students",
+    tone: "Inspirational",
+    category: "Productivity",
+  },
+  {
+    id: "event_insight",
+    emoji: "🎤",
+    label: "Share an event insight",
+    placeholder: 'e.g. "Met the Meesho CTO today — here is their advice for young developers"',
     audience: "College Students",
     tone: "Conversational",
+    category: "Career",
   },
+  {
+    id: "creator_hustle",
+    emoji: "💡",
+    label: "Share a creator workflow",
+    placeholder: 'e.g. "My simple writing routine to publish 3 helpful posts weekly"',
+    audience: "General Public",
+    tone: "Inspirational",
+    category: "Creator Economy",
+  }
+];
+
+const FALLBACK_TRENDS = [
+  {
+    id: "f_layoffs",
+    category: "AI",
+    text: "AI layoffs are rising — no one talks about this",
+    momentum: "high",
+  },
+  {
+    id: "f_wwdc",
+    category: "Software Engineering",
+    text: "Most developers missed this WWDC update",
+    momentum: "high",
+  },
+  {
+    id: "f_internships",
+    category: "Career",
+    text: "Why AI internships are getting harder to land",
+    momentum: "medium",
+  }
 ];
 
 // ── Types ──────────────────────────────────────────────────────
@@ -135,7 +177,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
   // Core state
   const navigate = useNavigate();
   const [phase, setPhase] = useState<EditorPhase>("select");
-  const [selectedAction, setSelectedAction] = useState<typeof QUICK_ACTIONS[0] | null>(null);
+  const [selectedAction, setSelectedAction] = useState<EditorAction | null>(null);
   const [rawInput, setRawInput] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [customAudience, setCustomAudience] = useState("");
@@ -155,6 +197,51 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
 
   // Focus Mode Placeholder State (supporting Focus Mode architecture later)
   const [isFocusMode, setIsFocusMode] = useState(false);
+
+  const [bestPostingTime, setBestPostingTime] = useState<{ label: string; reason: string } | null>(null);
+
+  // Caching Suggested Engagement Window to remain rock-stable while writing
+  const [cachedRecommendation, setCachedRecommendation] = useState<{ label: string; reasons: string[] } | null>(null);
+
+  // Inline AI Hook Assistant State
+  const [isHookAssistantOpen, setIsHookAssistantOpen] = useState(false);
+  const [isGeneratingHooks, setIsGeneratingHooks] = useState(false);
+  const [generatedHooks, setGeneratedHooks] = useState<string[]>([]);
+  const [hookError, setHookError] = useState<string | null>(null);
+  const [lastHookAnalyzedContent, setLastHookAnalyzedContent] = useState("");
+
+  // Dynamic Personalized Trend Engine State
+  const [trends, setTrends] = useState<PersonalizedTrendsResult | null>(null);
+  const [isLoadingTrends, setIsLoadingTrends] = useState(false);
+
+  useEffect(() => {
+    if (phase === "select" && userId) {
+      const fetchTrends = async () => {
+        try {
+          setIsLoadingTrends(true);
+          const data = await getPersonalizedTrends();
+          setTrends(data);
+        } catch (err) {
+          console.warn("[Editor] Failed to fetch personalized trends:", err);
+        } finally {
+          setIsLoadingTrends(false);
+        }
+      };
+      fetchTrends();
+    }
+  }, [phase, userId]);
+
+  useEffect(() => {
+    if (bestPostingTime) {
+      const reasonsList = bestPostingTime.reason ? bestPostingTime.reason.split("\n") : [];
+      setCachedRecommendation({
+        label: bestPostingTime.label,
+        reasons: reasonsList
+      });
+    } else {
+      setCachedRecommendation(null);
+    }
+  }, [bestPostingTime]);
 
   // Post state
   const [content, setContent] = useState("");
@@ -178,7 +265,6 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
   const [alternativeHashtags, setAlternativeHashtags] = useState<string[]>([]);
   const [hashtags, setHashtags] = useState<string[]>([]);
   const [hashtagCount, setHashtagCount] = useState<3 | 5 | 10>(5);
-  const [bestPostingTime, setBestPostingTime] = useState<{ label: string; reason: string } | null>(null);
   const [currentPostId, setCurrentPostId] = useState<string | null>(null);
   const [reviewMessage, setReviewMessage] = useState<string | null>(null);
   const [isScheduling, setIsScheduling] = useState(false);
@@ -289,7 +375,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
       setTakeaway(savedDraft.takeaway || "");
       setTopic(savedDraft.topic || "");
       if (savedDraft.selectedActionId) {
-        const action = QUICK_ACTIONS.find(a => a.id === savedDraft.selectedActionId);
+        const action = (trends?.postTemplates || FALLBACK_TEMPLATES).find(a => a.id === savedDraft.selectedActionId) || FALLBACK_TEMPLATES.find(a => a.id === savedDraft.selectedActionId);
         if (action) setSelectedAction(action);
       }
       setPhase(savedDraft.content ? "result" : "input");
@@ -418,7 +504,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
   }, [hashtagCount, phase, content, topic, audience, tone, hashtags]);
 
   // ── Handlers ───────────────────────────────────────────────
-  const handleSelectAction = (action: typeof QUICK_ACTIONS[0]) => {
+  const handleSelectAction = (action: EditorAction) => {
     setSelectedAction(action);
     setCustomAudience(action.audience);
     setCustomTone(action.tone);
@@ -438,7 +524,8 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
     setIsGenerating(true);
 
     try {
-      const { result: generatedText, voiceTags: tags, postsAnalyzed: count, hashtags: generatedHashtags, bestPostingTime: generatedBestTime } = await synthesizePost(targetInput, takeaway, finalAudience, finalTone, hashtagCount);
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const { result: generatedText, voiceTags: tags, postsAnalyzed: count, hashtags: generatedHashtags, bestPostingTime: generatedBestTime } = await synthesizePost(targetInput, takeaway, finalAudience, finalTone, hashtagCount, tz);
       setVoiceTags(tags);
       setPostsAnalyzed(count);
       setHashtags(generatedHashtags || []);
@@ -465,7 +552,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
       await savePost(targetInput, finalAudience, finalTone, generatedText, newHistory, generatedHashtags || [], generatedBestTime || null);
     } catch (error: any) {
       console.error("Synthesize error:", error);
-      if (error.message === "UPGRADE_REQUIRED" || error.message.includes("free posts") || error.message.includes("upgrade")) {
+      if (error.message === "UPGRADE_REQUIRED" || error.message.includes("free") || error.message.includes("upgrade") || error.message.includes("trial")) {
         navigate('/billing', { state: { error: error.message } });
       } else if (error.message === "QUOTA_EXCEEDED") {
         alert("Gemini API quota exceeded. Try again later or check your plan.");
@@ -534,7 +621,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
       await savePost(topic, audience, tone, result, newHistory, safeHashtags, bestPostingTime);
     } catch (error: any) {
       console.error("Iterate error:", error);
-      if (error.message === "UPGRADE_REQUIRED" || error.message.includes("free posts") || error.message.includes("upgrade")) {
+      if (error.message === "UPGRADE_REQUIRED" || error.message.includes("free") || error.message.includes("upgrade") || error.message.includes("trial")) {
         navigate('/billing', { state: { error: error.message } });
       } else if (error.message === "QUOTA_EXCEEDED") {
         alert("Gemini API quota exceeded. Try again later.");
@@ -797,6 +884,136 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
     }
   };
 
+  // ── Inline AI Hook Assistant Logic ─────────────────────────
+  interface HookTag {
+    text: string;
+    isStrength: boolean;
+  }
+
+  const getHookTags = (hookText: string): HookTag[] => {
+    const tags: HookTag[] = [];
+    const trimmed = hookText.trim();
+    
+    // 1. curiosity (has question mark or curiosity power words)
+    const hasQuestion = trimmed.includes('?');
+    const hasCuriosityWords = /secret|truth|never|nobody|always/i.test(trimmed);
+    if (hasQuestion || hasCuriosityWords) {
+      tags.push({ text: "curiosity", isStrength: true });
+    } else {
+      tags.push({ text: "raise curiosity", isStrength: false });
+    }
+
+    // 2. tension (has power word like never, truth, secret, always, stop)
+    const hasPowerWord = /never|always|stop|nobody|secret|truth/i.test(trimmed);
+    if (hasPowerWord) {
+      tags.push({ text: "tension", isStrength: true });
+    } else {
+      tags.push({ text: "add tension", isStrength: false });
+    }
+
+    // 3. specificity (has numbers or power words)
+    const hasNumber = /\b\d+\b/.test(trimmed) || 
+                      /\b(one|two|three|four|five|six|seven|eight|nine|ten|first|second|third)\b/i.test(trimmed);
+    if (hasNumber) {
+      tags.push({ text: "specificity", isStrength: true });
+    } else {
+      tags.push({ text: "add contrast", isStrength: false });
+    }
+
+    // 4. hook length
+    const countWords = (str: string) => str.trim().split(/\s+/).filter(Boolean).length;
+    const wordCount = countWords(trimmed);
+    if (wordCount > 0 && wordCount < 12) {
+      tags.push({ text: "hook length", isStrength: true });
+    } else {
+      tags.push({ text: "stronger opening", isStrength: false });
+    }
+
+    return tags.slice(0, 3); // limit to 3 tags max to avoid visual clutter
+  };
+
+  const injectHook = (currentContent: string, newHook: string): string => {
+    const lines = currentContent.split("\n");
+    const firstNonEmptyIdx = lines.findIndex(line => line.trim().length > 0);
+    
+    let formattedHook = newHook.trim();
+    if (!formattedHook.startsWith("**") && !formattedHook.endsWith("**")) {
+      formattedHook = `**${formattedHook}**`;
+    }
+    
+    if (firstNonEmptyIdx >= 0) {
+      const updatedLines = [...lines];
+      updatedLines[firstNonEmptyIdx] = formattedHook;
+      return updatedLines.join("\n");
+    } else {
+      return `${formattedHook}\n\n${currentContent}`;
+    }
+  };
+
+  const handleUseHook = (selectedHook: string) => {
+    const priorScoreVal = score ? score.total : scorePost(content).total;
+    setPreviousScore(priorScoreVal);
+
+    const newHistoryItem: HistoryItem = {
+      content,
+      timestamp: new Date().toISOString(),
+      label: "Applied AI Hook",
+    };
+    setHistory([...history, newHistoryItem]);
+
+    const newContent = injectHook(content, selectedHook);
+    setContent(newContent);
+
+    // ── Instant Score Recalculation & Delta Trigger ──
+    const newScore = scorePost(newContent);
+    setScore(newScore);
+
+    if (newScore.total > priorScoreVal) {
+      setScoreDelta(newScore.total - priorScoreVal);
+      setShowDeltaCelebration(true);
+      
+      const celebrationTimer = setTimeout(() => {
+        setShowDeltaCelebration(false);
+        setPreviousScore(null);
+        setScoreDelta(null);
+      }, 4000);
+    } else {
+      setPreviousScore(null);
+      setScoreDelta(null);
+      setShowDeltaCelebration(false);
+    }
+
+    const draftObj = {
+      content: newContent,
+      rawInput,
+      takeaway,
+      topic,
+      selectedAction,
+      updatedAt: new Date().toISOString()
+    };
+    localStorage.setItem("postaura_last_draft", JSON.stringify(draftObj));
+  };
+
+  const handleGenerateHooks = async (forced = false) => {
+    if (!content.trim()) return;
+    if (!forced && content === lastHookAnalyzedContent && generatedHooks.length > 0) {
+      return;
+    }
+
+    try {
+      setIsGeneratingHooks(true);
+      setHookError(null);
+      const result = await generateHooks(content);
+      setGeneratedHooks(result);
+      setLastHookAnalyzedContent(content);
+    } catch (err: any) {
+      console.error("Hook assistant generation error:", err);
+      setHookError(err.message || "Failed to generate custom hooks.");
+    } finally {
+      setIsGeneratingHooks(false);
+    }
+  };
+
   // ── RENDER ─────────────────────────────────────────────────
   return (
     <div className={`flex-1 flex flex-col h-full overflow-hidden bg-[radial-gradient(circle_at_top,_rgba(79,70,229,0.08),_transparent_35%),hsl(var(--background))] transition-all duration-300 ${isFocusMode ? "focus-mode-active" : ""}`}>
@@ -926,10 +1143,11 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                 <h2 className="text-3xl md:text-4xl font-bold tracking-tight">
                   What's on your mind today?
                 </h2>
-                <div className="relative">
+                <div className="group relative min-h-[260px] w-full rounded-[32px] border border-[#d4522a]/20 focus-within:border-[#d4522a]/50 focus-within:ring-4 focus-within:ring-[#d4522a]/10 bg-[#fffdfb] shadow-[inset_0_1px_2px_rgba(0,0,0,0.03)] transition-[box-shadow,border-color] duration-200">
                   <textarea
                     ref={inputRef}
-                    autoFocus
+                    autoFocus={typeof window !== "undefined" && window.innerWidth >= 768}
+                    aria-label="Post content input"
                     value={rawInput}
                     onChange={(e) => setRawInput(e.target.value)}
                     onKeyDown={(e) => {
@@ -938,65 +1156,92 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                       }
                     }}
                     placeholder="Type any idea, thought, or story here..."
-                    className="w-full min-h-[160px] resize-none p-6 rounded-3xl bg-white border border-border shadow-sm focus:border-primary focus:ring-4 focus:ring-primary/10 text-lg transition-all focus:outline-none"
+                    className="w-full min-h-[180px] md:min-h-[220px] max-h-[420px] overflow-y-auto overscroll-contain scrollbar-thin scroll-pb-32 resize-none rounded-[32px] border-0 bg-transparent px-8 py-6 pr-32 md:pr-44 pb-32 text-[18px] leading-relaxed placeholder:text-[#6b7280] placeholder:leading-relaxed outline-none focus:ring-0 shadow-none will-change-[height]"
                   />
-                  <div className="absolute bottom-4 right-4 flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground hidden sm:inline-block mr-2">Cmd + Enter</span>
-                    <Button 
-                      onClick={() => handleGenerate()}
-                      disabled={!rawInput.trim() || isGenerating}
-                      className="rounded-xl px-6 bg-[#d4522a] hover:bg-[#a84121] text-white shadow-md font-semibold h-11"
-                    >
-                      {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : "Generate Post"}
-                    </Button>
+                  <div className="absolute inset-x-0 bottom-0 flex items-center justify-end gap-3 px-8 pb-[max(1.5rem,env(safe-area-inset-bottom))] pointer-events-none rounded-b-[32px] bg-gradient-to-t from-[#fffdfb] via-[#fffdfb]/80 to-transparent pt-12 supports-[backdrop-filter]:backdrop-blur-[2px] opacity-80 group-focus-within:opacity-100 transition-opacity duration-200">
+                    <div className="pointer-events-auto flex items-center gap-3 scale-[0.92] md:scale-100 origin-bottom-right transition-transform">
+                      <span className="text-sm text-[#6b7280] whitespace-nowrap hidden sm:inline-block">Cmd + Enter</span>
+                      <Button 
+                        onClick={() => handleGenerate()}
+                        disabled={!rawInput.trim() || isGenerating}
+                        className="rounded-xl px-6 bg-[#d4522a] hover:bg-[#a84121] text-white shadow-md font-semibold h-11 disabled:opacity-60 disabled:cursor-not-allowed transition-[opacity,transform] duration-150"
+                      >
+                        {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : "Generate Post"}
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </div>
 
               {/* Below Input: Dynamic Suggestions */}
               <div className="space-y-3">
-                <div className="flex items-center gap-2 text-rose-500 font-semibold text-xs uppercase tracking-wider ml-1">
-                  <Flame className="h-4 w-4" /> Trending for you today
+                <div className="flex items-center gap-2 text-[#d4522a] font-bold text-xs uppercase tracking-wider ml-1">
+                  <Flame className="h-4 w-4 animate-pulse" /> Trending for you today
                 </div>
-                <div className="flex flex-col gap-2">
-                  {[
-                    "AI layoffs are rising — no one talks about this",
-                    "I built an MVP in 7 days — here’s what failed",
-                    "Most devs ignore this simple habit"
-                  ].map((idea, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => {
-                        if (isGenerating) return;
-                        setRawInput(idea);
-                        handleGenerate(idea);
-                      }}
-                      className="text-left p-3 md:px-5 md:py-3.5 rounded-2xl bg-white border border-border hover:border-primary/40 hover:bg-primary/5 transition-all text-[14px] font-medium flex items-center gap-3 text-foreground/90 group shadow-sm w-full"
-                    >
-                      <div className="h-2 w-2 rounded-full bg-primary/40 group-hover:bg-primary transition-colors shrink-0" />
-                      {idea}
-                    </button>
-                  ))}
-                </div>
+                
+                {isLoadingTrends ? (
+                  <div className="space-y-2 animate-pulse">
+                    {[1, 2, 3].map((i) => (
+                      <div key={i} className="h-12 bg-muted/40 rounded-2xl w-full" />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    {(trends?.trendingTopics || FALLBACK_TRENDS).map((item) => (
+                      <button
+                        key={item.id}
+                        onClick={() => {
+                          if (isGenerating) return;
+                          setRawInput(item.text);
+                          handleGenerate(item.text);
+                          trackTrendClick(item.id);
+                        }}
+                        className="text-left p-3.5 rounded-2xl bg-[#FCFBF9] border border-[#d4522a]/10 hover:border-[#d4522a]/30 hover:bg-[#d4522a]/5 transition-all duration-300 text-[14px] font-medium flex items-center justify-between gap-3 text-indigo-950/90 hover:text-indigo-950 dark:text-foreground/90 group shadow-[0_2px_8px_rgba(0,0,0,0.01)] hover:shadow-[0_4px_12px_rgba(212,82,42,0.03)] w-full"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="h-1.5 w-1.5 rounded-full bg-[#d4522a]/60 group-hover:bg-[#d4522a] transition-colors shrink-0" />
+                          <span className="line-clamp-2 md:line-clamp-1">{item.text}</span>
+                        </div>
+                        <span className="text-[9px] font-extrabold text-[#d4522a]/60 uppercase tracking-wider shrink-0 bg-white border border-[#d4522a]/10 rounded-full px-2.5 py-0.5 shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+                          {item.category}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Categories */}
               <div className="space-y-3 pt-2">
                 <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider ml-1">Turn into a post</div>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  {QUICK_ACTIONS.map((action) => (
-                    <button
-                      key={action.id}
-                      onClick={() => handleSelectAction(action)}
-                      className="group flex flex-col items-center gap-2 p-4 rounded-2xl bg-white border border-border hover:border-primary/40 hover:shadow-sm transition-all text-center"
-                    >
-                      <div className="w-10 h-10 rounded-xl bg-muted group-hover:bg-primary/10 flex items-center justify-center text-primary transition-colors">
-                        {action.icon}
-                      </div>
-                      <span className="font-semibold text-sm">{action.label}</span>
-                    </button>
-                  ))}
-                </div>
+                
+                {isLoadingTrends ? (
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3 animate-pulse">
+                    {[1, 2, 3, 4].map((i) => (
+                      <div key={i} className="h-28 bg-muted/40 rounded-2xl" />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    {(trends?.postTemplates || FALLBACK_TEMPLATES).map((action) => (
+                      <button
+                        key={action.id}
+                        onClick={() => {
+                          handleSelectAction(action);
+                          trackTrendClick(action.id);
+                        }}
+                        className="group flex flex-col items-center justify-between gap-3 p-5 rounded-3xl bg-[#FCFBF9] border border-[#d4522a]/10 hover:border-[#d4522a]/30 hover:shadow-[0_4px_20px_rgba(212,82,42,0.04)] hover:bg-[#d4522a]/5 transition-all duration-300 text-center min-h-[110px]"
+                      >
+                        <div className="w-11 h-11 rounded-2xl bg-white border border-[#d4522a]/10 group-hover:border-[#d4522a]/20 flex items-center justify-center text-lg shadow-[0_2px_8px_rgba(0,0,0,0.01)] transition-all">
+                          {action.emoji}
+                        </div>
+                        <span className="font-bold text-xs text-indigo-950/80 group-hover:text-indigo-950 dark:text-white leading-tight">
+                          {action.label}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -1241,14 +1486,14 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
 
                         {/* Dopamine Loop celebration badge */}
                         <AnimatePresence>
-                          {showDeltaCelebration && scoreDelta !== null && (
+                          {showDeltaCelebration && scoreDelta !== null && previousScore !== null && score !== null && (
                             <motion.div
                               initial={{ opacity: 0, y: 10, scale: 0.8 }}
                               animate={{ opacity: 1, y: 0, scale: 1 }}
                               exit={{ opacity: 0, scale: 0.8 }}
-                              className="absolute right-full mr-2 bg-emerald-500 text-white font-bold text-[9px] px-2 py-0.5 rounded-full shadow-md whitespace-nowrap z-50 animate-bounce"
+                              className="absolute right-full mr-2 bg-emerald-500 text-white font-extrabold text-[10px] px-3 py-1 rounded-full shadow-lg whitespace-nowrap z-50 animate-bounce"
                             >
-                              🎉 +{scoreDelta} Improved!
+                              🎉 {previousScore} → {score.total} (+{scoreDelta})
                             </motion.div>
                           )}
                         </AnimatePresence>
@@ -1335,69 +1580,173 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
               {/* ── AI Floating Toolbar ── */}
               <AnimatePresence>
                 {content && phase === "result" && (
-                  <motion.div
-                    initial={{ y: 40, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    exit={{ y: 40, opacity: 0 }}
-                    transition={{ duration: 0.2, ease: "easeOut" }}
-                    className="mt-6 p-4 rounded-2xl border border-[#d4522a]/20 bg-background/95 backdrop-blur-md shadow-lg flex items-center justify-between gap-4 z-40"
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">AI Tools</span>
-                    </div>
-
-                    <div className="flex items-center gap-2 flex-1 justify-end">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          const currentScoreVal = score ? score.total : scorePost(content).total;
-                          setPreviousScore(currentScoreVal);
-                          setIteratingType("punchier");
-                          handleIterate("Make this post punchier, more conversational, and improve the curiosity gap in the hook.");
-                        }}
-                        disabled={isGenerating}
-                        className="rounded-xl border-border/60 text-xs font-semibold h-9"
-                      >
-                        {isGenerating && iteratingType === "punchier" ? (
-                          "✨ Making it punchier..."
-                        ) : (
-                          <>✨ Punchier</>
-                        )}
-                      </Button>
+                  <div className="flex flex-col gap-3">
+                    <motion.div
+                      initial={{ y: 40, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      exit={{ y: 40, opacity: 0 }}
+                      transition={{ duration: 0.2, ease: "easeOut" }}
+                      className="mt-6 p-5 rounded-3xl border border-[#d4522a]/20 bg-[#FCFBF9] shadow-[0_4px_20px_rgba(212,82,42,0.04)] hover:shadow-[0_4px_30px_rgba(212,82,42,0.08)] transition-all duration-300 flex flex-col items-center justify-center gap-3 z-40 text-center"
+                    >
+                      <div className="flex flex-col items-center gap-1">
+                        <span className="text-[10px] font-extrabold text-[#d4522a]/70 uppercase tracking-[0.25em]">AI Tools</span>
+                      </div>
 
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={() => {
-                          const currentScoreVal = score ? score.total : scorePost(content).total;
-                          setPreviousScore(currentScoreVal);
-                          setIteratingType("shorter");
-                          handleIterate("Make this post shorter, remove fluff, and keep only high-impact sentences.");
+                          setIsHookAssistantOpen(!isHookAssistantOpen);
+                          handleGenerateHooks();
                         }}
                         disabled={isGenerating}
-                        className="rounded-xl border-border/60 text-xs font-semibold h-9"
-                      >
-                        {isGenerating && iteratingType === "shorter" ? (
-                          "⚡ Making it shorter..."
-                        ) : (
-                          <>⚡ Shorter</>
-                        )}
-                      </Button>
-
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          onNavigate("hooks");
-                        }}
-                        disabled={isGenerating}
-                        className="rounded-xl border-border/60 text-xs font-semibold h-9 hover:text-[#d4522a] hover:border-[#d4522a]/40"
+                        className={`rounded-2xl border text-xs font-bold h-10 transition-all px-8 shadow-sm ${
+                          isHookAssistantOpen 
+                            ? "bg-[#d4522a]/10 border-[#d4522a] text-[#d4522a] shadow-[0_0_12px_rgba(212,82,42,0.15)]" 
+                            : "bg-white border-[#d4522a]/30 hover:bg-[#d4522a]/5 hover:text-[#d4522a] hover:border-[#d4522a]/60 text-indigo-950/80"
+                        }`}
                       >
                         📢 Add Hook
                       </Button>
-                    </div>
-                  </motion.div>
+                    </motion.div>
+
+                    {/* Inline Hook Suggestions Rendered Directly Below the Toolbar */}
+                    <AnimatePresence>
+                      {isHookAssistantOpen && (
+                        <motion.div
+                          initial={{ opacity: 0, y: -10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -10 }}
+                          transition={{ duration: 0.25, ease: "easeOut" }}
+                          className="bg-[#FCFBF9] border border-[#d4522a]/20 rounded-3xl p-6 shadow-[0_4px_30px_rgba(212,82,42,0.05)] hover:shadow-[0_4px_30px_rgba(212,82,42,0.08)] transition-all duration-300 flex flex-col gap-4"
+                        >
+                          <div className="flex items-center justify-between pb-3 border-b border-[#d4522a]/10">
+                            <div className="flex items-center gap-2">
+                              <Sparkles className="h-4 w-4 text-[#d4522a] shrink-0" />
+                              <h3 className="text-xs font-bold uppercase tracking-widest text-[#d4522a]">
+                                AI Hook Assistant
+                              </h3>
+                            </div>
+                            <button
+                              onClick={() => setIsHookAssistantOpen(false)}
+                              className="p-1 rounded-lg text-muted-foreground hover:bg-[#d4522a]/5 hover:text-foreground transition-all"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+
+                          {isGeneratingHooks ? (
+                            <div className="flex flex-col items-center justify-center py-12 gap-3">
+                              <Loader2 className="h-6 w-6 text-[#d4522a] animate-spin" />
+                              <p className="text-xs text-muted-foreground animate-pulse">Drafting tailored hooks...</p>
+                            </div>
+                          ) : hookError ? (
+                            <div className="flex flex-col gap-3 py-4 text-center">
+                              <p className="text-xs text-destructive">{hookError}</p>
+                              <Button
+                                variant="outline"
+                                size="xs"
+                                onClick={() => handleGenerateHooks(true)}
+                                className="mx-auto rounded-xl text-[10px]"
+                              >
+                                Retry Generation
+                              </Button>
+                            </div>
+                          ) : generatedHooks.length > 0 ? (
+                            <div className="space-y-4">
+                              <p className="text-[10px] text-muted-foreground">
+                                Tailored options matching your tone and topic:
+                              </p>
+                              
+                              {/* 3 Compact Hooks suggestions inline side-by-side or stacked cleanly */}
+                              <div className="grid gap-3.5 grid-cols-1 md:grid-cols-3">
+                                {generatedHooks.slice(0, 3).map((hookText, index) => {
+                                  const styles = [
+                                    { title: "⚡ Pattern Interrupt" },
+                                    { title: "📖 Story Setup" },
+                                    { title: "🎯 Direct Value" }
+                                  ];
+                                  const style = styles[index] || { title: "Custom Hook" };
+                                  
+                                  const hookScoreResult = scoreHook(hookText);
+                                  const tags = getHookTags(hookText);
+
+                                  return (
+                                    <div
+                                      key={index}
+                                      className="p-4 rounded-2xl border border-[#d4522a]/15 bg-white dark:bg-card shadow-[0_2px_12px_rgba(0,0,0,0.01)] hover:shadow-[0_4px_16px_rgba(212,82,42,0.06)] hover:border-[#d4522a]/40 transition-all duration-300 flex flex-col justify-between gap-3"
+                                    >
+                                      <div className="space-y-2">
+                                        <div className="flex justify-between items-center">
+                                          <span className="text-[9px] font-bold text-indigo-950/80 dark:text-muted-foreground uppercase tracking-wide">
+                                            {style.title}
+                                          </span>
+                                          
+                                          <div className="flex items-center gap-1 bg-[#FCFBF9] border border-[#d4522a]/20 rounded-full px-2 py-0.5 shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+                                            <span className="text-[8px] font-extrabold text-[#d4522a]">Score:</span>
+                                            <span className="text-[8px] font-extrabold text-indigo-950 dark:text-white">{hookScoreResult.score}</span>
+                                          </div>
+                                        </div>
+                                        
+                                        <p className="text-xs leading-relaxed text-indigo-950/90 dark:text-muted-foreground italic font-medium line-clamp-4 hover:line-clamp-none transition-all duration-250">
+                                          "{hookText}"
+                                        </p>
+                                      </div>
+
+                                      <div className="space-y-2.5">
+                                        <div className="flex flex-wrap gap-1">
+                                          {tags.map((tag, tIdx) => (
+                                            <span
+                                              key={tIdx}
+                                              className={`text-[8px] font-extrabold px-1.5 py-0.5 rounded-full flex items-center gap-0.5 border ${
+                                                tag.isStrength
+                                                  ? "bg-emerald-500/10 text-emerald-700 border-emerald-500/20"
+                                                  : "bg-amber-500/10 text-amber-700 border-amber-500/20"
+                                              }`}
+                                            >
+                                              {tag.isStrength ? "✓" : "⚡"} {tag.text}
+                                            </span>
+                                          ))}
+                                        </div>
+
+                                        <Button
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={() => handleUseHook(hookText)}
+                                          className="w-full rounded-xl text-xs border-[#d4522a]/15 text-[#d4522a] hover:bg-[#d4522a]/5 hover:border-[#d4522a]/30 h-8 font-bold flex items-center justify-center gap-1 transition-all"
+                                        >
+                                          <PlusCircle className="h-3.5 w-3.5 mr-1" />
+                                          Use Hook
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                              
+                              <button
+                                onClick={() => handleGenerateHooks(true)}
+                                className="w-full text-center text-[10px] font-bold uppercase tracking-wider text-[#d4522a] hover:text-[#a84121] transition-colors pt-1"
+                              >
+                                🔄 Regenerate Hooks
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex flex-col items-center justify-center py-8 text-center gap-3">
+                              <Sparkles className="h-5 w-5 text-muted-foreground" />
+                              <p className="text-xs text-muted-foreground">Click generate to create hooks based on your post draft.</p>
+                              <Button
+                                onClick={() => handleGenerateHooks(true)}
+                                className="rounded-xl bg-[#d4522a] hover:bg-[#a84121] text-white text-xs"
+                              >
+                                Generate Options
+                              </Button>
+                            </div>
+                          )}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
                 )}
               </AnimatePresence>
 
@@ -1413,17 +1762,58 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                 </div>
               )}
 
-              {/* ── Best Post Time + Hashtags ─────────────── */}
-              {(bestPostingTime || displayHashtags.length > 0) && (
-                <div ref={hashtagsContainerRef} className="grid gap-3 md:grid-cols-2 animate-in fade-in slide-in-from-bottom-2 duration-300">
-                  {bestPostingTime && (
-                    <div className="bg-linear-to-r from-sky-500/10 to-indigo-500/5 border border-sky-500/20 rounded-xl p-4">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Clock3 className="h-4 w-4 text-sky-600" />
-                        <p className="text-xs font-semibold uppercase tracking-wider text-sky-700 dark:text-sky-400">Best time to post</p>
+              {/* ── Suggested Engagement Window + Hashtags ─────────────── */}
+              {(cachedRecommendation || displayHashtags.length > 0) && (
+                <div ref={hashtagsContainerRef} className="grid gap-4 md:grid-cols-2 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                  {cachedRecommendation && (
+                    <div className="bg-[#FCFAF7] border border-amber-200/50 rounded-2xl p-5 shadow-[0_4px_24px_rgba(212,82,42,0.04)] hover:shadow-[0_4px_24px_rgba(212,82,42,0.08)] transition-all duration-300 flex flex-col gap-3">
+                      <div className="flex items-center gap-2">
+                        <Clock3 className="h-4 w-4 text-[#d4522a] shrink-0" />
+                        <p className="text-[11px] font-bold uppercase tracking-widest text-[#d4522a] dark:text-orange-400">
+                          Suggested Engagement Window
+                        </p>
                       </div>
-                      <p className="text-sm font-bold">{bestPostingTime.label}</p>
-                      <p className="text-xs text-muted-foreground mt-1">{bestPostingTime.reason}</p>
+                      
+                      {/* Timing Badge */}
+                      <motion.div
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ duration: 0.25, ease: "easeOut" }}
+                        className="text-base font-extrabold text-indigo-950 dark:text-white"
+                      >
+                        {cachedRecommendation.label}
+                      </motion.div>
+
+                      {/* Staggered explanation bullets */}
+                      {cachedRecommendation.reasons.length > 0 && (
+                        <motion.div
+                          variants={{
+                            hidden: {},
+                            visible: {
+                              transition: {
+                                staggerChildren: 0.06, // Snappy fast stagger!
+                                delayChildren: 0.2 // Thoughtful delay
+                              }
+                            }
+                          }}
+                          initial="hidden"
+                          animate="visible"
+                          className="space-y-1.5 pt-1 border-t border-border/30"
+                        >
+                          {cachedRecommendation.reasons.map((reason, index) => (
+                            <motion.p
+                              key={index}
+                              variants={{
+                                hidden: { opacity: 0, y: 6 },
+                                visible: { opacity: 1, y: 0, transition: { duration: 0.25, ease: "easeOut" } }
+                              }}
+                              className="text-[11px] font-medium text-muted-foreground flex items-start gap-1"
+                            >
+                              {reason}
+                            </motion.p>
+                          ))}
+                        </motion.div>
+                      )}
                     </div>
                   )}
 

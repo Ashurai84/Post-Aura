@@ -200,6 +200,139 @@ export async function iteratePost(
 }
 
 /**
+ * Parse generated hooks from the raw completion text.
+ * Robustly handles JSON array output, HTML/XML <hook> tags, and numbered lists as fallbacks.
+ */
+function parseHooks(aiText: string): string[] {
+  try {
+    const jsonMatch = aiText.match(/\[\s*".*?"\s*\]/s) || aiText.match(/\[\s*'.*?'\s*\]/s) || aiText.match(/\[.*\]/s);
+    if (jsonMatch) {
+      const parsed = JSON.parse(jsonMatch[0]);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed.map(h => String(h).trim()).slice(0, 4);
+      }
+    }
+  } catch (e) {
+    console.warn("[aiService] Failed to parse hooks as JSON, falling back to line/tag parsing:", e);
+  }
+
+  const hooks: string[] = [];
+  const tagMatches = aiText.match(/<hook>([\s\S]*?)<\/hook>/gi);
+  if (tagMatches) {
+    tagMatches.forEach(match => {
+      const clean = match.replace(/<\/?hook>/gi, "").trim();
+      if (clean) hooks.push(clean);
+    });
+  }
+
+  if (hooks.length === 0) {
+    const lines = aiText.split(/\n+/);
+    for (const line of lines) {
+      const clean = line.replace(/^\d+\.\s*/, "").replace(/^-\s*/, "").trim().replace(/^"/, "").replace(/"$/, "");
+      if (clean && clean.length > 10 && hooks.length < 4) {
+        hooks.push(clean);
+      }
+    }
+  }
+
+  return hooks.slice(0, 4);
+}
+
+export async function generateHooks(currentContent: string, userId?: string): Promise<string[]> {
+  const prompt = `
+    You are an expert LinkedIn copywriter and hook psychologist. 
+    I have a draft post, and I need you to write exactly 4 high-converting, irresistible opening hooks for this post.
+    Each hook must match the exact tone, topic, and vocabulary of the draft post. 
+    Do NOT generate generic template hooks like "Have you ever wondered..." or "Here is what I learned...".
+    Instead, write punchy, specific hooks tailored 100% to this content.
+    
+    Here is the draft post:
+    """
+    ${currentContent}
+    """
+
+    Write exactly 4 hooks in these different styles:
+    1. The Pattern Interrupt (bold, unexpected statement, or shocking stat)
+    2. The Story Setup (tension, curiosity, or starting in the middle of action)
+    3. The Direct Value (clear, high-impact promise of what reader gains)
+    4. The Open Loop (highly intriguing question or thought-provoking insight)
+
+    Return them strictly in a JSON array format (an array of strings).
+    Do NOT add markdown, triple backticks (\`\`\`), or any extra text. Return ONLY the raw JSON.
+    Example:
+    [
+      "First hook here",
+      "Second hook here",
+      "Third hook here",
+      "Fourth hook here"
+    ]
+  `;
+
+  const tier = await getUserTier(userId);
+  const rawResult = await callRouterWithCache(prompt, tier, 0.8, 512);
+  
+  return parseHooks(rawResult);
+}
+
+/**
+ * Enhance trending articles into professional, highly natural, LinkedIn-native hook headlines.
+ * Strict system prompts reject clickbait guru formulas.
+ */
+export async function enhanceTrendHeadlines(
+  articles: Array<{ title: string; description: string; source: string }>,
+  userId?: string
+): Promise<string[]> {
+  const articlesJson = JSON.stringify(articles.slice(0, 5));
+  const prompt = `
+    You are an expert LinkedIn ghostwriter. I have a list of trending professional news articles today.
+    Your task is to select and translate these trends into exactly 3 to 5 highly engaging, thought-provoking LinkedIn-native hook headlines.
+    
+    Here are the raw trending articles:
+    ${articlesJson}
+
+    RULES FOR CREATING HOOKS:
+    1. Do NOT write generic clickbait or "fake guru" guru-speak (e.g., "10x your productivity", "Secrets they don't want you to know", "Unleash your potential").
+    2. Write natural, professional, human-like statements. Emphasize real momentum, industry updates, developer issues, or career lessons.
+    3. Make it punchy, conversational, and direct.
+    4. Focus on categories: AI, startups, SaaS, software engineering, productivity, or creator economy.
+    
+    Return the hooks strictly as a JSON array of strings. Do NOT include markdown code blocks, backticks (\`\`\`), or extra commentary. Return ONLY the raw JSON.
+    Example:
+    [
+      "AI layoffs are rising — no one talks about this",
+      "Most developers missed this WWDC update",
+      "Why AI internships are getting harder"
+    ]
+  `;
+
+  const tier = await getUserTier(userId);
+  const rawResult = await callRouterWithCache(prompt, tier, 0.8, 512);
+  
+  try {
+    const jsonMatch = rawResult.match(/\[\s*".*?"\s*\]/s) || rawResult.match(/\[\s*'.*?'\s*\]/s) || rawResult.match(/\[.*\]/s);
+    if (jsonMatch) {
+      const parsed = JSON.parse(jsonMatch[0]);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed.map(h => String(h).trim()).slice(0, 5);
+      }
+    }
+  } catch (e) {
+    console.warn("[aiService] Failed to parse trend hooks as JSON:", e);
+  }
+
+  // Fallback line parsing
+  const lines = rawResult.split(/\n+/);
+  const hooks: string[] = [];
+  for (const line of lines) {
+    const clean = line.replace(/^\d+\.\s*/, "").replace(/^-\s*/, "").trim().replace(/^"/, "").replace(/"$/, "");
+    if (clean && clean.length > 10 && hooks.length < 5) {
+      hooks.push(clean);
+    }
+  }
+  return hooks;
+}
+
+/**
  * Handles image generation via Pollinations AI. Keep intact as it is independent.
  */
 export async function generateImage(prompt: string, size: "1K" | "2K" | "4K"): Promise<string> {

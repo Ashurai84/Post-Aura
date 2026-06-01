@@ -2,6 +2,8 @@ import express from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import * as aiService from "./services/aiService";
+import { getRecommendedPostingWindow } from "./services/newsService";
+import * as trendEngine from "./services/trendEngine";
 import paymentRoutes from "./routes/payment";
 import adminRoutes from "./routes/admin";
 import linkedinRoutes from "./routes/linkedin";
@@ -26,20 +28,25 @@ const aiRateLimiter = rateLimit({
 });
 
 const synthesizeBodySchema = z.object({
-  topic: z.string().min(1).max(500),
-  takeaway: z.string().max(500).optional(),
+  topic: z.string().min(1).max(5000),
+  takeaway: z.string().max(5000).optional(),
   audience: z.string().min(1).max(100),
   tone: z.string().min(1).max(50),
   hashtagCount: z.number().min(3).max(10),
+  timezone: z.string().optional(),
 });
 
 const iterateBodySchema = z.object({
   currentContent: z.string().min(1).max(5000),
-  instruction: z.string().min(1).max(500),
-  topic: z.string().min(1).max(500).optional(),
-  audience: z.string().min(1).max(100).optional(),
+  instruction: z.string().min(1).max(2000),
+  topic: z.string().max(5000).optional(),
+  audience: z.string().max(100).optional(),
   hashtags: z.array(z.string()).optional(),
   hashtagCount: z.number().min(3).max(10),
+});
+
+const generateHooksBodySchema = z.object({
+  currentContent: z.string().min(1).max(5000),
 });
 
 function validateBody(schema: z.ZodTypeAny) {
@@ -281,7 +288,28 @@ async function recommendBestPostingTimeForUser(
 }
 
 router.get("/health", (req, res) => {
-  res.json({ status: "ok", message: "PostAura Backend is running" });
+  res.json({ status: "ok" });
+});
+
+router.get("/news/recommendation", verifyFirebaseToken, async (req: AuthRequest, res) => {
+  try {
+    const timezone = String(req.query.timezone || "UTC");
+    const topic = String(req.query.topic || "");
+    const audience = String(req.query.audience || "");
+    const tone = String(req.query.tone || "");
+
+    const recommendation = await getRecommendedPostingWindow(
+      audience,
+      topic,
+      tone,
+      timezone
+    );
+
+    res.json(recommendation);
+  } catch (error: any) {
+    console.error("GET news/recommendation failed:", error.message);
+    res.status(500).json({ error: "Failed to load publishing window recommendation" });
+  }
 });
 
 // Payment routes
@@ -324,15 +352,30 @@ router.post("/ai/synthesize", validateBody(synthesizeBodySchema), verifyFirebase
     // Get best posting time (with error handling)
     let bestPostingTime = null;
     try {
-      bestPostingTime = await recommendBestPostingTimeForUser(
-        req.user!.uid,
+      const timezone = req.body.timezone || "UTC";
+      const recommendation = await getRecommendedPostingWindow(
         audience || "",
         topic || "",
         tone || "",
+        timezone
       );
+      bestPostingTime = {
+        label: recommendation.windowLabel,
+        reason: recommendation.reasons.join("\n")
+      };
     } catch (e) {
-      console.warn("[DEV] Could not recommend posting time:", (e as any)?.message);
-      // Continue without posting time recommendation
+      console.warn("[DEV] Could not recommend posting time via newsService:", (e as any)?.message);
+      // Fallback to legacy user timing heuristics
+      try {
+        bestPostingTime = await recommendBestPostingTimeForUser(
+          req.user!.uid,
+          audience || "",
+          topic || "",
+          tone || "",
+        );
+      } catch (fallbackErr) {
+        console.warn("[DEV] Legacy fallback timing failed:", (fallbackErr as any)?.message);
+      }
     }
 
     // Update voice profile in background (don't block response)
@@ -443,6 +486,36 @@ router.post("/ai/iterate", validateBody(iterateBodySchema), verifyFirebaseToken,
   }
 });
 
+router.post("/ai/generate-hooks", validateBody(generateHooksBodySchema), verifyFirebaseToken, checkUsage, async (req: AuthRequest, res) => {
+  try {
+    const { currentContent } = req.body;
+    const hooks = await aiService.generateHooks(currentContent, req.user!.uid);
+    await incrementUsage(req.user!.uid);
+    
+    // Log hooks generation analytics
+    try {
+      await getAdminDb().collection("analytics").add({
+        type: "hooks-generated",
+        userId: req.user!.uid,
+        timestamp: FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      console.warn("[DEV] Analytics log failed for hooks-generated:", (e as any)?.message);
+    }
+
+    res.json({ hooks });
+  } catch (error: any) {
+    console.error("Generate hooks error:", error);
+    if (isGeminiQuotaError(error)) {
+      return res.status(429).json({
+        code: "QUOTA_EXCEEDED",
+        error: "Gemini API quota exceeded. Check your Google AI plan and billing, or try again later.",
+      });
+    }
+    res.status(500).json({ error: "Failed to generate hook options" });
+  }
+});
+
 router.post("/ai/generate-image", verifyFirebaseToken, checkUsage, async (req: AuthRequest, res) => {
   try {
     const { prompt, size } = req.body;
@@ -502,6 +575,32 @@ router.post("/post-feedback", verifyFirebaseToken, async (req: AuthRequest, res)
   } catch (error: unknown) {
     console.error("Post feedback save failed:", error);
     res.status(500).json({ error: "Failed to save feedback" });
+  }
+});
+
+router.get("/trends", verifyFirebaseToken, async (req: AuthRequest, res) => {
+  try {
+    const userId = req.user!.uid;
+    const personalized = await trendEngine.getPersonalizedTrends(userId);
+    res.json(personalized);
+  } catch (error: any) {
+    console.error("Fetch trends error:", error);
+    res.status(500).json({ error: "Failed to retrieve personalized trends" });
+  }
+});
+
+router.post("/trends/click", verifyFirebaseToken, async (req: AuthRequest, res) => {
+  try {
+    const userId = req.user!.uid;
+    const { promptId } = req.body;
+    if (!promptId) {
+      return res.status(400).json({ error: "Missing required promptId" });
+    }
+    await trendEngine.recordPromptClick(userId, promptId);
+    res.json({ success: true });
+  } catch (error: any) {
+    console.error("Log prompt click error:", error);
+    res.status(500).json({ error: "Failed to register prompt click" });
   }
 });
 

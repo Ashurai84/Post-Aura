@@ -23,7 +23,7 @@ export function ImageGenerator() {
       setImageUrl(url);
     } catch (error: any) {
       console.error("Image generation error:", error);
-      if (error.message === "UPGRADE_REQUIRED" || error.message.includes("free posts") || error.message.includes("upgrade")) {
+      if (error.message === "UPGRADE_REQUIRED" || error.message.includes("free") || error.message.includes("upgrade") || error.message.includes("trial")) {
         navigate('/billing', { state: { error: error.message } });
       } else if (error.message === "QUOTA_EXCEEDED") {
         alert(

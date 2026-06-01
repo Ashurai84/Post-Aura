@@ -39,7 +39,7 @@ export async function checkUsage(req: AuthRequest, res: Response, next: NextFunc
   if (freeGenerationsUsed >= 3) {
     return res.status(402).json({ 
       code: "UPGRADE_REQUIRED", 
-      error: "You’ve used all your free posts this month. Upgrade to Aura+ for unlimited AI writing, post scoring, hooks, and LinkedIn publishing." 
+      error: "You’ve used all 3 free trial generations. Upgrade to Aura+ for unlimited AI writing, post scoring, hooks, and LinkedIn publishing." 
     });
   }
 

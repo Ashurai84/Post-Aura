@@ -41,12 +41,13 @@ export async function synthesizePost(
   audience: string,
   tone: string,
   hashtagCount: 3 | 5 | 10,
+  timezone?: string,
 ): Promise<SynthesizeResult> {
   const headers = await getAuthHeaders();
   const response = await fetch(`${getApiBase()}/api/ai/synthesize`, {
     method: "POST",
     headers,
-    body: JSON.stringify({ topic, takeaway, audience, tone, hashtagCount }),
+    body: JSON.stringify({ topic, takeaway, audience, tone, hashtagCount, timezone }),
   });
 
   if (response.status === 402) {
@@ -149,4 +150,73 @@ export async function generateImage(prompt: string, size: "1K" | "2K" | "4K"): P
     img.onerror = () => reject(new Error("Failed to load generated image"));
     img.src = url;
   });
+}
+
+export async function generateHooks(currentContent: string): Promise<string[]> {
+  const headers = await getAuthHeaders();
+  const response = await fetch(`${getApiBase()}/api/ai/generate-hooks`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ currentContent }),
+  });
+
+  if (response.status === 402) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.error || "UPGRADE_REQUIRED");
+  }
+
+  if (response.status === 429) {
+    throw new Error("QUOTA_EXCEEDED");
+  }
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error || "Failed to generate hooks");
+  }
+
+  const data = await response.json();
+  return data.hooks || [];
+}
+
+export interface PersonalizedTrendsResult {
+  trendingTopics: Array<{
+    id: string;
+    category: string;
+    text: string;
+    momentum: "high" | "medium" | "fallback";
+  }>;
+  postTemplates: Array<{
+    id: string;
+    emoji: string;
+    label: string;
+    placeholder: string;
+    audience: string;
+    tone: string;
+    category: string;
+  }>;
+}
+
+export async function getPersonalizedTrends(): Promise<PersonalizedTrendsResult> {
+  const headers = await getAuthHeaders();
+  const response = await fetch(`${getApiBase()}/api/trends`, {
+    method: "GET",
+    headers,
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.error || "Failed to fetch personalized trends");
+  }
+
+  return response.json();
+}
+
+export async function trackTrendClick(promptId: string): Promise<void> {
+  const headers = await getAuthHeaders();
+  // Fire-and-forget click telemetry fetch
+  fetch(`${getApiBase()}/api/trends/click`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ promptId }),
+  }).catch((err) => console.warn("[telemetry] Click logging failed:", err));
 }
