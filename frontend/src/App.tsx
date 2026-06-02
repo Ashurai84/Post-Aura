@@ -291,7 +291,6 @@ function FeaturePreview({ title, description, primaryAction }: { title: string; 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [onboardingCompleted, setOnboardingCompleted] = useState<boolean | null>(null);
   const [isPro, setIsPro] = useState(false);
   const [posts, setPosts] = useState<Post[]>([]);
   const [activePostId, setActivePostId] = useState<string | null>(null);
@@ -307,7 +306,6 @@ export default function App() {
 
   useEffect(() => {
     if (!user) {
-      setOnboardingCompleted(null);
       setIsPro(false);
       return;
     }
@@ -316,15 +314,12 @@ export default function App() {
     const unsubscribe = onSnapshot(userRef, (snapshot) => {
       if (snapshot.exists()) {
         const data = snapshot.data();
-        setOnboardingCompleted(data?.onboardingCompleted === true);
         setIsPro(data?.isPro === true);
       } else {
-        setOnboardingCompleted(false);
         setIsPro(false);
       }
     }, (error) => {
-      console.error("Error checking user onboarding status:", error);
-      setOnboardingCompleted(true);
+      console.error("Error checking user plan status:", error);
     });
 
     return () => unsubscribe();
@@ -380,7 +375,7 @@ export default function App() {
     }
   };
 
-  const isAuthLoading = loading || (user !== null && onboardingCompleted === null);
+  const isAuthLoading = loading;
 
   if (isAuthLoading) {
     return (
@@ -428,41 +423,33 @@ export default function App() {
         <Route path="/" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <LandingPage />} />
         <Route path="/login" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <AuthPage />} />
         <Route path="/dashboard" element={isAuthenticated ? (
-          onboardingCompleted === false ? (
-            <OnboardingPage user={user} onComplete={() => setOnboardingCompleted(true)} />
-          ) : (
-            <Dashboard 
-              user={user} 
-              posts={posts} 
-              activePostId={activePostId} 
-              setActivePostId={setActivePostId}
-              onDeletePost={handleDeletePost}
-              isPro={isPro}
-            />
-          )
+          <Dashboard 
+            user={user} 
+            posts={posts} 
+            activePostId={activePostId} 
+            setActivePostId={setActivePostId}
+            onDeletePost={handleDeletePost}
+            isPro={isPro}
+          />
         ) : <Navigate to="/" replace />} />
         <Route path="/payment/success" element={<PaymentSuccess />} />
         <Route path="/billing" element={isAuthenticated ? (
-          onboardingCompleted === false ? (
-            <OnboardingPage user={user} onComplete={() => setOnboardingCompleted(true)} />
-          ) : (
-            <div className="flex h-screen w-screen overflow-hidden v2-surface">
-              <Sidebar 
-                posts={posts} 
-                activePostId={null} 
-                onSelectPost={setActivePostId} 
-                onNewPost={() => setActivePostId(null)}
-                onDeletePost={handleDeletePost}
-                user={user}
-                onNavigate={(tab) => {
-                  if (tab !== 'billing') window.location.href = '/dashboard';
-                }}
-                activeTab={'billing'}
-                isPro={isPro}
-              />
-              <BillingPage />
-            </div>
-          )
+          <div className="flex h-screen w-screen overflow-hidden v2-surface">
+            <Sidebar 
+              posts={posts} 
+              activePostId={null} 
+              onSelectPost={setActivePostId} 
+              onNewPost={() => setActivePostId(null)}
+              onDeletePost={handleDeletePost}
+              user={user}
+              onNavigate={(tab) => {
+                if (tab !== 'billing') window.location.href = '/dashboard';
+              }}
+              activeTab={'billing'}
+              isPro={isPro}
+            />
+            <BillingPage />
+          </div>
         ) : <Navigate to="/" replace />} />
         <Route path="/admin" element={<Navigate to="/" replace />} />
         <Route path="/auth/linkedin/callback" element={<LinkedInCallback />} />
