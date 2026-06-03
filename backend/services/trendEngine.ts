@@ -415,7 +415,7 @@ export async function getPersonalizedTemplatesOnly(userId: string): Promise<Post
     return scoreItem(b.category) - scoreItem(a.category);
   });
 
-  return rankedTemplates.slice(0, 4);
+  return rankedTemplates.slice(0, 6);
 }
 
 /**
@@ -487,7 +487,7 @@ export async function getPersonalizedTrends(userId: string): Promise<{
 
   return {
     trendingTopics: rankedTrends.slice(0, 3), // Return top 3 dynamic hooks
-    postTemplates: rankedTemplates.slice(0, 4) // Return top 4 dynamic templates
+    postTemplates: rankedTemplates.slice(0, 6) // Return top 6 dynamic templates
   };
 }
 

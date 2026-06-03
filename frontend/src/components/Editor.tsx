@@ -16,7 +16,8 @@ import {
   Zap, Lightbulb, Flame, BookOpen, Trophy,
   ChevronDown, Sparkles, Pencil, Settings2,
   ThumbsUp, ThumbsDown, Hash, Clock3,
-  CalendarPlus, X, PlusCircle
+  CalendarPlus, X, PlusCircle,
+  Rocket, Brain, TrendingUp, Mic
 } from "lucide-react";
 import { db, auth } from "../firebase";
 import { doc, updateDoc, setDoc, serverTimestamp, collection } from "firebase/firestore";
@@ -114,6 +115,15 @@ const FALLBACK_TRENDS = [
     momentum: "medium",
   }
 ];
+
+const EMOJI_TO_ICON: Record<string, React.ComponentType<any>> = {
+  "🚀": Rocket,
+  "🧠": Brain,
+  "🔥": Flame,
+  "📈": TrendingUp,
+  "🎤": Mic,
+  "💡": Lightbulb
+};
 
 // ── Types ──────────────────────────────────────────────────────
 interface EditorProps {
@@ -1259,8 +1269,11 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                         }}
                         className="group flex flex-col items-center justify-between gap-3 p-5 rounded-3xl bg-[#FCFBF9] border border-[#d4522a]/10 hover:border-[#d4522a]/30 hover:shadow-[0_4px_20px_rgba(212,82,42,0.04)] hover:bg-[#d4522a]/5 transition-all duration-300 text-center min-h-[110px]"
                       >
-                        <div className="w-11 h-11 rounded-2xl bg-white border border-[#d4522a]/10 group-hover:border-[#d4522a]/20 flex items-center justify-center text-lg shadow-[0_2px_8px_rgba(0,0,0,0.01)] transition-all">
-                          {action.emoji}
+                        <div className="w-11 h-11 rounded-2xl bg-white border border-[#d4522a]/10 group-hover:border-[#d4522a]/20 flex items-center justify-center shadow-[0_2px_8px_rgba(0,0,0,0.01)] transition-all">
+                          {(() => {
+                            const IconComponent = EMOJI_TO_ICON[action.emoji] || Sparkles;
+                            return <IconComponent className="w-5 h-5 text-[#d4522a]/80 group-hover:text-[#d4522a] transition-colors" />;
+                          })()}
                         </div>
                         <span className="font-bold text-xs text-indigo-950/80 group-hover:text-indigo-950 dark:text-white leading-tight">
                           {action.label}
