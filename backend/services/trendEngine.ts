@@ -182,9 +182,9 @@ export async function getEnhancedGlobalTrends(userId?: string): Promise<DynamicH
     return globalTrendPool.hooks;
   }
 
-  // 3. No cache exists at all, run synchronously
+  // 3. No cache exists at all, run synchronously with timeout safety
   if (!pendingRefresh) {
-    pendingRefresh = buildEnhancedGlobalTrends(userId)
+    const fetchPromise = buildEnhancedGlobalTrends(userId)
       .then(hooks => {
         globalTrendPool = { hooks, timestamp: Date.now() };
         pendingRefresh = null;
@@ -195,6 +195,15 @@ export async function getEnhancedGlobalTrends(userId?: string): Promise<DynamicH
         pendingRefresh = null;
         return FALLBACK_TRENDS;
       });
+
+    const timeoutPromise = new Promise<DynamicHookSuggestion[]>((resolve) => {
+      setTimeout(() => {
+        console.warn("[trendEngine] Initial trend build timed out after 3.5s. Serving fallbacks to avoid blocking.");
+        resolve(FALLBACK_TRENDS);
+      }, 3500);
+    });
+
+    pendingRefresh = Promise.race([fetchPromise, timeoutPromise]);
   }
 
   return pendingRefresh;
@@ -383,6 +392,59 @@ export async function recalculateUserPreferenceProfile(userId: string): Promise<
 }
 
 // ── Personalized Retrieval & Local Sorting ───────────────────────────────────
+
+/**
+ * Return only personalized and ranked post templates.
+ * Extremely fast because it has no external API dependencies.
+ */
+export async function getPersonalizedTemplatesOnly(userId: string): Promise<PostTemplatePrompt[]> {
+  const profile = await getUserPreferenceProfile(userId);
+  
+  const scoreItem = (cat: string) => {
+    let scoreVal = 0;
+    if (profile.topCategories && Array.isArray(profile.topCategories)) {
+      const idx = profile.topCategories.indexOf(cat);
+      if (idx === 0) scoreVal += 5;
+      else if (idx === 1) scoreVal += 3;
+      else if (idx === 2) scoreVal += 1;
+    }
+    return scoreVal;
+  };
+
+  const rankedTemplates = [...DYNAMIC_TEMPLATES].sort((a, b) => {
+    return scoreItem(b.category) - scoreItem(a.category);
+  });
+
+  return rankedTemplates.slice(0, 4);
+}
+
+/**
+ * Return only personalized and ranked trending topics.
+ * Calls global enhanced trends (with timeout safety).
+ */
+export async function getPersonalizedTopicsOnly(userId: string): Promise<DynamicHookSuggestion[]> {
+  const trendsPool = await getEnhancedGlobalTrends(userId);
+  const profile = await getUserPreferenceProfile(userId);
+
+  const scoreItem = (cat: string) => {
+    let scoreVal = 0;
+    if (profile.topCategories && Array.isArray(profile.topCategories)) {
+      const idx = profile.topCategories.indexOf(cat);
+      if (idx === 0) scoreVal += 5;
+      else if (idx === 1) scoreVal += 3;
+      else if (idx === 2) scoreVal += 1;
+    }
+    return scoreVal;
+  };
+
+  const rankedTrends = [...trendsPool].sort((a, b) => {
+    const scoreA = scoreItem(a.category) + (a.momentum === "high" ? 2 : a.momentum === "medium" ? 1 : 0);
+    const scoreB = scoreItem(b.category) + (b.momentum === "high" ? 2 : b.momentum === "medium" ? 1 : 0);
+    return scoreB - scoreA;
+  });
+
+  return rankedTrends.slice(0, 3);
+}
 
 /**
  * Return fully personalized and ranked dynamic hooks and templates.

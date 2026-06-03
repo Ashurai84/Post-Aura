@@ -211,6 +211,36 @@ export async function getPersonalizedTrends(): Promise<PersonalizedTrendsResult>
   return response.json();
 }
 
+export async function getPersonalizedTemplates(): Promise<PersonalizedTrendsResult["postTemplates"]> {
+  const headers = await getAuthHeaders();
+  const response = await fetch(`${getApiBase()}/api/trends?type=templates`, {
+    method: "GET",
+    headers,
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.error || "Failed to fetch templates");
+  }
+
+  return response.json();
+}
+
+export async function getPersonalizedTopics(): Promise<PersonalizedTrendsResult["trendingTopics"]> {
+  const headers = await getAuthHeaders();
+  const response = await fetch(`${getApiBase()}/api/trends?type=topics`, {
+    method: "GET",
+    headers,
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.error || "Failed to fetch trending topics");
+  }
+
+  return response.json();
+}
+
 export async function trackTrendClick(promptId: string): Promise<void> {
   const headers = await getAuthHeaders();
   // Fire-and-forget click telemetry fetch

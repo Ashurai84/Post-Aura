@@ -581,6 +581,18 @@ router.post("/post-feedback", verifyFirebaseToken, async (req: AuthRequest, res)
 router.get("/trends", verifyFirebaseToken, async (req: AuthRequest, res) => {
   try {
     const userId = req.user!.uid;
+    const type = req.query.type as string | undefined;
+
+    if (type === "templates") {
+      const templates = await trendEngine.getPersonalizedTemplatesOnly(userId);
+      return res.json(templates);
+    }
+
+    if (type === "topics") {
+      const topics = await trendEngine.getPersonalizedTopicsOnly(userId);
+      return res.json(topics);
+    }
+
     const personalized = await trendEngine.getPersonalizedTrends(userId);
     res.json(personalized);
   } catch (error: any) {

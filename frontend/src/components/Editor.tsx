@@ -6,7 +6,8 @@ import { Textarea } from "./ui/textarea";
 import { Input } from "./ui/input";
 import {
   synthesizePost, iteratePost, generateHooks, SynthesizeResult,
-  getPersonalizedTrends, trackTrendClick, PersonalizedTrendsResult
+  getPersonalizedTrends, trackTrendClick, PersonalizedTrendsResult,
+  getPersonalizedTemplates, getPersonalizedTopics
 } from "../lib/gemini";
 import { Post, HistoryItem } from "../types";
 import {
@@ -212,20 +213,46 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
 
   // Dynamic Personalized Trend Engine State
   const [trends, setTrends] = useState<PersonalizedTrendsResult | null>(null);
-  const [isLoadingTrends, setIsLoadingTrends] = useState(false);
+  const [isLoadingTemplates, setIsLoadingTemplates] = useState(false);
+  const [isLoadingTopics, setIsLoadingTopics] = useState(false);
 
   useEffect(() => {
     if (phase === "select" && userId) {
       const fetchTrends = async () => {
-        try {
-          setIsLoadingTrends(true);
-          const data = await getPersonalizedTrends();
-          setTrends(data);
-        } catch (err) {
-          console.warn("[Editor] Failed to fetch personalized trends:", err);
-        } finally {
-          setIsLoadingTrends(false);
-        }
+        // Fetch templates in parallel (extremely fast)
+        const fetchTemplates = async () => {
+          try {
+            setIsLoadingTemplates(true);
+            const templates = await getPersonalizedTemplates();
+            setTrends((prev) => ({
+              trendingTopics: prev?.trendingTopics || [],
+              postTemplates: templates,
+            }));
+          } catch (err) {
+            console.warn("[Editor] Failed to fetch personalized templates:", err);
+          } finally {
+            setIsLoadingTemplates(false);
+          }
+        };
+
+        // Fetch trending topics in parallel (may take a moment, holds timeout safety)
+        const fetchTopics = async () => {
+          try {
+            setIsLoadingTopics(true);
+            const topics = await getPersonalizedTopics();
+            setTrends((prev) => ({
+              trendingTopics: topics,
+              postTemplates: prev?.postTemplates || [],
+            }));
+          } catch (err) {
+            console.warn("[Editor] Failed to fetch personalized topics:", err);
+          } finally {
+            setIsLoadingTopics(false);
+          }
+        };
+
+        // Trigger both fetches in parallel
+        Promise.all([fetchTemplates(), fetchTopics()]);
       };
       fetchTrends();
     }
@@ -1179,7 +1206,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                   <Flame className="h-4 w-4 animate-pulse" /> Trending for you today
                 </div>
                 
-                {isLoadingTrends ? (
+                {isLoadingTopics ? (
                   <div className="space-y-2 animate-pulse">
                     {[1, 2, 3].map((i) => (
                       <div key={i} className="h-12 bg-muted/40 rounded-2xl w-full" />
@@ -1215,7 +1242,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
               <div className="space-y-3 pt-2">
                 <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider ml-1">Turn into a post</div>
                 
-                {isLoadingTrends ? (
+                {isLoadingTemplates ? (
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3 animate-pulse">
                     {[1, 2, 3, 4].map((i) => (
                       <div key={i} className="h-28 bg-muted/40 rounded-2xl" />
