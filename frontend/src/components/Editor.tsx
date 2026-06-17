@@ -411,11 +411,25 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
       setRawInput(savedDraft.rawInput || "");
       setTakeaway(savedDraft.takeaway || "");
       setTopic(savedDraft.topic || "");
-      if (savedDraft.selectedActionId) {
-        const action = (trends?.postTemplates || FALLBACK_TEMPLATES).find(a => a.id === savedDraft.selectedActionId) || FALLBACK_TEMPLATES.find(a => a.id === savedDraft.selectedActionId);
-        if (action) setSelectedAction(action);
+      
+      const actionId = savedDraft.selectedActionId || savedDraft.selectedAction?.id;
+      let resolvedAction = null;
+      if (actionId) {
+        const action = (trends?.postTemplates || FALLBACK_TEMPLATES).find(a => a.id === actionId) || FALLBACK_TEMPLATES.find(a => a.id === actionId);
+        if (action) {
+          setSelectedAction(action);
+          resolvedAction = action;
+        }
       }
-      setPhase(savedDraft.content ? "result" : "input");
+      
+      if (savedDraft.content) {
+        setPhase("result");
+      } else if (resolvedAction) {
+        setPhase("input");
+      } else {
+        setPhase("select");
+      }
+      
       setShowDraftBanner(false);
     }
   };
@@ -1025,7 +1039,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
       rawInput,
       takeaway,
       topic,
-      selectedAction,
+      selectedActionId: selectedAction?.id,
       updatedAt: new Date().toISOString()
     };
     localStorage.setItem("postaura_last_draft", JSON.stringify(draftObj));

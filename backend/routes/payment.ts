@@ -38,10 +38,10 @@ function getRazorpayInstance(): Razorpay | null {
 
 // Plan pricing in paise (1 INR = 100 paise)
 const PLAN_PRICING: Record<string, { amount: number; name: string }> = {
-  aura_plus:         { amount: 4900, name: "PostAura Aura+" },                   // ₹49
-  aura_plus_yearly:  { amount: 69900, name: "PostAura Aura+ (Yearly)" },        // ₹699
-  aura_teams:        { amount: 69900, name: "PostAura Aura Teams" },             // ₹699
-  aura_teams_yearly: { amount: 699900, name: "PostAura Aura Teams (Yearly)" },   // ₹6,999
+  aura_plus:         { amount: 9900,   name: "PostAura Pro" },                     // ₹99/month
+  aura_plus_yearly:  { amount: 94800,  name: "PostAura Pro (Yearly)" },            // ₹948/year (₹79/mo)
+  aura_teams:        { amount: 99900,  name: "PostAura Creator Teams" },           // ₹999/month
+  aura_teams_yearly: { amount: 799000, name: "PostAura Creator Teams (Yearly)" },  // ₹7,990/year (₹665/mo)
 };
 
 // ── POST /api/payment/create-order ───────────────────────────
