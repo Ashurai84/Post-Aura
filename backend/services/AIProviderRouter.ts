@@ -90,11 +90,13 @@ const geminiPool: KeyStatus[] = GEMINI_KEYS.map((key, i) => ({
 let nextGroqIndex = 0;
 let nextGeminiIndex = 0;
 
-// ── Queue & Concurrency Limits (Semaphore) ──────────────────────────────────
-const MAX_CONCURRENT_GENERATIONS = 10;
+// ── Queue & Concurrency Limits (Priority Semaphore) ─────────────────────────
+const MAX_CONCURRENT_GENERATIONS = Number(process.env.MAX_CONCURRENT_AI) || 25;
+const MAX_QUEUE_SIZE = 100;
 let currentConcurrent = 0;
 
 interface QueuedRequest {
+  tier: PriorityTier;
   resolve: () => void;
   reject: (err: Error) => void;
   timer: NodeJS.Timeout;
@@ -116,6 +118,7 @@ if (process.env.NODE_ENV !== "test") {
 
 /**
  * Main completion entrypoint. Cycles through Groq, fails over to Gemini, handles retries/cooldowns.
+ * Uses priority queuing to guarantee service quality under high concurrency (100 to 20,000+ users).
  */
 export async function generateCompletion(
   prompt: string,
@@ -124,24 +127,37 @@ export async function generateCompletion(
 ): Promise<string> {
   const isPaid = tier === "pro" || tier === "teams";
 
-  // 1. Concurrency Queue Protection
+  // 1. Concurrency Queue Protection & Fair Scheduling
   if (currentConcurrent >= MAX_CONCURRENT_GENERATIONS) {
-    if (!isPaid) {
-      console.warn(`[AI Router] Concurrency cap (${MAX_CONCURRENT_GENERATIONS}) reached. Rejecting free user request.`);
-      throw new Error("PostAura is experiencing high AI traffic right now. Please try again in a few moments.");
+    if (waitingQueue.length >= MAX_QUEUE_SIZE && !isPaid) {
+      console.warn(`[AI Router] Peak load queue full (${waitingQueue.length}/${MAX_QUEUE_SIZE}). Throttling free request.`);
+      throw new Error("PostAura is experiencing exceptionally high AI traffic right now. Please try again in a few moments.");
     }
 
-    console.log(`[AI Router] Queue full. Paid user (${tier}) waiting for slot...`);
+    const waitTimeoutMs = isPaid ? 20000 : 10000; // 20s for Pro/Teams, 10s for free
+
     await new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => {
         const index = waitingQueue.findIndex(q => q.resolve === resolve);
         if (index !== -1) {
           waitingQueue.splice(index, 1);
         }
-        reject(new Error("PostAura is experiencing high AI traffic right now. Please try again in a few moments."));
-      }, 15000); // 15 seconds queue timeout for paid users
+        reject(new Error("PostAura AI generation timed out due to high platform demand. Please try again."));
+      }, waitTimeoutMs);
 
-      waitingQueue.push({ resolve, reject, timer });
+      const item: QueuedRequest = { tier, resolve, reject, timer };
+
+      if (isPaid) {
+        // Priority insert: paid requests jump ahead of free requests in queue
+        const firstFreeIndex = waitingQueue.findIndex(q => q.tier === "free");
+        if (firstFreeIndex === -1) {
+          waitingQueue.push(item);
+        } else {
+          waitingQueue.splice(firstFreeIndex, 0, item);
+        }
+      } else {
+        waitingQueue.push(item);
+      }
     });
   }
 
@@ -169,7 +185,7 @@ export async function generateCompletion(
     return result;
   } finally {
     currentConcurrent -= 1;
-    // Release next in queue if any
+    // Release next in queue according to priority
     if (waitingQueue.length > 0) {
       const next = waitingQueue.shift();
       if (next) {
@@ -252,7 +268,6 @@ async function attemptKeyPool(
 
         return content;
       } catch (err: any) {
-        const latency = Date.now() - startTime;
         const errMsg = err.message || String(err);
         const status = err.response?.status ?? err.status ?? 0;
 
@@ -304,7 +319,7 @@ async function callGroqAPI(prompt: string, apiKey: string, options: RouterOption
   const response = await axios.post(
     "https://api.groq.com/openai/v1/chat/completions",
     {
-      model: "llama-3.3-70b-versatile",
+      model: "qwen/qwen3.8-27b",
       messages: [{ role: "user", content: prompt }],
       temperature: options.temperature ?? 0.7,
       max_completion_tokens: options.maxTokens ?? 1024,
@@ -329,7 +344,7 @@ async function callGroqAPI(prompt: string, apiKey: string, options: RouterOption
 async function callGeminiSDK(prompt: string, apiKey: string, options: RouterOptions): Promise<string> {
   const ai = new GoogleGenAI({ apiKey });
   const response = await ai.models.generateContent({
-    model: "gemini-2.0-flash",
+    model: "gemini-3.8-flash",
     contents: prompt,
     config: {
       temperature: options.temperature ?? 0.7,

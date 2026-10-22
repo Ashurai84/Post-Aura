@@ -8,6 +8,7 @@ import {
   signOut,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  updateProfile,
 } from "firebase/auth";
 import { getFirestore, doc, setDoc, getDoc, serverTimestamp, setLogLevel } from "firebase/firestore";
 import { getAnalytics, isSupported } from "firebase/analytics";
@@ -84,6 +85,16 @@ export const signUpWithEmail = async (email: string, password: string, displayNa
   try {
     const result = await createUserWithEmailAndPassword(auth, email, password);
     const user = result.user;
+
+    if (displayName) {
+      try {
+        await updateProfile(user, { displayName });
+      } catch (profileErr) {
+        if (import.meta.env.DEV) {
+          console.warn("Failed to set auth displayName", profileErr);
+        }
+      }
+    }
 
     // Save user profile to Firestore
     const userRef = doc(db, "users", user.uid);

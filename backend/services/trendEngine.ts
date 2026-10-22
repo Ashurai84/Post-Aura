@@ -28,8 +28,6 @@ export interface DynamicHookSuggestion {
 
 // ── Static/Fallback Assets ───────────────────────────────────────────────────
 
-const FALLBACK_CATEGORIES = ["AI", "Startups", "Software Engineering", "Career", "Productivity", "Creator Economy"];
-
 const DYNAMIC_TEMPLATES: PostTemplatePrompt[] = [
   {
     id: "launch",

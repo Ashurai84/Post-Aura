@@ -11,22 +11,18 @@ import {
   ChartLine,
   MessageCircleMore,
   ChevronsLeft,
-  TriangleAlert,
   ChevronDown,
   DollarSign,
   BookOpen,
   CreditCard,
   Settings,
   Wand2,
-  Trash2,
+  Sparkles,
   X,
 } from "lucide-react";
-import { Button } from "./ui/button";
-import { ScrollArea } from "./ui/scroll-area";
 import { Post } from "../types";
 import { logOut } from "../firebase";
 import { useNavigate } from "react-router-dom";
-import { useTrialStatus } from "./TrialCountdown";
 import { Logo } from "./Logo";
 
 interface SidebarProps {
@@ -44,8 +40,19 @@ interface SidebarProps {
 }
 
 function SectionLabel({ title, isCollapsed }: { title: string, isCollapsed?: boolean }) {
-  if (isCollapsed) return <div className="h-px w-full bg-border/50 my-4" />;
-  return <p className="text-[11px] font-semibold tracking-wider text-muted-foreground/60 mb-2">{title}</p>;
+  if (isCollapsed) return <div style={{ height: '0.5px', background: 'var(--pa-border)', margin: '16px 0' }} />;
+  return (
+    <p style={{
+      fontFamily: "'Outfit', sans-serif",
+      fontSize: '11px',
+      fontWeight: 300,
+      color: 'var(--pa-text-tertiary)',
+      marginBottom: '4px',
+      lineHeight: 1.2,
+    }}>
+      {title}
+    </p>
+  );
 }
 
 function NavRow({ icon, label, active = false, onClick, isCollapsed }: { icon: ReactNode; label: string; active?: boolean; onClick?: () => void, isCollapsed?: boolean }) {
@@ -53,30 +60,60 @@ function NavRow({ icon, label, active = false, onClick, isCollapsed }: { icon: R
     <button
       onClick={onClick}
       title={isCollapsed ? label : undefined}
-      className={`w-full flex items-center rounded-lg py-2 text-left transition-all ${
-        isCollapsed ? "justify-center px-0" : "gap-3 px-3"
-      } ${
-        active ? "text-[#d4522a] bg-[#d4522a]/10 font-medium" : "text-foreground/70 hover:bg-muted/50 hover:text-foreground font-medium"
-      }`}
+      style={{
+        width: '100%',
+        display: 'flex',
+        alignItems: 'center',
+        height: '36px',
+        padding: isCollapsed ? '0' : '0 12px',
+        justifyContent: isCollapsed ? 'center' : 'flex-start',
+        gap: isCollapsed ? '0' : '12px',
+        borderRadius: 'var(--pa-radius-sm)',
+        border: 'none',
+        cursor: 'pointer',
+        transition: 'all 0.15s ease',
+        fontFamily: "'Outfit', sans-serif",
+        fontWeight: 400,
+        fontSize: '14px',
+        background: active ? 'var(--pa-bg-overlay)' : 'transparent',
+        color: active ? 'var(--pa-text-primary)' : 'var(--pa-text-tertiary)',
+        borderLeft: active ? '2px solid var(--pa-accent)' : '2px solid transparent',
+      }}
+      onMouseEnter={(e) => {
+        if (!active) {
+          e.currentTarget.style.background = 'var(--pa-bg-overlay)';
+          e.currentTarget.style.color = 'var(--pa-text-secondary)';
+        }
+      }}
+      onMouseLeave={(e) => {
+        if (!active) {
+          e.currentTarget.style.background = 'transparent';
+          e.currentTarget.style.color = 'var(--pa-text-tertiary)';
+        }
+      }}
       type="button"
     >
       <span className="shrink-0">{icon}</span>
-      {!isCollapsed && <span className="text-[14px] leading-none">{label}</span>}
+      {!isCollapsed && <span style={{ lineHeight: 1, whiteSpace: 'nowrap' }}>{label}</span>}
     </button>
   );
 }
 
-export function Sidebar({ posts, activePostId, onSelectPost, onNewPost, onDeletePost, user, onNavigate, activeTab, isPro = false, isMobileOpen = false, onCloseMobile }: SidebarProps) {
+export function Sidebar({ activePostId, onNewPost, user, onNavigate, activeTab, isPro = false, isMobileOpen = false, onCloseMobile }: SidebarProps) {
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const navigate = useNavigate();
-  const { hasEnded, timeLeft } = useTrialStatus(user);
 
   return (
-    <aside className={`v2-sidebar flex flex-col h-full shrink-0 z-50 md:z-20 transition-all duration-300 
+    <aside
+      style={{
+        background: 'var(--pa-bg-raised)',
+        borderRight: '0.5px solid var(--pa-border)',
+      }}
+      className={`flex flex-col h-full shrink-0 z-50 md:z-20 transition-all duration-300 
       fixed md:relative inset-y-0 md:inset-auto
       ${isMobileOpen ? "left-0 shadow-2xl" : "left-[-100%] md:left-0"}
-      ${isCollapsed ? "md:w-[72px]" : "md:w-64"} w-64
+      ${isCollapsed ? "md:w-[60px]" : "md:w-[240px]"} w-[240px]
     `}>
       <div className={`pt-6 pb-4 shrink-0 ${isCollapsed ? "px-3" : "px-5"}`}>
         <div className={`flex items-center px-1 ${isCollapsed ? "justify-center" : "justify-between"}`}>
@@ -87,7 +124,8 @@ export function Sidebar({ posts, activePostId, onSelectPost, onNewPost, onDelete
           )}
           
           <button 
-            className="md:hidden text-muted-foreground hover:text-foreground p-1 shrink-0"
+            className="md:hidden p-1 shrink-0"
+            style={{ color: 'var(--pa-text-secondary)' }}
             type="button"
             onClick={onCloseMobile}
             aria-label="Close menu"
@@ -96,7 +134,14 @@ export function Sidebar({ posts, activePostId, onSelectPost, onNewPost, onDelete
           </button>
 
           <button 
-            className={`hidden md:block text-muted-foreground hover:text-foreground transition-transform ${isCollapsed ? "rotate-180 absolute -right-3 top-7 bg-white border border-border rounded-full p-0.5 shadow-sm" : ""}`}
+            className={`hidden md:block transition-transform ${isCollapsed ? "rotate-180 absolute -right-3 top-7 rounded-full p-0.5 shadow-sm" : ""}`}
+            style={{
+              color: 'var(--pa-text-secondary)',
+              ...(isCollapsed ? {
+                background: 'var(--pa-bg-raised)',
+                border: '0.5px solid var(--pa-border)',
+              } : {}),
+            }}
             type="button" 
             aria-label="Toggle menu"
             onClick={() => setIsCollapsed(!isCollapsed)}
@@ -106,10 +151,10 @@ export function Sidebar({ posts, activePostId, onSelectPost, onNewPost, onDelete
         </div>
       </div>
 
-      <div className={`flex-1 overflow-y-auto min-h-0 custom-scrollbar pb-2 ${isCollapsed ? "px-3" : "px-5"}`}>
+      <div className={`flex-1 overflow-y-auto min-h-0 pb-2 ${isCollapsed ? "px-3" : "px-5"}`}>
         <div className="space-y-4">
           <div>
-            <SectionLabel title="CREATE" isCollapsed={isCollapsed} />
+            <SectionLabel title="Create" isCollapsed={isCollapsed} />
             <div className="mt-1 space-y-0.5">
               <NavRow isCollapsed={isCollapsed} icon={<PlusCircle className="h-5 w-5" />} label="Generator" active={activeTab === 'editor' && !activePostId} onClick={() => { onNavigate('editor'); onNewPost(); }} />
               <NavRow isCollapsed={isCollapsed} icon={<PenSquare className="h-5 w-5" />} label="Editor" active={activeTab === 'editor' && !!activePostId} onClick={() => onNavigate('editor')} />
@@ -118,7 +163,7 @@ export function Sidebar({ posts, activePostId, onSelectPost, onNewPost, onDelete
           </div>
 
           <div>
-            <SectionLabel title="DISCOVER" isCollapsed={isCollapsed} />
+            <SectionLabel title="Discover" isCollapsed={isCollapsed} />
             <div className="mt-1 space-y-0.5">
               <NavRow isCollapsed={isCollapsed} icon={<Lightbulb className="h-5 w-5" />} label="Ideas" active={activeTab === 'ideas'} onClick={() => onNavigate('ideas')} />
               <NavRow isCollapsed={isCollapsed} icon={<Compass className="h-5 w-5" />} label="Inspirations" active={activeTab === 'inspirations'} onClick={() => onNavigate('inspirations')} />
@@ -126,7 +171,7 @@ export function Sidebar({ posts, activePostId, onSelectPost, onNewPost, onDelete
           </div>
 
           <div>
-            <SectionLabel title="MANAGE" isCollapsed={isCollapsed} />
+            <SectionLabel title="Manage" isCollapsed={isCollapsed} />
             <div className="mt-1 space-y-0.5 flex flex-col">
               <NavRow isCollapsed={isCollapsed} icon={<LayoutGrid className="h-5 w-5" />} label="My Posts" active={activeTab === 'myposts'} onClick={() => onNavigate('myposts')} />
               <NavRow isCollapsed={isCollapsed} icon={<CalendarDays className="h-5 w-5" />} label="Calendar" active={activeTab === 'calendar'} onClick={() => onNavigate('calendar')} />
@@ -134,7 +179,7 @@ export function Sidebar({ posts, activePostId, onSelectPost, onNewPost, onDelete
           </div>
 
           <div>
-            <SectionLabel title="MONITOR" isCollapsed={isCollapsed} />
+            <SectionLabel title="Monitor" isCollapsed={isCollapsed} />
             <div className="mt-1 space-y-0.5">
               <NavRow isCollapsed={isCollapsed} icon={<ChartLine className="h-5 w-5" />} label="Metrics" active={activeTab === 'metrics'} onClick={() => onNavigate('metrics')} />
               <NavRow isCollapsed={isCollapsed} icon={<MessageCircleMore className="h-5 w-5" />} label="Engagement" active={activeTab === 'engagement'} onClick={() => onNavigate('engagement')} />
@@ -144,58 +189,44 @@ export function Sidebar({ posts, activePostId, onSelectPost, onNewPost, onDelete
       </div>
 
       <div className={`pb-8 pt-4 space-y-3 relative shrink-0 mt-auto ${isCollapsed ? "px-2" : "px-5"}`}>
-        {!isPro && hasEnded && !isCollapsed && (
-          <div className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 flex items-center gap-2.5">
-            <TriangleAlert className="h-4 w-4 text-orange-500 shrink-0" />
-            <p className="text-xs font-medium text-orange-600">Your free trial has ended</p>
-          </div>
-        )}
-        {!isPro && hasEnded && isCollapsed && (
-          <div className="rounded-lg border border-orange-200 bg-orange-50 p-2 flex items-center justify-center" title="Your free trial has ended">
-            <TriangleAlert className="h-4 w-4 text-orange-500 shrink-0" />
-          </div>
-        )}
-
-        {!isPro && (
-          <Button 
-            onClick={() => navigate('/billing')}
-            title={isCollapsed ? "Choose a plan" : undefined}
-            className={`bg-[#d4522a] hover:bg-[#a84121] text-white h-10 w-full rounded-lg text-sm font-semibold tracking-wide flex items-center justify-center shadow-sm transition-all ${isCollapsed ? "p-0" : "gap-2"}`}
-          >
-            <PlusCircle className="h-4 w-4" /> {!isCollapsed && "Choose a plan"}
-          </Button>
-        )}
-
         {isPro && !isCollapsed && (
-          <div className="rounded-2xl border border-[#d4522a]/15 bg-gradient-to-br from-[#d4522a]/10 to-amber-500/5 p-4 space-y-3 relative overflow-hidden shadow-xs">
-            <div className="flex items-center gap-2">
-              <span className="text-sm">✨</span>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[#d4522a] dark:text-[#e86b43]">Pro Active Perks</p>
+          <div
+            style={{
+              borderRadius: 'var(--pa-radius-lg)',
+              border: '0.5px solid var(--pa-accent-border)',
+              background: 'var(--pa-accent-subtle)',
+              padding: '16px',
+            }}
+          >
+            <div className="flex items-center gap-2" style={{ marginBottom: '12px' }}>
+              <Sparkles className="h-4 w-4 text-[var(--pa-accent)]" />
+              <p className="pa-badge-accent" style={{ padding: '2px 8px' }}>Pro Active Perks</p>
             </div>
             <div className="space-y-1.5 pl-0.5">
-              <div className="flex items-center gap-2 text-[11px] text-foreground/80 font-medium">
-                <span className="text-[#d4522a]">✓</span>
-                <span>Unlimited AI writing</span>
-              </div>
-              <div className="flex items-center gap-2 text-[11px] text-foreground/80 font-medium">
-                <span className="text-[#d4522a]">✓</span>
-                <span>Advanced post scoring</span>
-              </div>
-              <div className="flex items-center gap-2 text-[11px] text-foreground/80 font-medium">
-                <span className="text-[#d4522a]">✓</span>
-                <span>Smart trend engine</span>
-              </div>
-              <div className="flex items-center gap-2 text-[11px] text-foreground/80 font-medium">
-                <span className="text-[#d4522a]">✓</span>
-                <span>LinkedIn publishing</span>
-              </div>
+              {["Unlimited AI writing", "Advanced post scoring", "Smart trend engine", "LinkedIn publishing"].map((perk) => (
+                <div key={perk} className="flex items-center gap-2" style={{ fontSize: '11px', color: 'var(--pa-text-secondary)', fontWeight: 500 }}>
+                  <span style={{ color: 'var(--pa-accent)' }}>✓</span>
+                  <span>{perk}</span>
+                </div>
+              ))}
             </div>
           </div>
         )}
 
         {isPro && isCollapsed && (
-          <div className="rounded-lg border border-[#d4522a]/15 bg-[#d4522a]/5 p-2 flex items-center justify-center" title="Aura+ Active Perks">
-            <span className="text-xs">✨</span>
+          <div
+            style={{
+              borderRadius: 'var(--pa-radius-md)',
+              border: '0.5px solid var(--pa-accent-border)',
+              background: 'var(--pa-accent-subtle)',
+              padding: '8px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+            title="Aura+ Active Perks"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-[var(--pa-accent)]" />
           </div>
         )}
 
@@ -206,24 +237,35 @@ export function Sidebar({ posts, activePostId, onSelectPost, onNewPost, onDelete
                 className="fixed inset-0 z-40" 
                 onClick={() => setIsUserMenuOpen(false)}
               />
-              <div className="absolute bottom-full left-0 mb-2 w-full rounded-xl border border-border bg-background shadow-lg overflow-hidden flex flex-col z-50 py-1 origin-bottom-left animate-in fade-in zoom-in-95 duration-150">
-                <div className="px-4 py-3 border-b border-border">
-                  <p className="text-sm font-semibold">{user?.displayName || "Ashutosh rai"}</p>
-                  <p className="text-xs text-muted-foreground truncate">{user?.email || "raia40094@gmail.com"}</p>
+              <div
+                style={{
+                  background: 'var(--pa-bg-overlay)',
+                  border: '0.5px solid var(--pa-border-strong)',
+                  borderRadius: 'var(--pa-radius-lg)',
+                }}
+                className="absolute bottom-full left-0 mb-2 w-full shadow-lg overflow-hidden flex flex-col z-50 py-1 origin-bottom-left animate-in fade-in zoom-in-95 duration-150"
+              >
+                <div style={{ padding: '12px 16px', borderBottom: '0.5px solid var(--pa-border)' }}>
+                  <p style={{ fontSize: '14px', fontWeight: 600, color: 'var(--pa-text-primary)' }}>{user?.displayName || "User"}</p>
+                  <p style={{ fontSize: '12px', color: 'var(--pa-text-tertiary)' }} className="truncate">{user?.email || ""}</p>
                 </div>
                 
-                <button className="flex items-center gap-3 px-4 py-2 text-sm hover:bg-muted text-left transition-colors">
-                  <DollarSign className="h-4 w-4 text-pink-500" />
-                  <span className="font-semibold text-pink-600">Earn with referrals</span>
+                <button
+                  style={{ color: 'var(--pa-accent)', fontSize: '13px', padding: '8px 16px' }}
+                  className="flex items-center gap-3 text-left transition-colors w-full hover:opacity-80"
+                >
+                  <DollarSign className="h-4 w-4" />
+                  <span style={{ fontWeight: 600 }}>Earn with referrals</span>
                 </button>
                 <button 
                   onClick={() => {
                     setIsUserMenuOpen(false);
                     window.dispatchEvent(new CustomEvent("open-getting-started"));
                   }}
-                  className="flex items-center gap-3 px-4 py-2 text-sm hover:bg-muted text-left text-foreground transition-colors w-full"
+                  style={{ color: 'var(--pa-text-secondary)', fontSize: '13px', padding: '8px 16px' }}
+                  className="flex items-center gap-3 text-left transition-colors w-full hover:opacity-80"
                 >
-                  <BookOpen className="h-4 w-4 text-muted-foreground" />
+                  <BookOpen className="h-4 w-4" style={{ color: 'var(--pa-text-tertiary)' }} />
                   Getting started tutorials
                 </button>
                 <div className="px-2 py-1">
@@ -232,19 +274,35 @@ export function Sidebar({ posts, activePostId, onSelectPost, onNewPost, onDelete
                       setIsUserMenuOpen(false);
                       navigate('/billing');
                     }}
-                    className="w-full flex items-center gap-3 px-2 py-2 text-sm bg-primary/10 hover:bg-primary/20 rounded-md text-left text-foreground transition-colors"
+                    style={{
+                      background: 'var(--pa-accent-subtle)',
+                      color: 'var(--pa-text-secondary)',
+                      fontSize: '13px',
+                      padding: '8px',
+                      borderRadius: 'var(--pa-radius-sm)',
+                    }}
+                    className="w-full flex items-center gap-3 text-left transition-colors hover:opacity-80"
                   >
-                    <CreditCard className="h-4 w-4 text-muted-foreground" />
+                    <CreditCard className="h-4 w-4" style={{ color: 'var(--pa-text-tertiary)' }} />
                     Subscribe to a plan
                   </button>
                 </div>
                 <div className="px-2 py-1">
-                  <button className="w-full flex items-center justify-between px-2 py-2 text-sm bg-primary/10 hover:bg-primary/20 rounded-md text-left text-foreground transition-colors">
+                  <button
+                    style={{
+                      background: 'var(--pa-accent-subtle)',
+                      color: 'var(--pa-text-secondary)',
+                      fontSize: '13px',
+                      padding: '8px',
+                      borderRadius: 'var(--pa-radius-sm)',
+                    }}
+                    className="w-full flex items-center justify-between text-left transition-colors hover:opacity-80"
+                  >
                     <div className="flex items-center gap-3">
-                      <Wand2 className="h-4 w-4 text-muted-foreground" />
+                      <Wand2 className="h-4 w-4" style={{ color: 'var(--pa-text-tertiary)' }} />
                       Finish AI setup
                     </div>
-                    <div className="h-2 w-2 rounded-full bg-[#d4522a]" />
+                    <div style={{ height: '8px', width: '8px', borderRadius: '50%', background: 'var(--pa-accent)' }} />
                   </button>
                 </div>
                 <button 
@@ -252,14 +310,19 @@ export function Sidebar({ posts, activePostId, onSelectPost, onNewPost, onDelete
                     setIsUserMenuOpen(false);
                     onNavigate('settings');
                   }}
-                  className="w-full flex items-center gap-3 px-4 py-2 text-sm hover:bg-muted text-left text-foreground transition-colors"
+                  style={{ color: 'var(--pa-text-secondary)', fontSize: '13px', padding: '8px 16px' }}
+                  className="w-full flex items-center gap-3 text-left transition-colors hover:opacity-80"
                 >
-                  <Settings className="h-4 w-4 text-muted-foreground" />
+                  <Settings className="h-4 w-4" style={{ color: 'var(--pa-text-tertiary)' }} />
                   Account settings
                 </button>
-                <div className="border-t border-border mt-1 pt-1">
-                  <button onClick={logOut} className="w-full flex items-center gap-3 px-4 py-2 text-sm hover:bg-muted text-left text-foreground transition-colors">
-                    <LogOut className="h-4 w-4 text-muted-foreground" />
+                <div style={{ borderTop: '0.5px solid var(--pa-border)', marginTop: '4px', paddingTop: '4px' }}>
+                  <button
+                    onClick={logOut}
+                    style={{ color: 'var(--pa-text-secondary)', fontSize: '13px', padding: '8px 16px' }}
+                    className="w-full flex items-center gap-3 text-left transition-colors hover:opacity-80"
+                  >
+                    <LogOut className="h-4 w-4" style={{ color: 'var(--pa-text-tertiary)' }} />
                     Log out
                   </button>
                 </div>
@@ -275,25 +338,54 @@ export function Sidebar({ posts, activePostId, onSelectPost, onNewPost, onDelete
                 setIsUserMenuOpen(!isUserMenuOpen);
               }
             }}
-            className={`flex items-center hover:bg-muted/60 p-2 rounded-xl transition-colors ${isUserMenuOpen && !isCollapsed ? "bg-muted/60" : ""} ${isCollapsed ? "justify-center" : "justify-between -mx-2"}`}
+            style={{
+              borderRadius: 'var(--pa-radius-md)',
+              background: isUserMenuOpen && !isCollapsed ? 'var(--pa-bg-overlay)' : 'transparent',
+              padding: '8px',
+              transition: 'background 0.15s ease',
+            }}
+            className={`flex items-center ${isCollapsed ? "justify-center" : "justify-between -mx-2"}`}
             title={isCollapsed ? "Open user menu" : undefined}
           >
             <div className={`flex items-center gap-2.5 min-w-0 ${isCollapsed ? "justify-center" : ""}`}>
               {user?.photoURL ? (
-                <img src={user.photoURL} alt="Avatar" className="w-8 h-8 rounded-full border border-border object-cover" referrerPolicy="no-referrer" />
+                <img
+                  src={user.photoURL}
+                  alt="Avatar"
+                  style={{
+                    width: '32px',
+                    height: '32px',
+                    borderRadius: '50%',
+                    border: '0.5px solid var(--pa-border)',
+                    objectFit: 'cover',
+                  }}
+                  referrerPolicy="no-referrer"
+                />
               ) : (
-                <div className="w-8 h-8 rounded-full bg-[#d4522a]/10 border border-[#d4522a]/20 flex items-center justify-center text-[#d4522a] font-medium text-xs">
+                <div style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '50%',
+                  background: 'var(--pa-accent-subtle)',
+                  border: '0.5px solid var(--pa-accent-border)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--pa-accent)',
+                  fontWeight: 500,
+                  fontSize: '12px',
+                }}>
                   {user?.displayName?.[0] || "A"}
                 </div>
               )}
               {!isCollapsed && (
                 <div className="min-w-0 text-left flex flex-col justify-center">
-                  <p className="text-sm font-medium leading-none truncate text-foreground mb-1">{user?.displayName || "User"}</p>
-                  <p className="text-[11px] leading-none text-muted-foreground truncate">{isPro ? "Pro plan" : "Free plan"}</p>
+                  <p style={{ fontSize: '14px', fontWeight: 500, color: 'var(--pa-text-primary)', lineHeight: 1 }} className="truncate mb-1">{user?.displayName || "User"}</p>
+                  <p style={{ fontSize: '11px', color: 'var(--pa-text-tertiary)', lineHeight: 1 }} className="truncate">{isPro ? "Pro plan" : "Free plan"}</p>
                 </div>
               )}
             </div>
-            {!isCollapsed && <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform duration-200 ${isUserMenuOpen ? "rotate-180" : ""}`} />}
+            {!isCollapsed && <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${isUserMenuOpen ? "rotate-180" : ""}`} style={{ color: 'var(--pa-text-tertiary)' }} />}
           </button>
         </div>
       </div>

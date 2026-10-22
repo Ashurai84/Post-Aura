@@ -2,26 +2,18 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { 
   Megaphone, 
-  Flame, 
-  BookOpen, 
-  BarChart3, 
-  HelpCircle, 
-  Briefcase, 
   Sparkles, 
   ChevronDown, 
   ChevronUp, 
   Search, 
-  CheckCircle2, 
-  AlertTriangle,
-  Lightbulb,
+  Lightbulb, 
   ArrowRight
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
 import { 
   HOOK_CATEGORIES, 
-  HOOK_OF_THE_DAY_FORMULAS,
-  HookFormula 
+  HOOK_OF_THE_DAY_FORMULAS
 } from "../data/hooks";
 import { scoreHook, HookScoreResult } from "../lib/scoring";
 
@@ -139,28 +131,28 @@ export function HooksPage({ onNavigate, onUseIdea }: HooksPageProps) {
   };
 
   return (
-    <div className="h-full overflow-y-auto px-4 md:px-8 py-6 max-w-5xl mx-auto space-y-10 pb-20">
+    <div className="h-full overflow-y-auto px-4 md:px-8 py-6 max-w-5xl mx-auto space-y-10 pb-20 bg-[var(--pa-bg-base)]">
       
       {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/40 pb-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b-[0.5px] border-[var(--pa-border)] pb-6">
         <div>
-          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-indigo-950 dark:text-white flex items-center gap-2.5">
-            <Megaphone className="h-6 w-6 text-[#d4522a]" /> Hook Intelligence
+          <h1 className="text-2xl md:text-3xl font-normal tracking-tight font-heading italic text-[var(--pa-text-primary)] flex items-center gap-2.5">
+            <Megaphone className="h-6 w-6 text-[var(--pa-accent)]" /> Hook Intelligence
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="text-xs text-[var(--pa-text-secondary)] mt-1 font-light">
             Browse high-performing hook structures or analyze your own first line locally.
           </p>
         </div>
 
         {/* Future-proof Search bar */}
         <div className="relative w-full md:w-72">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-[var(--pa-text-secondary)]" />
           <input
             type="text"
             placeholder="Search hook formulas..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full h-9 pl-9 pr-4 rounded-xl border border-border/50 bg-background/50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+            className="w-full h-9 pl-9 pr-4 rounded-[var(--pa-radius-md)] border-[0.5px] border-[var(--pa-border)] bg-[var(--pa-bg-sunken)] text-xs text-[var(--pa-text-primary)] focus:outline-none focus:border-[var(--pa-accent-border)] transition-all placeholder:text-[var(--pa-text-secondary)]/30"
           />
         </div>
       </div>
@@ -171,30 +163,30 @@ export function HooksPage({ onNavigate, onUseIdea }: HooksPageProps) {
         <div className="md:col-span-2 space-y-8">
           
           {/* SECTION 1: Hook of the Day */}
-          <div className="relative rounded-3xl border-2 border-[#d4522a]/40 bg-[#d4522a]/5 p-6 overflow-hidden shadow-sm">
-            <div className="absolute top-0 right-0 bg-[#d4522a] text-white text-[10px] uppercase font-bold tracking-widest px-3 py-1 rounded-bl-2xl">
+          <div className="relative rounded-[var(--pa-radius-lg)] border-[0.5px] border-[var(--pa-accent-border)] bg-[var(--pa-accent-subtle)] p-6 overflow-hidden shadow-[var(--pa-shadow-sm)]">
+            <div className="absolute top-0 right-0 bg-[var(--pa-accent)] text-white text-[9px] uppercase font-mono tracking-wider px-3 py-1 rounded-bl-[var(--pa-radius-md)]">
               Hook of the Day
             </div>
             
             <div className="flex items-start gap-3">
-              <div className="p-2.5 rounded-2xl bg-[#d4522a]/10 text-[#d4522a] shrink-0 mt-0.5">
+              <div className="p-2 rounded-[var(--pa-radius-md)] bg-[var(--pa-bg-overlay)] text-[var(--pa-accent)] shrink-0 mt-0.5">
                 <Sparkles className="h-5 w-5" />
               </div>
               <div className="space-y-3 pr-8">
-                <h3 className="text-sm font-semibold uppercase tracking-wider text-[#d4522a]">Daily Inspiration Formula</h3>
-                <p className="text-lg font-bold tracking-tight text-foreground leading-snug">
+                <h3 className="text-[10px] font-mono tracking-widest uppercase text-[var(--pa-accent)]">Daily Inspiration Formula</h3>
+                <p className="text-base font-semibold tracking-tight text-[var(--pa-text-primary)] leading-snug">
                   "{dailyHook.formula}"
                 </p>
-                <div className="bg-background/45 backdrop-blur-xs rounded-xl p-3 border border-border/40">
-                  <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Example in Action</p>
-                  <p className="text-xs text-muted-foreground italic leading-relaxed">
+                <div className="bg-[var(--pa-bg-sunken)]/50 rounded-[var(--pa-radius-md)] p-3 border-[0.5px] border-[var(--pa-border)]">
+                  <p className="text-[9px] font-mono tracking-wider text-[var(--pa-text-secondary)] uppercase mb-1">Example in Action</p>
+                  <p className="text-xs text-[var(--pa-text-secondary)] italic leading-relaxed">
                     "{dailyHook.example}"
                   </p>
                 </div>
                 
                 <Button 
                   onClick={() => handleUseHook(dailyHook.formula, "Daily Inspiration", dailyHook.example)}
-                  className="rounded-full bg-[#d4522a] hover:bg-[#a84121] text-white shadow-xs font-medium h-9 text-xs"
+                  className="rounded-[var(--pa-radius-md)] bg-[var(--pa-accent)] hover:bg-[var(--pa-accent-hover)] text-white font-medium h-9 text-xs px-4 border-none cursor-pointer"
                 >
                   Use this hook <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
                 </Button>
@@ -205,8 +197,8 @@ export function HooksPage({ onNavigate, onUseIdea }: HooksPageProps) {
           {/* SECTION 2: Hook Library Accordion */}
           <div className="space-y-4">
             <div>
-              <h2 className="text-lg font-bold text-indigo-950 dark:text-white">Hook Library</h2>
-              <p className="text-xs text-muted-foreground">Select a category below to browse ready-to-use structural formulas.</p>
+              <h2 className="text-base font-semibold text-[var(--pa-text-primary)]">Hook Library</h2>
+              <p className="text-xs text-[var(--pa-text-secondary)]">Select a category below to browse ready-to-use structural formulas.</p>
             </div>
 
             <div className="space-y-3">
@@ -215,24 +207,24 @@ export function HooksPage({ onNavigate, onUseIdea }: HooksPageProps) {
                 return (
                   <div 
                     key={category.title}
-                    className="border border-border/50 rounded-2xl overflow-hidden bg-background shadow-xs transition-all duration-200"
+                    className="border-[0.5px] border-[var(--pa-border)] rounded-[var(--pa-radius-md)] overflow-hidden bg-[var(--pa-bg-raised)] shadow-[var(--pa-shadow-sm)] transition-all duration-200"
                   >
                     {/* Collapsible Header */}
                     <button
                       onClick={() => toggleCategory(category.title)}
-                      className="w-full flex items-center justify-between p-4 text-left hover:bg-muted/10 transition-colors focus:outline-none"
+                      className="w-full flex items-center justify-between p-4 text-left hover:bg-[var(--pa-bg-overlay)] transition-colors focus:outline-none cursor-pointer"
                     >
                       <div className="flex items-center gap-3.5">
                         <span className="text-lg shrink-0">{category.icon}</span>
                         <div>
-                          <span className="font-semibold text-sm text-indigo-950 dark:text-white">{category.title}</span>
-                          <span className="text-xs text-muted-foreground ml-2">({category.hooks.length} templates)</span>
+                          <span className="font-medium text-sm text-[var(--pa-text-primary)]">{category.title}</span>
+                          <span className="text-xs text-[var(--pa-text-tertiary)] ml-2">({category.hooks.length} templates)</span>
                         </div>
                       </div>
                       {isOpen ? (
-                        <ChevronUp className="h-4 w-4 text-muted-foreground" />
+                        <ChevronUp className="h-4 w-4 text-[var(--pa-text-secondary)]" />
                       ) : (
-                        <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                        <ChevronDown className="h-4 w-4 text-[var(--pa-text-secondary)]" />
                       )}
                     </button>
 
@@ -245,7 +237,7 @@ export function HooksPage({ onNavigate, onUseIdea }: HooksPageProps) {
                           exit={{ height: 0, opacity: 0 }}
                           transition={{ duration: 0.2, ease: "easeOut" }}
                         >
-                          <div className="px-4 pb-4 border-t border-border/30 pt-3">
+                          <div className="px-4 pb-4 border-t-[0.5px] border-[var(--pa-border)] pt-3 bg-[var(--pa-bg-sunken)]/20">
                             <motion.div 
                               variants={containerVariants}
                               initial="hidden"
@@ -256,22 +248,20 @@ export function HooksPage({ onNavigate, onUseIdea }: HooksPageProps) {
                                 <motion.div
                                   key={idx}
                                   variants={itemVariants}
-                                  className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-border/40 hover:border-[#d4522a]/40 bg-muted/5 hover:bg-[#d4522a]/[0.01] transition-all"
+                                  className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-[var(--pa-radius-md)] border-[0.5px] border-[var(--pa-border)] hover:border-[var(--pa-accent-border)] bg-[var(--pa-bg-sunken)] hover:bg-[var(--pa-accent-subtle)] transition-all"
                                 >
                                   <div className="space-y-1.5 max-w-[80%]">
-                                    <p className="font-semibold text-sm text-indigo-950 dark:text-white">
+                                    <p className="font-medium text-sm text-[var(--pa-text-primary)]">
                                       {hook.formula}
                                     </p>
-                                    <p className="text-xs text-muted-foreground italic leading-relaxed">
+                                    <p className="text-xs text-[var(--pa-text-secondary)] italic leading-relaxed">
                                       {hook.example}
                                     </p>
                                   </div>
                                   
                                   <Button
                                     onClick={() => handleUseHook(hook.formula, category.title, hook.example)}
-                                    variant="outline"
-                                    size="sm"
-                                    className="rounded-full border-border/60 hover:border-[#d4522a] hover:bg-[#d4522a]/5 hover:text-[#d4522a] h-8 text-[11px] font-medium shrink-0 self-start sm:self-center"
+                                    className="rounded-[var(--pa-radius-md)] border-[0.5px] border-[var(--pa-border-strong)] bg-transparent text-[var(--pa-text-secondary)] hover:border-[var(--pa-accent)] hover:bg-[var(--pa-accent-subtle)] hover:text-[var(--pa-accent)] h-8 text-[11px] font-medium shrink-0 self-start sm:self-center cursor-pointer"
                                   >
                                     Try this
                                   </Button>
@@ -292,12 +282,12 @@ export function HooksPage({ onNavigate, onUseIdea }: HooksPageProps) {
 
         {/* Right Side: Hook Analyzer (Takes 1 column) */}
         <div>
-          <div className="sticky top-6 rounded-3xl border border-border/60 bg-background p-6 shadow-sm space-y-6">
+          <div className="sticky top-6 rounded-[var(--pa-radius-lg)] border-[0.5px] border-[var(--pa-border)] bg-[var(--pa-bg-raised)] p-6 shadow-[var(--pa-shadow-sm)] space-y-6">
             <div>
-              <h3 className="text-base font-bold text-indigo-950 dark:text-white flex items-center gap-2">
-                ⚡ Hook Analyzer
+              <h3 className="text-base font-semibold text-[var(--pa-text-primary)] flex items-center gap-2">
+                Hook Analyzer
               </h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
+              <p className="text-xs text-[var(--pa-text-secondary)] mt-0.5">
                 Analyze your opening sentence instantly without any network delays.
               </p>
             </div>
@@ -308,26 +298,26 @@ export function HooksPage({ onNavigate, onUseIdea }: HooksPageProps) {
                 placeholder="Paste your first line here..."
                 value={analyzerInput}
                 onChange={(e) => setAnalyzerInput(e.target.value)}
-                className="min-h-[110px] text-xs resize-none p-3.5 rounded-xl border border-border/50 bg-background/50 focus:ring-primary/20 transition-all leading-relaxed"
+                className="min-h-[110px] text-xs resize-none p-3.5 rounded-[var(--pa-radius-md)] border-[0.5px] border-[var(--pa-border)] bg-[var(--pa-bg-sunken)] text-[var(--pa-text-primary)] focus:outline-none focus:border-[var(--pa-accent-border)] transition-all leading-relaxed placeholder:text-[var(--pa-text-secondary)]/30"
               />
-              <p className="text-[10px] text-muted-foreground text-right">
+              <p className="text-[10px] text-[var(--pa-text-tertiary)] text-right">
                 {analyzerInput.trim().split(/\s+/).filter(Boolean).length} words
               </p>
             </div>
 
             {/* Analysis Result */}
             {analyzerInput.trim() ? (
-              <div className="space-y-5 pt-1 border-t border-border/40 animate-in fade-in duration-200">
+              <div className="space-y-5 pt-1 border-t-[0.5px] border-[var(--pa-border)] animate-in fade-in duration-200">
                 
                 {/* Score Indicator */}
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-muted-foreground">Hook Strength:</span>
+                  <span className="text-xs text-[var(--pa-text-secondary)]">Hook Strength:</span>
                   <div className="flex items-center gap-2">
                     {/* Clean circular ring display */}
-                    <div className="relative h-12 w-12 flex items-center justify-center">
+                    <div className="relative h-12 w-12 flex items-center justify-center text-[var(--pa-text-primary)]">
                       <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
                         <path
-                          className="text-border/20"
+                          className="text-[var(--pa-border)]"
                           strokeWidth="2.5"
                           stroke="currentColor"
                           fill="none"
@@ -351,25 +341,24 @@ export function HooksPage({ onNavigate, onUseIdea }: HooksPageProps) {
                       </svg>
                       <span className="absolute text-xs font-bold">{analysisResult.score}</span>
                     </div>
-                    <span className="text-[10px] text-muted-foreground">/30</span>
+                    <span className="text-[10px] text-[var(--pa-text-tertiary)]">/30</span>
                   </div>
                 </div>
 
                 {/* Micro-feedback Chips with Semantic consistency */}
                 <div className="space-y-2">
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Live Feedback</p>
+                  <p className="text-[9px] font-mono tracking-wider text-[var(--pa-text-tertiary)] uppercase">Live Feedback</p>
                   <div className="flex flex-wrap gap-1.5">
                     {/* Strengths */}
                     {analysisResult.strengths.map((str, idx) => {
-                      // Parse the icon if we need or rely on scored string (which has ✓ or 🔥 already built in)
                       const isExcellent = str.startsWith("🔥");
                       return (
                         <span 
                           key={`s-${idx}`} 
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium border ${
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[var(--pa-radius-sm)] text-[10px] font-medium border-[0.5px] ${
                             isExcellent 
-                              ? "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/25"
-                              : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25"
+                              ? "bg-amber-500/5 text-amber-500 border-amber-500/20"
+                              : "bg-[var(--pa-success)]/5 text-emerald-500 border-[var(--pa-success)]/20"
                           }`}
                         >
                           {str}
@@ -381,7 +370,7 @@ export function HooksPage({ onNavigate, onUseIdea }: HooksPageProps) {
                     {analysisResult.weaknesses.map((weak, idx) => (
                       <span 
                         key={`w-${idx}`} 
-                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/25"
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[var(--pa-radius-sm)] text-[10px] font-medium bg-[var(--pa-error)]/5 text-rose-400 border-[0.5px] border-[var(--pa-error)]/20"
                       >
                         {weak}
                       </span>
@@ -390,20 +379,20 @@ export function HooksPage({ onNavigate, onUseIdea }: HooksPageProps) {
                 </div>
 
                 {/* Dynamic Improvement Tip */}
-                <div className="rounded-xl bg-muted/40 p-3.5 border border-border/40 space-y-1">
-                  <p className="text-[10px] font-bold text-indigo-950 dark:text-white uppercase tracking-wider flex items-center gap-1">
+                <div className="rounded-[var(--pa-radius-md)] bg-[var(--pa-bg-sunken)] p-3.5 border-[0.5px] border-[var(--pa-border)] space-y-1">
+                  <p className="text-[9px] font-mono tracking-wider text-[var(--pa-text-primary)] uppercase flex items-center gap-1">
                     <Lightbulb className="h-3.5 w-3.5 text-amber-500" /> Optimize your hook
                   </p>
-                  <p className="text-[11px] text-muted-foreground leading-relaxed font-medium">
+                  <p className="text-[11px] text-[var(--pa-text-secondary)] leading-relaxed font-medium">
                     {analysisResult.suggestion}
                   </p>
                 </div>
 
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center py-8 text-center bg-muted/20 border border-dashed border-border/50 rounded-2xl">
-                <Megaphone className="h-7 w-7 text-muted-foreground/30 mb-2" />
-                <p className="text-[11px] text-muted-foreground/75 font-medium max-w-[180px]">
+              <div className="flex flex-col items-center justify-center py-8 text-center bg-[var(--pa-bg-sunken)] border-[0.5px] border-dashed border-[var(--pa-border-strong)] rounded-[var(--pa-radius-md)]">
+                <Megaphone className="h-7 w-7 text-[var(--pa-text-tertiary)] mb-2" />
+                <p className="text-[11px] text-[var(--pa-text-secondary)] font-medium max-w-[180px]">
                   Write or paste your first sentence above to run the local analysis engine.
                 </p>
               </div>

@@ -16,12 +16,9 @@ import {
   CheckCircle, 
   Calendar, 
   ShieldAlert, 
-  BarChart, 
   ChevronDown, 
   Lock,
   Building2,
-  ArrowRight,
-  Mail,
   X,
   FileCheck
 } from "lucide-react";
@@ -206,8 +203,6 @@ export function BillingPage() {
         },
         modal: {
           ondismiss: function () {
-            // User closed the payment modal
-            console.log("Payment modal dismissed by user.");
             setIsOrdering(false);
           },
           escape: true,
@@ -266,37 +261,37 @@ export function BillingPage() {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[linear-gradient(to_bottom,rgba(255,255,255,0),rgba(255,255,255,0.85)),url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M0 0h24v24H0V0zm1 1v22h22V1H1z%22 fill=%22%23000%22 fill-opacity=%22.02%22/%3E%3C/svg%3E')] bg-gray-50/50 p-8 font-sans relative">
+    <div className="flex-1 overflow-y-auto bg-[var(--pa-bg-base)] text-[var(--pa-text-primary)] p-8 font-sans relative">
       
       {/* Decorative top lighting */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-72 bg-gradient-to-b from-[#d4522a]/5 via-amber-500/[0.02] to-transparent blur-3xl pointer-events-none" />
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-72 bg-gradient-to-b from-[var(--pa-accent)]/5 via-orange-500/[0.02] to-transparent blur-3xl pointer-events-none" />
 
       <div className="max-w-5xl mx-auto space-y-12 pb-20 relative z-10">
         
         {/* Urgency Alert Banner */}
-        <div className="bg-[#d4522a]/5 border border-[#d4522a]/15 rounded-full p-2.5 flex items-center justify-center gap-2 text-xs md:text-sm text-[#d4522a] font-semibold max-w-xl mx-auto shadow-sm backdrop-blur-xs">
-          <Sparkles className="h-4 w-4 shrink-0 text-[#d4522a]" />
+        <div className="bg-[var(--pa-accent-subtle)] border border-[var(--pa-accent-border)] rounded-md p-2.5 flex items-center justify-center gap-2 text-xs md:text-sm text-[var(--pa-accent)] font-semibold max-w-xl mx-auto shadow-sm backdrop-blur-xs">
+          <Sparkles className="h-4 w-4 shrink-0 text-[var(--pa-accent)]" />
           <span>⚡ Premium launch rates active. Lock in early-adopter pricing today.</span>
         </div>
 
         <div className="text-center space-y-4">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-50 border border-orange-100 text-xs font-bold text-orange-600 uppercase tracking-wider shadow-2xs">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[var(--pa-accent-subtle)] border border-[var(--pa-accent-border)] text-xs font-bold text-[var(--pa-accent)] uppercase tracking-wider">
             Simple, Transparent Pricing
           </div>
-          <h1 className="text-4xl font-extrabold tracking-tight text-gray-900 md:text-5xl bg-gradient-to-r from-gray-900 via-gray-800 to-gray-950 bg-clip-text text-transparent">
+          <h1 className="text-4xl font-heading italic tracking-tight text-[var(--pa-text-primary)] md:text-5xl">
             Supercharge Your LinkedIn Audience
           </h1>
           <div className="flex flex-col items-center gap-2">
-            <p className="text-gray-500 text-lg max-w-xl mx-auto">
+            <p className="text-[var(--pa-text-secondary)] text-lg max-w-xl mx-auto font-light">
               Start creating with our free plan or upgrade to unlock unlimited power and scheduling.
             </p>
             {/* Discreet demo toggle */}
             <button 
               onClick={() => setIsDemoMode(!isDemoMode)}
-              className={`text-[10px] px-2.5 py-1 rounded-full border font-medium mt-1 transition-all ${
+              className={`text-[10px] px-2.5 py-1 rounded-md border font-mono font-medium mt-2 transition-all cursor-pointer ${
                 isDemoMode 
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 shadow-sm hover:bg-emerald-100' 
-                  : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'
+                  ? 'bg-emerald-950/40 text-emerald-400 border-emerald-900/60 hover:bg-emerald-900/40' 
+                  : 'bg-[var(--pa-bg-sunken)] text-[var(--pa-text-secondary)] border-[var(--pa-border)] hover:bg-[var(--pa-bg-overlay)]'
               }`}
               title="Toggle Demo Mode (skips Razorpay checkout)"
             >
@@ -306,10 +301,10 @@ export function BillingPage() {
 
           {/* Payment error banner */}
           {paymentError && (
-            <div className="flex items-center gap-2 bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700 max-w-md mx-auto shadow-sm animate-in slide-in-from-top-2">
+            <div className="flex items-center gap-2 bg-[rgba(163,45,45,0.08)] border border border-[rgba(163,45,45,0.2)] rounded-md px-4 py-3 text-sm text-[var(--pa-error)] max-w-md mx-auto shadow-sm animate-in slide-in-from-top-2">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{paymentError}</span>
-              <button onClick={() => setPaymentError(null)} className="ml-auto text-red-400 hover:text-red-600 text-xs font-semibold">
+              <button onClick={() => setPaymentError(null)} className="ml-auto text-[var(--pa-error)] hover:opacity-85 text-xs font-semibold bg-transparent border-none cursor-pointer">
                 Dismiss
               </button>
             </div>
@@ -317,10 +312,10 @@ export function BillingPage() {
           
           {/* Monthly / Yearly Billing Toggle */}
           <div className="flex flex-col items-center justify-center gap-3 pt-4">
-            <div className="relative flex items-center bg-gray-200/50 border border-gray-200/80 rounded-full p-1 max-w-[280px] w-full shadow-inner">
+            <div className="relative flex items-center bg-[var(--pa-bg-sunken)] border border-[var(--pa-border)] rounded-full p-1 max-w-[280px] w-full shadow-inner">
               {/* Sliding pill container */}
               <div 
-                className="absolute top-1 bottom-1 rounded-full bg-white shadow-sm border border-gray-200/50 transition-all duration-300 ease-out"
+                className="absolute top-1 bottom-1 rounded-full bg-[var(--pa-bg-overlay)] shadow-sm border border-[var(--pa-border-strong)] transition-all duration-300 ease-out"
                 style={{
                   left: isYearly ? '50%' : '4px',
                   right: isYearly ? '4px' : '50%',
@@ -329,16 +324,16 @@ export function BillingPage() {
               />
               <button 
                 onClick={() => setIsYearly(false)}
-                className={`w-1/2 py-2 rounded-full text-sm font-semibold z-10 transition-colors duration-200 ${
-                  !isYearly ? 'text-gray-900 font-bold' : 'text-gray-500 hover:text-gray-800'
+                className={`w-1/2 py-2 rounded-full text-sm font-semibold z-10 transition-colors duration-200 cursor-pointer border-none bg-transparent ${
+                  !isYearly ? 'text-[var(--pa-text-primary)] font-bold' : 'text-[var(--pa-text-secondary)] hover:text-[var(--pa-text-primary)]'
                 }`}
               >
                 Monthly
               </button>
               <button 
                 onClick={() => setIsYearly(true)}
-                className={`w-1/2 py-2 rounded-full text-sm font-semibold z-10 transition-colors duration-200 ${
-                  isYearly ? 'text-gray-900 font-bold' : 'text-gray-500 hover:text-gray-800'
+                className={`w-1/2 py-2 rounded-full text-sm font-semibold z-10 transition-colors duration-200 cursor-pointer border-none bg-transparent ${
+                  isYearly ? 'text-[var(--pa-text-primary)] font-bold' : 'text-[var(--pa-text-secondary)] hover:text-[var(--pa-text-primary)]'
                 }`}
               >
                 Yearly
@@ -346,7 +341,7 @@ export function BillingPage() {
             </div>
             
             {isYearly && (
-              <span className="bg-gradient-to-r from-orange-500 to-[#d4522a] text-white text-xs font-bold px-3.5 py-1 rounded-full border border-orange-400 shadow-sm animate-in fade-in duration-300">
+              <span className="bg-[var(--pa-accent-subtle)] text-[var(--pa-accent)] text-xs font-bold px-3.5 py-1 rounded-md border border-[var(--pa-accent-border)] shadow-sm">
                 🔥 Save 20% with Annual Billing
               </span>
             )}
@@ -354,8 +349,8 @@ export function BillingPage() {
         </div>
 
         {/* Micro Social Proof / Trust Strip */}
-        <div className="text-center max-w-xl mx-auto border-y border-gray-200/40 py-3 mt-6">
-          <p className="text-xs font-bold tracking-wider text-gray-400 uppercase">
+        <div className="text-center max-w-xl mx-auto border-y border-[var(--pa-border)] py-3 mt-6">
+          <p className="font-mono text-[9px] tracking-wider text-[var(--pa-text-secondary)] uppercase">
             Used by creators, founders & teams building their brand authority
           </p>
         </div>
@@ -364,74 +359,74 @@ export function BillingPage() {
         <div className="grid md:grid-cols-3 gap-8 items-stretch pt-4">
           
           {/* Free Plan */}
-          <div className="border border-gray-200/80 rounded-3xl p-8 bg-white flex flex-col hover:border-gray-300 hover:scale-[1.01] hover:shadow-md transition-all duration-300 ease-out shadow-xs relative">
+          <div className="border border-[var(--pa-border)] rounded-md p-8 bg-[var(--pa-bg-raised)] flex flex-col hover:border-[var(--pa-border-strong)] hover:translate-y-[-1px] transition-all duration-300 shadow-sm relative">
             <div className="mb-6">
-              <h3 className="text-2xl font-bold text-gray-900 mb-1">Free</h3>
-              <p className="text-sm text-gray-400">Start building your LinkedIn presence</p>
+              <h3 className="text-2xl font-bold text-[var(--pa-text-primary)] mb-1">Free</h3>
+              <p className="text-sm text-[var(--pa-text-secondary)] font-light">Start building your LinkedIn presence</p>
             </div>
             
             <div className="mb-8">
               <div className="flex items-end gap-1.5">
-                <span className="text-5xl font-extrabold text-gray-900 tracking-tight">₹0</span>
-                <span className="text-gray-400 text-sm mb-1">/ month</span>
+                <span className="text-5xl font-heading italic text-[var(--pa-text-primary)] tracking-tight">₹0</span>
+                <span className="text-[var(--pa-text-secondary)] text-sm mb-1">/ month</span>
               </div>
-              <p className="text-xs text-gray-400/80 mt-2">ⓘ Free forever</p>
+              <p className="text-xs text-[var(--pa-text-tertiary)] mt-2">ⓘ Free forever</p>
             </div>
 
             <Button 
-              className="w-full bg-gray-50 hover:bg-gray-100 text-gray-800 mb-8 rounded-xl h-12 text-sm font-semibold transition-all border border-gray-200 shadow-sm cursor-pointer"
+              className="w-full bg-[var(--pa-bg-sunken)] hover:bg-[var(--pa-bg-overlay)] text-[var(--pa-text-secondary)] hover:text-[var(--pa-text-primary)] border border-[var(--pa-border-strong)] mb-8 rounded-md h-12 text-sm font-semibold transition-all shadow-sm cursor-pointer"
               onClick={() => navigate("/")}
             >
               Start Free
             </Button>
             
             <div className="space-y-4 flex-1">
-              <p className="text-xs font-bold text-gray-400 tracking-wider uppercase">Included Features</p>
+              <p className="font-mono text-[10px] tracking-wider text-[var(--pa-text-secondary)] uppercase">Included Features</p>
               <ul className="space-y-3.5">
                 {[
-                  { text: "Limited generations / month", icon: <FileText className="h-4.5 w-4.5 text-gray-400 shrink-0" /> },
-                  { text: "Basic hook generation", icon: <Zap className="h-4.5 w-4.5 text-gray-400 shrink-0" /> },
-                  { text: "Standard inspiration feed", icon: <Sparkles className="h-4.5 w-4.5 text-gray-400 shrink-0" /> },
-                  { text: "Community email support", icon: <Users className="h-4.5 w-4.5 text-gray-400 shrink-0" /> }
+                  { text: "Limited generations / month", icon: <FileText className="h-4.5 w-4.5 text-[var(--pa-text-secondary)] shrink-0" /> },
+                  { text: "Basic hook generation", icon: <Zap className="h-4.5 w-4.5 text-[var(--pa-text-secondary)] shrink-0" /> },
+                  { text: "Standard inspiration feed", icon: <Sparkles className="h-4.5 w-4.5 text-[var(--pa-text-secondary)] shrink-0" /> },
+                  { text: "Community email support", icon: <Users className="h-4.5 w-4.5 text-[var(--pa-text-secondary)] shrink-0" /> }
                 ].map((feat, i) => (
-                  <li key={i} className="flex items-center gap-3 text-[13.5px] text-gray-500 font-medium">
+                  <li key={i} className="flex items-center gap-3 text-[13.5px] text-[var(--pa-text-secondary)] font-medium">
                     {feat.icon}
                     <span>{feat.text}</span>
                   </li>
                 ))}
               </ul>
             </div>
-            <p className="text-[11px] text-center text-gray-400 mt-6 font-medium">No credit card required</p>
+            <p className="text-[11px] text-center text-[var(--pa-text-tertiary)] mt-6 font-medium">No credit card required</p>
           </div>
 
           {/* Pro Plan (Best Value / Highly Styled) */}
-          <div className="border-2 border-[#d4522a] rounded-3xl p-8 bg-white flex flex-col relative shadow-[0_0_35px_rgba(212,82,42,0.08)] md:-translate-y-2 hover:scale-[1.02] hover:shadow-[0_0_45px_rgba(212,82,42,0.14)] transition-all duration-300 ease-out">
-            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-orange-500 to-[#d4522a] text-white text-[11px] font-extrabold px-4 py-1.5 rounded-full uppercase tracking-wider flex items-center gap-1 shadow-sm">
+          <div className="border-2 border-[var(--pa-accent)] rounded-lg p-8 bg-[var(--pa-bg-raised)] flex flex-col relative shadow-[0_0_35px_var(--pa-accent-glow)] md:-translate-y-2 hover:scale-[1.02] hover:shadow-[0_0_45px_var(--pa-accent-glow)] transition-all duration-300">
+            <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-orange-500 to-[var(--pa-accent)] text-white text-[10px] font-bold px-4 py-1.5 rounded-md uppercase tracking-wider flex items-center gap-1 shadow-sm">
               <Sparkles className="h-3 w-3 fill-white" />
               <span>Recommended</span>
             </div>
             
             <div className="mb-6">
               <div className="flex items-center gap-2 mb-1">
-                <h3 className="text-2xl font-bold text-gray-900">Pro</h3>
-                <span className="bg-[#d4522a]/10 text-[#d4522a] text-[10px] font-extrabold px-2 py-0.5 rounded-md border border-[#d4522a]/20">
+                <h3 className="text-2xl font-bold text-[var(--pa-text-primary)]">Pro</h3>
+                <span className="bg-[var(--pa-accent-subtle)] text-[var(--pa-accent)] text-[10px] font-bold px-2 py-0.5 rounded-md border border-[var(--pa-accent-border)]">
                   Best Value
                 </span>
               </div>
-              <p className="text-sm text-gray-400">Best for professional creators & founders</p>
+              <p className="text-sm text-[var(--pa-text-secondary)] font-light">Best for professional creators & founders</p>
             </div>
             
             <div className="mb-8">
               <div className="flex items-end gap-1.5">
-                <span className="text-5xl font-extrabold text-gray-900 tracking-tight">
+                <span className="text-5xl font-heading italic text-[var(--pa-text-primary)] tracking-tight">
                   ₹{isYearly ? "79" : "99"}
                 </span>
-                <span className="text-gray-400 text-sm mb-1">/ month</span>
+                <span className="text-[var(--pa-text-secondary)] text-sm mb-1">/ month</span>
                 {!isYearly && (
-                  <span className="text-gray-400 line-through text-base ml-1.5 mb-1">₹199</span>
+                  <span className="text-[var(--pa-text-secondary)] line-through text-base ml-1.5 mb-1">₹199</span>
                 )}
               </div>
-              <p className="text-xs text-[#d4522a] font-bold mt-2">
+              <p className="text-xs text-[var(--pa-accent)] font-bold mt-2">
                 {isYearly 
                   ? "ⓘ Billed annually (₹948/year - Save 20%)" 
                   : "ⓘ Billed monthly"}
@@ -439,7 +434,7 @@ export function BillingPage() {
             </div>
 
             <Button 
-              className="w-full bg-[#d4522a] hover:bg-[#b03c18] text-white mb-8 rounded-xl h-12 text-sm font-bold shadow-md hover:shadow-lg transition-all cursor-pointer"
+              className="w-full bg-[var(--pa-accent)] hover:bg-[var(--pa-accent-hover)] text-white mb-8 rounded-md h-12 text-sm font-bold shadow-md transition-all cursor-pointer border-none"
               onClick={() => handleUpgrade(isYearly ? "aura_plus_yearly" : "aura_plus")}
               disabled={isOrdering}
             >
@@ -447,65 +442,65 @@ export function BillingPage() {
             </Button>
             
             <div className="space-y-4 flex-1">
-              <p className="text-xs font-bold text-[#d4522a] tracking-wider uppercase">Pro Features</p>
+              <p className="font-mono text-[10px] tracking-wider text-[var(--pa-accent)] uppercase">Pro Features</p>
               <ul className="space-y-3.5">
                 {[
-                  { text: "Unlimited AI content generation", icon: <Sparkles className="h-4.5 w-4.5 text-[#d4522a] shrink-0" /> },
-                  { text: "LinkedIn direct publishing & scheduling", icon: <Send className="h-4.5 w-4.5 text-[#d4522a] shrink-0" /> },
-                  { text: "AI scoring & post audits", icon: <Award className="h-4.5 w-4.5 text-[#d4522a] shrink-0 font-extrabold" /> },
-                  { text: "Personalized creator memory", icon: <Layers className="h-4.5 w-4.5 text-[#d4522a] shrink-0" /> },
-                  { text: "Real-time trends tracker", icon: <TrendingUp className="h-4.5 w-4.5 text-[#d4522a] shrink-0" /> },
-                  { text: "Priority chat support", icon: <CheckCircle className="h-4.5 w-4.5 text-[#d4522a] shrink-0" /> }
+                  { text: "Unlimited AI content generation", icon: <Sparkles className="h-4.5 w-4.5 text-[var(--pa-accent)] shrink-0" /> },
+                  { text: "LinkedIn direct publishing & scheduling", icon: <Send className="h-4.5 w-4.5 text-[var(--pa-accent)] shrink-0" /> },
+                  { text: "AI scoring & post audits", icon: <Award className="h-4.5 w-4.5 text-[var(--pa-accent)] shrink-0" /> },
+                  { text: "Personalized creator memory", icon: <Layers className="h-4.5 w-4.5 text-[var(--pa-accent)] shrink-0" /> },
+                  { text: "Real-time trends tracker", icon: <TrendingUp className="h-4.5 w-4.5 text-[var(--pa-accent)] shrink-0" /> },
+                  { text: "Priority chat support", icon: <CheckCircle className="h-4.5 w-4.5 text-[var(--pa-accent)] shrink-0" /> }
                 ].map((feat, i) => (
-                  <li key={i} className="flex items-center gap-3 text-[13.5px] text-gray-700 font-semibold">
+                  <li key={i} className="flex items-center gap-3 text-[13.5px] text-[var(--pa-text-primary)] font-semibold">
                     {feat.icon}
                     <span>{feat.text}</span>
                   </li>
                 ))}
               </ul>
             </div>
-            <p className="text-[11px] text-center text-gray-400 mt-6 font-medium">Cancel anytime • No hidden fees</p>
+            <p className="text-[11px] text-center text-[var(--pa-text-tertiary)] mt-6 font-medium">Cancel anytime • No hidden fees</p>
           </div>
 
           {/* Creator Teams Plan (Interactive) */}
-          <div className="border border-gray-200/80 rounded-3xl p-8 bg-white flex flex-col hover:border-gray-300 hover:scale-[1.01] hover:shadow-md transition-all duration-300 ease-out shadow-xs relative">
+          <div className="border border-[var(--pa-border)] rounded-lg p-8 bg-[var(--pa-bg-raised)] flex flex-col hover:border-[var(--pa-border-strong)] hover:translate-y-[-1px] transition-all duration-300 shadow-sm relative">
             <div className="mb-4">
-              <h3 className="text-2xl font-bold text-gray-900 mb-1">Creator Teams</h3>
-              <p className="text-sm text-gray-400">For scaling startups & content agencies</p>
+              <h3 className="text-2xl font-bold text-[var(--pa-text-primary)] mb-1">Creator Teams</h3>
+              <p className="text-sm text-[var(--pa-text-secondary)] font-light">For scaling startups & content agencies</p>
             </div>
             
             {/* Interactive User Count Selector */}
-            <div className="bg-gray-50 border border-gray-100 p-2.5 rounded-2xl mb-5 space-y-2">
-              <p className="text-xs font-bold text-gray-500">Select Team Size:</p>
-              <div className="grid grid-cols-4 gap-1 bg-gray-200/40 border border-gray-200/50 p-0.5 rounded-lg text-[11px] font-bold">
+            <div className="bg-[var(--pa-bg-sunken)] border border-[var(--pa-border)] p-2.5 rounded-md mb-5 space-y-2">
+              <p className="text-[11px] font-mono text-[var(--pa-text-secondary)] uppercase">Select Team Size:</p>
+              <div className="grid grid-cols-4 gap-1 bg-[var(--pa-bg-overlay)] border border-[var(--pa-border)] p-0.5 rounded-md text-[11px] font-bold">
                 {TEAM_TIERS.map((tier, idx) => (
                   <button
                     key={idx}
                     type="button"
                     onClick={() => setTeamSizeIndex(idx)}
-                    className={`py-1 rounded-md text-center transition-all cursor-pointer ${
+                    className={`py-1 rounded-sm text-center transition-all cursor-pointer border-none bg-transparent ${
                       teamSizeIndex === idx 
-                        ? 'bg-white text-gray-900 shadow-2xs border border-gray-200/35' 
-                        : 'text-gray-500 hover:text-gray-900'
+                        ? 'bg-[var(--pa-bg-raised)] text-[var(--pa-text-primary)] shadow-sm border border-[var(--pa-border-strong)]' 
+                        : 'text-[var(--pa-text-secondary)] hover:text-[var(--pa-text-primary)]'
                     }`}
                   >
                     {tier.members.split(' ')[0]}
                   </button>
                 ))}
               </div>
-              <p className="text-[11px] text-gray-400 font-medium text-center italic">
+              <p className="text-[11px] text-[var(--pa-text-secondary)] font-medium text-center italic">
                 {TEAM_TIERS[teamSizeIndex].name} ({TEAM_TIERS[teamSizeIndex].members})
               </p>
             </div>
 
             <div className="mb-6">
               <div className="flex items-end gap-1.5">
-                <span className="text-4xl font-extrabold text-gray-900 tracking-tight">
+                <span className="text-4xl font-heading italic text-[var(--pa-text-primary)] tracking-tight">
                   ₹{isYearly ? TEAM_TIERS[teamSizeIndex].yearlyPrice : TEAM_TIERS[teamSizeIndex].monthlyPrice}
                 </span>
-                <span className="text-gray-400 text-sm mb-1">/ month</span>
+                <span className="text-[var(--pa-text-secondary)] text-sm mb-1">/ month</span>
               </div>
-              <p className="text-xs text-gray-500 font-semibold mt-2">
+              <p className="text-xs text-[var(--pa-text-secondary)] font-semibold mt-2">
                 {isYearly 
                   ? `ⓘ Billed annually (₹${TEAM_TIERS[teamSizeIndex].yearlyTotal.toLocaleString('en-IN')}/year)` 
                   : "ⓘ Billed monthly"}
@@ -514,7 +509,7 @@ export function BillingPage() {
 
             {TEAM_TIERS[teamSizeIndex].planCode === "aura_teams" ? (
               <Button 
-                className="w-full bg-slate-900 hover:bg-slate-800 text-white mb-8 rounded-xl h-12 text-sm font-semibold transition-all shadow-sm cursor-pointer"
+                className="w-full bg-[var(--pa-bg-sunken)] hover:bg-[var(--pa-bg-overlay)] text-[var(--pa-text-primary)] border border-[var(--pa-border-strong)] mb-8 rounded-md h-12 text-sm font-semibold transition-all shadow-sm cursor-pointer"
                 onClick={() => handleUpgrade(isYearly ? "aura_teams_yearly" : "aura_teams")}
                 disabled={isOrdering}
               >
@@ -522,7 +517,7 @@ export function BillingPage() {
               </Button>
             ) : (
               <Button 
-                className="w-full bg-[#d4522a]/10 hover:bg-[#d4522a]/20 text-[#d4522a] border border-[#d4522a]/20 mb-8 rounded-xl h-12 text-sm font-semibold transition-all shadow-2xs cursor-pointer"
+                className="w-full bg-[var(--pa-accent-subtle)] hover:bg-[var(--pa-accent-hover)]/10 text-[var(--pa-accent)] border border-[var(--pa-accent-border)] mb-8 rounded-md h-12 text-sm font-semibold transition-all shadow-xs cursor-pointer"
                 onClick={() => {
                   setContactType("agency");
                   setShowContactModal(true);
@@ -533,73 +528,73 @@ export function BillingPage() {
             )}
             
             <div className="space-y-4 flex-1">
-              <p className="text-xs font-bold text-gray-400 tracking-wider uppercase">Team Features</p>
+              <p className="font-mono text-[10px] tracking-wider text-[var(--pa-text-secondary)] uppercase">Team Features</p>
               <ul className="space-y-3.5">
                 {[
-                  { text: "Everything in Pro included", icon: <CheckCircle className="h-4.5 w-4.5 text-gray-600 shrink-0" /> },
-                  { text: `Up to ${TEAM_TIERS[teamSizeIndex].members} workspaces`, icon: <Users className="h-4.5 w-4.5 text-gray-600 shrink-0" /> },
-                  { text: "Shared workspace & collaboration", icon: <Building2 className="h-4.5 w-4.5 text-gray-600 shrink-0" /> },
-                  { text: "Team approval workflows & calendar", icon: <Calendar className="h-4.5 w-4.5 text-gray-600 shrink-0" /> },
-                  { text: "Dedicated account support", icon: <ShieldAlert className="h-4.5 w-4.5 text-gray-600 shrink-0" /> }
+                  { text: "Everything in Pro included", icon: <CheckCircle className="h-4.5 w-4.5 text-[var(--pa-text-secondary)] shrink-0" /> },
+                  { text: `Up to ${TEAM_TIERS[teamSizeIndex].members} workspaces`, icon: <Users className="h-4.5 w-4.5 text-[var(--pa-text-secondary)] shrink-0" /> },
+                  { text: "Shared workspace & collaboration", icon: <Building2 className="h-4.5 w-4.5 text-[var(--pa-text-secondary)] shrink-0" /> },
+                  { text: "Team approval workflows & calendar", icon: <Calendar className="h-4.5 w-4.5 text-[var(--pa-text-secondary)] shrink-0" /> },
+                  { text: "Dedicated account support", icon: <ShieldAlert className="h-4.5 w-4.5 text-[var(--pa-text-secondary)] shrink-0" /> }
                 ].map((feat, i) => (
-                  <li key={i} className="flex items-center gap-3 text-[13.5px] text-gray-500 font-medium">
+                  <li key={i} className="flex items-center gap-3 text-[13.5px] text-[var(--pa-text-secondary)] font-medium">
                     {feat.icon}
                     <span>{feat.text}</span>
                   </li>
                 ))}
               </ul>
             </div>
-            <p className="text-[11px] text-center text-gray-400 mt-6 font-medium">No hidden fees • Scalable setup</p>
+            <p className="text-[11px] text-center text-[var(--pa-text-tertiary)] mt-6 font-medium">No hidden fees • Scalable setup</p>
           </div>
         </div>
 
         {/* Lock-in Guarantee Strip */}
-        <div className="bg-gray-100/50 rounded-2xl p-4 flex items-center justify-center gap-2 text-xs md:text-sm text-gray-500 font-semibold max-w-2xl mx-auto shadow-2xs border border-gray-200/40">
-          <Lock className="h-4 w-4 shrink-0 text-gray-400" />
+        <div className="bg-[var(--pa-bg-raised)] rounded-md p-4 flex items-center justify-center gap-2 text-xs md:text-sm text-[var(--pa-text-secondary)] font-semibold max-w-2xl mx-auto shadow-sm border border-[var(--pa-border)]">
+          <Lock className="h-4 w-4 shrink-0 text-[var(--pa-text-secondary)]" />
           <span>🔒 Price Guarantee: Upgrade now during our beta and lock in this pricing forever.</span>
         </div>
 
         {/* Add-on Section: AI Growth Reports */}
-        <div className="border border-gray-200/80 rounded-3xl p-8 bg-gradient-to-br from-white via-white to-orange-500/[0.01] shadow-xs space-y-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-gray-100">
+        <div className="border border-[var(--pa-border)] rounded-lg p-8 bg-[var(--pa-bg-raised)] space-y-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[var(--pa-border)]">
             <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#d4522a]/10 text-[10px] font-extrabold text-[#d4522a] uppercase border border-[#d4522a]/15">
+              <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[var(--pa-accent-subtle)] text-[10px] font-bold text-[var(--pa-accent)] uppercase border border-[var(--pa-accent-border)]">
                 On-Demand Add-Ons
               </div>
-              <h3 className="text-2xl font-bold text-gray-900">AI Growth Reports</h3>
-              <p className="text-sm text-gray-500">
+              <h3 className="text-2xl font-bold text-[var(--pa-text-primary)]">AI Growth Reports</h3>
+              <p className="text-sm text-[var(--pa-text-secondary)] font-light">
                 Detailed strategy blueprints & profile health diagnostics. No active subscription required.
               </p>
             </div>
             <div className="text-right">
-              <span className="text-xs font-bold text-gray-400 uppercase">Pricing Starting From</span>
-              <p className="text-2xl font-extrabold text-[#d4522a]">₹199</p>
+              <span className="font-mono text-[9px] text-[var(--pa-text-secondary)] uppercase">Pricing Starting From</span>
+              <p className="text-2xl font-extrabold text-[var(--pa-accent)]">₹199</p>
             </div>
           </div>
 
           <div className="grid md:grid-cols-2 gap-6">
             
             {/* Quick Profile Audit */}
-            <div className="border border-gray-200/60 rounded-2xl p-6 bg-white hover:border-orange-500/40 transition-all flex flex-col justify-between">
+            <div className="border border-[var(--pa-border)] rounded-md p-6 bg-[var(--pa-bg-overlay)] hover:border-[var(--pa-accent-border)] transition-all flex flex-col justify-between">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold text-gray-800">Quick Profile Audit</span>
-                  <span className="text-lg font-bold text-slate-800">₹199</span>
+                  <span className="text-sm font-bold text-[var(--pa-text-primary)]">Quick Profile Audit</span>
+                  <span className="text-lg font-bold text-[var(--pa-text-primary)]">₹199</span>
                 </div>
-                <p className="text-xs text-gray-500 leading-relaxed">
+                <p className="text-xs text-[var(--pa-text-secondary)] leading-relaxed font-light">
                   Perfect for creators seeking immediate actionable advice. Checks profile structure, taglines, hook rates, and outlines 3 key adjustments to boost initial post impression rates.
                 </p>
-                <ul className="space-y-1.5 text-[11.5px] text-gray-600 font-medium">
+                <ul className="space-y-1.5 text-[11.5px] text-[var(--pa-text-secondary)] font-medium">
                   <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-orange-500 shrink-0" />
+                    <Check className="h-3.5 w-3.5 text-[var(--pa-accent)] shrink-0" />
                     Profile structure assessment
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-orange-500 shrink-0" />
+                    <Check className="h-3.5 w-3.5 text-[var(--pa-accent)] shrink-0" />
                     Hook layout check & scoring
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-orange-500 shrink-0" />
+                    <Check className="h-3.5 w-3.5 text-[var(--pa-accent)] shrink-0" />
                     Delivered in under 24 hours
                   </li>
                 </ul>
@@ -609,33 +604,33 @@ export function BillingPage() {
                   setSelectedReport({ name: "Quick Profile Audit", price: 199 });
                   setShowReportModal(true);
                 }}
-                className="mt-5 w-full bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold h-10 cursor-pointer"
+                className="mt-5 w-full bg-[var(--pa-bg-sunken)] hover:bg-[var(--pa-bg-raised)] text-[var(--pa-text-primary)] rounded-md text-xs font-bold h-10 border border-[var(--pa-border-strong)] cursor-pointer"
               >
                 Order Audit Report
               </Button>
             </div>
 
             {/* Competitive Strategy Blueprint */}
-            <div className="border border-gray-200/60 rounded-2xl p-6 bg-white hover:border-orange-500/40 transition-all flex flex-col justify-between">
+            <div className="border border-[var(--pa-border)] rounded-md p-6 bg-[var(--pa-bg-overlay)] hover:border-[var(--pa-accent-border)] transition-all flex flex-col justify-between">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold text-gray-800">Competitive Strategy Blueprint</span>
-                  <span className="text-lg font-bold text-slate-800">₹499</span>
+                  <span className="text-sm font-bold text-[var(--pa-text-primary)]">Competitive Strategy Blueprint</span>
+                  <span className="text-lg font-bold text-[var(--pa-text-primary)]">₹499</span>
                 </div>
-                <p className="text-xs text-gray-500 leading-relaxed">
+                <p className="text-xs text-[var(--pa-text-secondary)] leading-relaxed font-light">
                   A deep-dive competitor and niche analysis. Extracts top formats in your industry, identifies content white-spaces, and drafts a custom 30-day posting blueprint tailored to your targets.
                 </p>
-                <ul className="space-y-1.5 text-[11.5px] text-gray-600 font-medium">
+                <ul className="space-y-1.5 text-[11.5px] text-[var(--pa-text-secondary)] font-medium">
                   <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-orange-500 shrink-0" />
+                    <Check className="h-3.5 w-3.5 text-[var(--pa-accent)] shrink-0" />
                     Industry competitor comparison
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-orange-500 shrink-0" />
+                    <Check className="h-3.5 w-3.5 text-[var(--pa-accent)] shrink-0" />
                     30-Day custom topic blueprint
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-orange-500 shrink-0" />
+                    <Check className="h-3.5 w-3.5 text-[var(--pa-accent)] shrink-0" />
                     SEO & positioning directives
                   </li>
                 </ul>
@@ -645,7 +640,7 @@ export function BillingPage() {
                   setSelectedReport({ name: "Competitive Strategy Blueprint", price: 499 });
                   setShowReportModal(true);
                 }}
-                className="mt-5 w-full bg-gradient-to-r from-orange-500 to-[#d4522a] text-white hover:shadow-xs rounded-xl text-xs font-bold h-10 cursor-pointer border-none"
+                className="mt-5 w-full bg-[var(--pa-accent)] hover:bg-[var(--pa-accent-hover)] text-white hover:shadow-xs rounded-md text-xs font-bold h-10 cursor-pointer border-none"
               >
                 Order Strategy Blueprint
               </Button>
@@ -655,21 +650,21 @@ export function BillingPage() {
         </div>
 
         {/* Enterprise Banner */}
-        <div className="bg-slate-900 border border-slate-800 text-white rounded-3xl p-8 md:p-10 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-md relative overflow-hidden">
+        <div className="bg-[var(--pa-bg-overlay)] border border-[var(--pa-border)] text-white rounded-lg p-8 md:p-10 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-md relative overflow-hidden">
           {/* Subtle light orb inside card */}
-          <div className="absolute right-0 bottom-0 w-64 h-64 bg-orange-500/[0.04] rounded-full blur-2xl pointer-events-none" />
+          <div className="absolute right-0 bottom-0 w-64 h-64 bg-[var(--pa-accent)]/[0.03] rounded-full blur-2xl pointer-events-none" />
 
           <div className="space-y-3 relative z-10 max-w-xl">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-xs font-bold text-orange-400 uppercase tracking-wider">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[var(--pa-accent-subtle)] text-xs font-bold text-[var(--pa-accent)] uppercase tracking-wider">
               For Scale Organizations
             </span>
             <h3 className="text-2xl font-bold">PostAura Enterprise</h3>
-            <p className="text-sm text-gray-300 leading-relaxed">
+            <p className="text-sm text-[var(--pa-text-secondary)] leading-relaxed font-light">
               Custom AI engine training on your brand guidelines, team analytics dashboards, single sign-on (SSO), dedicated server resources, and direct API integrations.
             </p>
           </div>
           <Button 
-            className="shrink-0 bg-white hover:bg-gray-100 text-slate-950 font-bold px-6 h-12 rounded-xl text-sm transition-all shadow-sm relative z-10 cursor-pointer"
+            className="shrink-0 bg-white hover:bg-gray-100 text-slate-950 font-bold px-6 h-12 rounded-md text-sm transition-all shadow-sm relative z-10 cursor-pointer"
             onClick={() => {
               setContactType("enterprise");
               setShowContactModal(true);
@@ -680,10 +675,10 @@ export function BillingPage() {
         </div>
 
         {/* Interactive FAQ Section */}
-        <div className="mt-24 max-w-3xl mx-auto space-y-6 pt-12 border-t border-gray-200">
+        <div className="mt-24 max-w-3xl mx-auto space-y-6 pt-12 border-t border-[var(--pa-border)]">
           <div className="text-center space-y-2 mb-10">
-            <h2 className="text-3xl font-extrabold text-gray-900 tracking-tight">Frequently Asked Questions</h2>
-            <p className="text-gray-400 text-sm">Everything you need to know about our plans and terms.</p>
+            <h2 className="text-3xl font-heading italic text-[var(--pa-text-primary)] tracking-tight">Frequently Asked Questions</h2>
+            <p className="text-[var(--pa-text-secondary)] text-sm">Everything you need to know about our plans and terms.</p>
           </div>
           
           <div className="space-y-4">
@@ -711,15 +706,15 @@ export function BillingPage() {
             ].map((faq, idx) => (
               <details 
                 key={idx} 
-                className="group border border-gray-200/50 rounded-2xl bg-white p-5 [&_summary::-webkit-details-marker]:hidden transition-all duration-300 shadow-2xs hover:border-gray-300"
+                className="group border border-[var(--pa-border)] rounded-md bg-[var(--pa-bg-raised)] p-5 [&_summary::-webkit-details-marker]:hidden transition-all duration-300 shadow-sm hover:border-[var(--pa-border-strong)]"
               >
                 <summary className="flex items-center justify-between cursor-pointer focus:outline-none select-none">
-                  <h3 className="font-bold text-gray-800 text-base group-hover:text-[#d4522a] transition-colors">
+                  <h3 className="font-bold text-[var(--pa-text-primary)] text-base group-hover:text-[var(--pa-accent)] transition-colors">
                     {faq.q}
                   </h3>
-                  <ChevronDown className="h-4 w-4 text-gray-400 group-open:rotate-180 transition-transform duration-200 shrink-0" />
+                  <ChevronDown className="h-4 w-4 text-[var(--pa-text-secondary)] group-open:rotate-180 transition-transform duration-200 shrink-0" />
                 </summary>
-                <p className="mt-4 text-gray-500 text-[14px] leading-relaxed border-t border-gray-100 pt-4 font-medium">
+                <p className="mt-4 text-[var(--pa-text-secondary)] text-[14px] leading-relaxed border-t border-[var(--pa-border)] pt-4 font-light">
                   {faq.a}
                 </p>
               </details>
@@ -734,67 +729,67 @@ export function BillingPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           {/* Backdrop blur */}
           <div 
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity" 
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity" 
             onClick={() => setShowContactModal(false)}
           />
           
-          <div className="bg-white border border-gray-100 rounded-3xl p-6 md:p-8 max-w-md w-full relative z-10 shadow-2xl animate-in zoom-in-95 duration-200">
+          <div className="bg-[var(--pa-bg-raised)] border border-[var(--pa-border-strong)] rounded-md p-6 md:p-8 max-w-md w-full relative z-10 shadow-2xl animate-in zoom-in-95 duration-200">
             <button 
               onClick={() => setShowContactModal(false)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 cursor-pointer"
+              className="absolute top-4 right-4 text-[var(--pa-text-secondary)] hover:text-[var(--pa-text-primary)] cursor-pointer bg-transparent border-none"
             >
               <X className="h-5 w-5" />
             </button>
 
             {contactFormSubmitted ? (
               <div className="text-center py-8 space-y-4">
-                <div className="h-12 w-12 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center mx-auto text-emerald-500">
+                <div className="h-12 w-12 rounded-full bg-emerald-950/40 border border-emerald-900/60 flex items-center justify-center mx-auto text-emerald-400">
                   <FileCheck className="h-6 w-6" />
                 </div>
-                <h4 className="text-lg font-bold text-gray-900">Request Received!</h4>
-                <p className="text-xs text-gray-500 leading-relaxed">
+                <h4 className="text-lg font-bold text-[var(--pa-text-primary)]">Request Received!</h4>
+                <p className="text-xs text-[var(--pa-text-secondary)] leading-relaxed">
                   Thank you for your interest in our {contactType === "agency" ? "Agency Setup" : "Enterprise Solutions"}. One of our account specialists will contact you at <strong>{contactEmail}</strong> within 12 hours.
                 </p>
               </div>
             ) : (
               <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <h4 className="text-lg font-bold text-gray-900">
+                  <h4 className="text-lg font-bold text-[var(--pa-text-primary)]">
                     {contactType === "agency" ? "Inquire About Agency Plans" : "Contact Enterprise Sales"}
                   </h4>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-[var(--pa-text-secondary)] font-light">
                     Tell us briefly about your team and goals. We will set up a sandbox or customize the pricing strategy for your team.
                   </p>
                 </div>
 
                 <form onSubmit={handleContactSubmit} className="space-y-3.5 pt-2">
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-gray-600 uppercase">Work Email</label>
+                    <label className="text-[11px] font-mono text-[var(--pa-text-secondary)] uppercase">Work Email</label>
                     <input 
                       type="email" 
                       required
                       placeholder="you@company.com" 
                       value={contactEmail}
                       onChange={(e) => setContactEmail(e.target.value)}
-                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-orange-500/50"
+                      className="w-full bg-[var(--pa-bg-sunken)] border border-[var(--pa-border)] rounded-md px-3.5 py-2.5 text-sm text-[var(--pa-text-primary)] placeholder:text-[var(--pa-text-secondary)]/30 outline-none focus:border-[var(--pa-accent-border)]"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-gray-600 uppercase">Company/Agency Name</label>
+                    <label className="text-[11px] font-mono text-[var(--pa-text-secondary)] uppercase">Company/Agency Name</label>
                     <input 
                       type="text" 
                       placeholder="PostAura Agency" 
                       value={contactCompany}
                       onChange={(e) => setContactCompany(e.target.value)}
-                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-orange-500/50"
+                      className="w-full bg-[var(--pa-bg-sunken)] border border-[var(--pa-border)] rounded-md px-3.5 py-2.5 text-sm text-[var(--pa-text-primary)] placeholder:text-[var(--pa-text-secondary)]/30 outline-none focus:border-[var(--pa-accent-border)]"
                     />
                   </div>
 
                   {contactType === "agency" && (
                     <div className="space-y-1">
-                      <label className="text-[11px] font-bold text-gray-600 uppercase">Target Team Size</label>
-                      <select className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none">
+                      <label className="text-[11px] font-mono text-[var(--pa-text-secondary)] uppercase">Target Team Size</label>
+                      <select className="w-full bg-[var(--pa-bg-sunken)] border border-[var(--pa-border)] rounded-md px-3 py-2.5 text-sm text-[var(--pa-text-primary)] outline-none">
                         <option>5 - 15 Users</option>
                         <option>16 - 30 Users</option>
                         <option>30+ Users</option>
@@ -804,7 +799,7 @@ export function BillingPage() {
 
                   <Button 
                     type="submit" 
-                    className="w-full bg-[#d4522a] hover:bg-[#b03c18] text-white rounded-xl text-sm font-bold h-11 shadow-sm mt-4 cursor-pointer"
+                    className="w-full bg-[var(--pa-accent)] hover:bg-[var(--pa-accent-hover)] text-white rounded-md text-sm font-bold h-11 shadow-sm mt-4 cursor-pointer border-none"
                   >
                     Submit Inquiry
                   </Button>
@@ -819,70 +814,70 @@ export function BillingPage() {
       {showReportModal && selectedReport && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div 
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity" 
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity" 
             onClick={() => setShowReportModal(false)}
           />
           
-          <div className="bg-white border border-gray-100 rounded-3xl p-6 md:p-8 max-w-md w-full relative z-10 shadow-2xl animate-in zoom-in-95 duration-200">
+          <div className="bg-[var(--pa-bg-raised)] border border-[var(--pa-border-strong)] rounded-md p-6 md:p-8 max-w-md w-full relative z-10 shadow-2xl animate-in zoom-in-95 duration-200">
             <button 
               onClick={() => setShowReportModal(false)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 cursor-pointer"
+              className="absolute top-4 right-4 text-[var(--pa-text-secondary)] hover:text-[var(--pa-text-primary)] cursor-pointer bg-transparent border-none"
             >
               <X className="h-5 w-5" />
             </button>
 
             {reportFormSubmitted ? (
               <div className="text-center py-8 space-y-4">
-                <div className="h-12 w-12 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center mx-auto text-emerald-500">
+                <div className="h-12 w-12 rounded-full bg-emerald-950/40 border border-emerald-900/60 flex items-center justify-center mx-auto text-emerald-400">
                   <FileCheck className="h-6 w-6" />
                 </div>
-                <h4 className="text-lg font-bold text-gray-900">Order Completed (Demo Mode)</h4>
-                <p className="text-xs text-gray-500 leading-relaxed">
+                <h4 className="text-lg font-bold text-[var(--pa-text-primary)]">Order Completed (Demo Mode)</h4>
+                <p className="text-xs text-[var(--pa-text-secondary)] leading-relaxed">
                   Your payment of <strong>₹{selectedReport.price}</strong> has been successfully simulated. Our analytics engines will check profile <strong>{reportLinkedIn}</strong> and email the PDF report to <strong>{reportEmail}</strong> within 24 hours.
                 </p>
               </div>
             ) : (
               <div className="space-y-4">
                 <div className="space-y-1">
-                  <h4 className="text-lg font-bold text-gray-900">Order {selectedReport.name}</h4>
-                  <p className="text-xs text-gray-500">
-                    Price: <span className="font-extrabold text-[#d4522a]">₹{selectedReport.price}</span> (One-off purchase)
+                  <h4 className="text-lg font-bold text-[var(--pa-text-primary)]">Order {selectedReport.name}</h4>
+                  <p className="text-xs text-[var(--pa-text-secondary)]">
+                    Price: <span className="font-extrabold text-[var(--pa-accent)]">₹{selectedReport.price}</span> (One-off purchase)
                   </p>
                 </div>
 
                 <form onSubmit={handleReportSubmit} className="space-y-3.5 pt-2">
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-gray-600 uppercase">Deliver to Email</label>
+                    <label className="text-[11px] font-mono text-[var(--pa-text-secondary)] uppercase">Deliver to Email</label>
                     <input 
                       type="email" 
                       required
                       placeholder="you@domain.com" 
                       value={reportEmail}
                       onChange={(e) => setReportEmail(e.target.value)}
-                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-orange-500/50"
+                      className="w-full bg-[var(--pa-bg-sunken)] border border-[var(--pa-border)] rounded-md px-3.5 py-2.5 text-sm text-[var(--pa-text-primary)] placeholder:text-[var(--pa-text-secondary)]/30 outline-none focus:border-[var(--pa-accent-border)]"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-gray-600 uppercase">LinkedIn Profile URL</label>
+                    <label className="text-[11px] font-mono text-[var(--pa-text-secondary)] uppercase">LinkedIn Profile URL</label>
                     <input 
                       type="text" 
                       required
                       placeholder="linkedin.com/in/username" 
                       value={reportLinkedIn}
                       onChange={(e) => setReportLinkedIn(e.target.value)}
-                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-orange-500/50"
+                      className="w-full bg-[var(--pa-bg-sunken)] border border-[var(--pa-border)] rounded-md px-3.5 py-2.5 text-sm text-[var(--pa-text-primary)] placeholder:text-[var(--pa-text-secondary)]/30 outline-none focus:border-[var(--pa-accent-border)]"
                     />
                   </div>
 
-                  <div className="bg-amber-50/50 border border-amber-200/55 rounded-xl p-3 flex gap-2.5 items-start text-xs text-amber-800">
-                    <Info className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
+                  <div className="bg-[rgba(212,82,42,0.06)] border border-[var(--pa-accent-border)] rounded-md p-3 flex gap-2.5 items-start text-xs text-[var(--pa-text-secondary)]">
+                    <Info className="h-4 w-4 shrink-0 text-[var(--pa-accent)] mt-0.5" />
                     <span>Demo Mode upgrade active. Submitting this form will bypass actual Razorpay gateways and complete checkout immediately.</span>
                   </div>
 
                   <Button 
                     type="submit" 
-                    className="w-full bg-[#d4522a] hover:bg-[#b03c18] text-white rounded-xl text-sm font-bold h-11 shadow-sm mt-2 cursor-pointer border-none"
+                    className="w-full bg-[var(--pa-accent)] hover:bg-[var(--pa-accent-hover)] text-white rounded-md text-sm font-bold h-11 shadow-sm mt-2 cursor-pointer border-none"
                   >
                     Confirm simulated checkout of ₹{selectedReport.price}
                   </Button>

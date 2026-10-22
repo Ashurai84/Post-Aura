@@ -12,15 +12,22 @@ backend/dist/
 admin/dist/
 
 # Generated docs
-docs/
+docs/*
+!docs/NORTH_STAR.md
+!docs/DESIGN_SYSTEM.md
+!docs/ENGINEERING_PRINCIPLES.md
 
 # Environment variables — never commit secrets
 .env
+.env.*
 .env.local
 frontend/.env
+frontend/.env.*
 frontend/.env.local
 backend/.env
+backend/.env.*
 admin/.env
+admin/.env.*
 
 # macOS
 .DS_Store
@@ -42,4 +49,4 @@ docs/firebase-applet-config.json
 version 2 screenshots/
 "postaura_logo_system (1).html"
 *.html.tmp
-
+*.xlsx

@@ -1,13 +1,25 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 @import "tw-animate-css";
-@import "@fontsource-variable/geist";
+@import "./styles/variables.css";
+@import "./styles/typography.css";
 
 @custom-variant dark (&:is(.dark *));
 
+/* ═══════════════════════════════════════════════════════════
+   POSTAURA DESIGN SYSTEM — Dark Warm Only
+   Brand: Burnt orange #D4522A + dark warm backgrounds
+   Fonts: DM Serif Display (headings) · Outfit (body) · JetBrains Mono (labels)
+   ═══════════════════════════════════════════════════════════ */
+
 @theme inline {
-    --font-heading: var(--font-sans);
-    --font-sans: 'Geist Variable', sans-serif;
+    /* ── Font stacks ────────────────────────────────────────── */
+    --font-heading: 'DM Serif Display', Georgia, 'Times New Roman', serif;
+    --font-serif: 'DM Serif Display', Georgia, 'Times New Roman', serif;
+    --font-sans: 'Outfit', system-ui, -apple-system, sans-serif;
+    --font-mono: 'Geist Mono', 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+
+    /* ── Shadcn compatibility layer ─────────────────────────── */
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -39,171 +51,545 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+
+    /* ── Radius system (4 values only) ──────────────────────── */
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 16px;
+    --radius-xl: 24px;
+    --radius: 10px;
+    --radius-2xl: 24px;
+    --radius-3xl: 24px;
+    --radius-4xl: 24px;
 }
 
+/* ═══════════════════════════════════════════════════════════
+   ROOT TOKENS — Stone Dark Theme
+   ═══════════════════════════════════════════════════════════ */
 :root {
-    --background: oklch(0.96 0.004 286.32);
-    --foreground: oklch(0.24 0.015 285.4);
-    --card: oklch(0.99 0.003 286.3);
-    --card-foreground: oklch(0.24 0.015 285.4);
-    --popover: oklch(0.99 0.003 286.3);
-    --popover-foreground: oklch(0.24 0.015 285.4);
-    --primary: #d4522a;
-    --primary-foreground: oklch(0.99 0.002 286.3);
-    --secondary: oklch(0.93 0.007 286.1);
-    --secondary-foreground: oklch(0.34 0.012 286.8);
-    --muted: oklch(0.94 0.005 286.3);
-    --muted-foreground: oklch(0.58 0.012 286.6);
-    --accent: oklch(0.94 0.008 286.4);
-    --accent-foreground: oklch(0.3 0.012 286.8);
-    --destructive: oklch(0.6 0.21 25.2);
-    --border: oklch(0.89 0.01 286.4);
-    --input: oklch(0.89 0.01 286.4);
-    --ring: #d4522a;
-    --chart-1: oklch(0.72 0.17 289);
-    --chart-2: oklch(0.66 0.12 252);
-    --chart-3: oklch(0.7 0.1 185);
-    --chart-4: oklch(0.74 0.1 65);
-    --chart-5: oklch(0.61 0.18 25);
-    --radius: 0.75rem;
-    --sidebar: oklch(0.98 0.004 286.2);
-    --sidebar-foreground: oklch(0.24 0.015 285.4);
-    --sidebar-primary: #d4522a;
-    --sidebar-primary-foreground: oklch(0.99 0.002 286.3);
-    --sidebar-accent: oklch(0.94 0.009 286.2);
-    --sidebar-accent-foreground: oklch(0.3 0.012 286.8);
-    --sidebar-border: oklch(0.89 0.01 286.4);
-    --sidebar-ring: #d4522a;
+    /* ── PostAura Backgrounds (Dark Stone & Canvas) ──────────── */
+    --pa-bg-base: #0C0A09;          /* warm ink-black / stone-950 */
+    --pa-bg-raised: #1c1917;        /* stone-900 */
+    --pa-bg-overlay: #292524;       /* stone-800 */
+    --pa-bg-sunken: #0c0a09;        /* stone-950 */
+    --pa-bg-elevated: #1c1917;      /* stone-900 */
+
+    /* ── PostAura Text (Light on Dark) ──────────────────────── */
+    --pa-text-primary: #f5f5f4;     /* stone-100 */
+    --pa-text-secondary: #d6d3d1;   /* stone-300 */
+    --pa-text-tertiary: #a8a29e;    /* stone-400 */
+    --pa-text-disabled: #57534e;    /* stone-600 */
+
+    /* ── PostAura Accent (Burnt Orange / Ember) ─────────────── */
+    --pa-accent: #CE5027;
+    --pa-accent-hover: #B74E24;
+    --pa-accent-subtle: rgba(206, 80, 39, 0.15);
+    --pa-accent-border: rgba(206, 80, 39, 0.35);
+    --pa-accent-glow: rgba(206, 80, 39, 0.12);
+
+    /* ── PostAura Borders (Dark Stone) ──────────────────────── */
+    --pa-border: #292524;           /* stone-800 */
+    --pa-border-strong: #44403c;    /* stone-700 */
+
+    /* ── PostAura Status ────────────────────────────────────── */
+    --pa-success: #10B981;
+    --pa-warning: #F59E0B;
+    --pa-error: #EF4444;
+
+    /* ── PostAura Radius ────────────────────────────────────── */
+    --pa-radius-sm: 8px;
+    --pa-radius-md: 12px;
+    --pa-radius-lg: 16px;
+    --pa-radius-xl: 24px;
+
+    /* ── PostAura Shadows ───────────────────────────────────── */
+    --pa-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
+    --pa-shadow-md: 0 4px 16px -2px rgba(0, 0, 0, 0.4), 0 2px 6px -1px rgba(0, 0, 0, 0.2);
+    --pa-shadow-lg: 0 20px 40px -4px rgba(0, 0, 0, 0.5), 0 8px 16px -2px rgba(0, 0, 0, 0.3);
+
+    /* ── PostAura Typography Scale ──────────────────────────── */
+    --pa-text-xs: 11px;
+    --pa-lh-xs: 1.4;
+    --pa-text-sm: 13px;
+    --pa-lh-sm: 1.5;
+    --pa-text-base: 15px;
+    --pa-lh-base: 1.65;
+    --pa-text-md: 17px;
+    --pa-lh-md: 1.6;
+    --pa-text-lg: 22px;
+    --pa-lh-lg: 1.35;
+    --pa-text-xl: 28px;
+    --pa-lh-xl: 1.25;
+    --pa-text-2xl: 40px;
+    --pa-lh-2xl: 1.12;
+    --pa-text-3xl: 56px;
+    --pa-lh-3xl: 1.08;
+
+    /* ── Shadcn Variable Mapping → PostAura Tokens ──────────── */
+    --background: var(--pa-bg-base);
+    --foreground: var(--pa-text-primary);
+    --card: var(--pa-bg-raised);
+    --card-foreground: var(--pa-text-primary);
+    --popover: var(--pa-bg-overlay);
+    --popover-foreground: var(--pa-text-primary);
+    --primary: var(--pa-accent);
+    --primary-foreground: #FFFFFF;
+    --secondary: #292524;
+    --secondary-foreground: var(--pa-text-primary);
+    --muted: #292524;
+    --muted-foreground: var(--pa-text-secondary);
+    --accent: var(--pa-accent-subtle);
+    --accent-foreground: var(--pa-accent);
+    --destructive: var(--pa-error);
+    --border: var(--pa-border);
+    --input: var(--pa-border);
+    --ring: var(--pa-accent);
+    --chart-1: var(--pa-accent);
+    --chart-2: var(--pa-text-secondary);
+    --chart-3: var(--pa-text-tertiary);
+    --chart-4: var(--pa-bg-elevated);
+    --chart-5: var(--pa-bg-overlay);
+    --sidebar: var(--pa-bg-raised);
+    --sidebar-foreground: var(--pa-text-primary);
+    --sidebar-primary: var(--pa-accent);
+    --sidebar-primary-foreground: #FFFFFF;
+    --sidebar-accent: #292524;
+    --sidebar-accent-foreground: var(--pa-text-primary);
+    --sidebar-border: var(--pa-border);
+    --sidebar-ring: var(--pa-accent);
+
+    color-scheme: dark;
 }
 
-.dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: #d4522a;
-    --primary-foreground: oklch(0.145 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.6 0.15 264.376);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.6 0.15 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.6 0.15 264.376);
-}
-
+/* ═══════════════════════════════════════════════════════════
+   BASE LAYER
+   ═══════════════════════════════════════════════════════════ */
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
+    * {
+        @apply border-border outline-ring/50;
     }
-  body {
-    @apply bg-background text-foreground;
+    body {
+        background: var(--pa-bg-base);
+        color: var(--pa-text-primary);
+        font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+        font-weight: 300;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
     }
-  html {
-    @apply font-sans;
+    html {
+        @apply font-sans;
+    }
+
+    /* ── Typography defaults ────────────────────────────────── */
+    h1, h2, h3 {
+        font-family: 'DM Serif Display', Georgia, serif;
+        font-style: italic;
+        font-weight: 400;
+        color: var(--pa-text-primary);
     }
 }
 
+/* ═══════════════════════════════════════════════════════════
+   UTILITY LAYER — PostAura Specific
+   ═══════════════════════════════════════════════════════════ */
 @layer utilities {
-  .ambient-orb {
-    position: absolute;
-    border-radius: 999px;
-    filter: blur(64px);
-    opacity: 0.66;
-    pointer-events: none;
-    animation: float-orb 14s ease-in-out infinite;
-    will-change: transform, opacity;
-    z-index: 0;
-  }
+    /* ── Section label (JetBrains Mono uppercase) ───────────── */
+    .pa-section-label {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 9px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--pa-text-tertiary);
+    }
 
-  .premium-action-card {
-    border: 1px solid transparent;
-    background:
-      linear-gradient(hsl(var(--card)), hsl(var(--card))) padding-box,
-      linear-gradient(130deg, rgba(99, 102, 241, 0.25), rgba(16, 185, 129, 0.22), rgba(244, 114, 182, 0.22)) border-box;
-    transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.2) inset;
-  }
+    /* ── Card: Default ──────────────────────────────────────── */
+    .pa-card {
+        background: var(--pa-bg-raised);
+        border: 0.5px solid var(--pa-border);
+        border-radius: var(--pa-radius-lg);
+        padding: 24px;
+    }
 
-  .premium-action-card:hover {
-    transform: translateY(-2px) scale(1.01);
-    box-shadow: 0 18px 38px -22px rgba(79, 70, 229, 0.45);
-  }
+    .pa-card-interactive {
+        background: var(--pa-bg-raised);
+        border: 0.5px solid var(--pa-border);
+        border-radius: var(--pa-radius-lg);
+        padding: 24px;
+        transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+    }
 
-  .premium-cta {
-    background: linear-gradient(90deg, #d4522a 0%, #e06843 45%, #f28b6d 100%);
-    box-shadow: 0 12px 28px -16px rgba(212, 82, 42, 0.8);
-    transition: transform 180ms ease, box-shadow 180ms ease, opacity 180ms ease;
-  }
+    .pa-card-interactive:hover {
+        border-color: var(--pa-accent-border);
+        transform: translateY(-2px);
+        box-shadow: var(--pa-shadow-sm);
+    }
 
-  .premium-cta:hover {
-    transform: translateY(-1px) scale(1.01);
-    box-shadow: 0 20px 40px -20px rgba(212, 82, 42, 0.9);
-    opacity: 0.98;
-  }
+    /* ── Card: Elevated (featured/hero) ─────────────────────── */
+    .pa-card-elevated {
+        background: var(--pa-bg-overlay);
+        border: 0.5px solid var(--pa-border-strong);
+        border-radius: var(--pa-radius-xl);
+        padding: 32px;
+        box-shadow: var(--pa-shadow-md);
+    }
 
-  .premium-panel {
-    background: linear-gradient(180deg, rgba(245,245,248,0.95), rgba(242,242,246,0.92));
-    backdrop-filter: blur(8px);
-    border: 1px solid rgba(189, 191, 205, 0.65);
-    box-shadow: 0 22px 44px -34px rgba(24, 26, 37, 0.45);
-  }
+    /* ── Divider ────────────────────────────────────────────── */
+    .pa-divider {
+        height: 0.5px;
+        background: var(--pa-border);
+        border: none;
+    }
 
-  .v2-topbar {
-    background: linear-gradient(180deg, #1a1615 0%, #261f1e 100%);
-    border-bottom: 1px solid rgba(212, 82, 42, 0.25);
-  }
+    /* ── Badge / Tag ────────────────────────────────────────── */
+    .pa-badge {
+        border-radius: var(--pa-radius-sm);
+        padding: 2px 8px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        background: var(--pa-bg-overlay);
+        color: var(--pa-text-tertiary);
+    }
 
-  .v2-surface {
-    background: #f2f2f4;
-  }
+    .pa-badge-accent {
+        border-radius: var(--pa-radius-sm);
+        padding: 2px 8px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        background: var(--pa-accent-subtle);
+        color: var(--pa-accent);
+        border: 0.5px solid var(--pa-accent-border);
+    }
 
-  .v2-sidebar {
-    background: #f5f5f7;
-    border-right: 1px solid rgba(191, 194, 206, 0.85);
-  }
+    .pa-badge-success {
+        border-radius: var(--pa-radius-sm);
+        padding: 2px 8px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        background: rgba(59, 109, 17, 0.1);
+        color: var(--pa-success);
+    }
+
+    /* ── Input base (for inline use) ────────────────────────── */
+    .pa-input {
+        background: var(--pa-bg-sunken);
+        border: 0.5px solid var(--pa-border);
+        border-radius: var(--pa-radius-md);
+        padding: 12px 16px;
+        font-family: 'Outfit', sans-serif;
+        font-weight: 300;
+        font-size: var(--pa-text-base);
+        line-height: var(--pa-lh-base);
+        color: var(--pa-text-primary);
+        outline: none;
+        transition: border-color 0.15s ease;
+    }
+
+    .pa-input::placeholder {
+        color: var(--pa-text-tertiary);
+    }
+
+    .pa-input:focus {
+        border-color: var(--pa-accent-border);
+    }
+
+    /* ── Button: Primary ────────────────────────────────────── */
+    .pa-btn-primary {
+        background: var(--pa-accent);
+        color: #FFFFFF;
+        font-family: 'Outfit', sans-serif;
+        font-weight: 600;
+        font-size: 14px;
+        padding: 12px 28px;
+        border-radius: var(--pa-radius-md);
+        border: none;
+        box-shadow: none;
+        cursor: pointer;
+        transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    .pa-btn-primary:hover {
+        background: var(--pa-accent-hover);
+        transform: translateY(-1px);
+    }
+
+    .pa-btn-primary:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    /* ── Button: Ghost/Secondary ────────────────────────────── */
+    .pa-btn-ghost {
+        background: transparent;
+        border: 0.5px solid var(--pa-border-strong);
+        color: var(--pa-text-secondary);
+        font-family: 'Outfit', sans-serif;
+        font-weight: 400;
+        font-size: 14px;
+        padding: 10px 20px;
+        border-radius: var(--pa-radius-md);
+        cursor: pointer;
+        transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .pa-btn-ghost:hover {
+        border-color: var(--pa-accent-border);
+        color: var(--pa-text-primary);
+    }
+
+    /* ── Button: Danger ─────────────────────────────────────── */
+    .pa-btn-danger {
+        background: rgba(163, 45, 45, 0.08);
+        border: 0.5px solid rgba(163, 45, 45, 0.2);
+        color: var(--pa-error);
+        font-family: 'Outfit', sans-serif;
+        font-weight: 400;
+        font-size: 14px;
+        padding: 10px 20px;
+        border-radius: var(--pa-radius-md);
+        cursor: pointer;
+        transition: background 0.15s ease;
+    }
+
+    .pa-btn-danger:hover {
+        background: rgba(163, 45, 45, 0.14);
+    }
+
+    /* ── Ambient orb (preserved, reduced opacity) ───────────── */
+    .ambient-orb {
+        position: absolute;
+        border-radius: 999px;
+        filter: blur(64px);
+        opacity: 0.35;
+        pointer-events: none;
+        animation: float-orb 14s ease-in-out infinite;
+        will-change: transform, opacity;
+        z-index: 0;
+    }
+
+    /* ── Option 1: Amber Breath (Living Hero Glow) ───────────── */
+    .amber-breath {
+        position: absolute;
+        border-radius: 9999px;
+        filter: blur(90px);
+        pointer-events: none;
+        animation: amber-breath-cycle 6s ease-in-out infinite;
+        will-change: transform, opacity;
+        z-index: 0;
+    }
 }
 
+/* ═══════════════════════════════════════════════════════════
+   KEYFRAMES
+   ═══════════════════════════════════════════════════════════ */
 @keyframes float-orb {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-    opacity: 0.58;
-  }
-  50% {
-    transform: translate3d(0, -16px, 0) scale(1.06);
-    opacity: 0.72;
-  }
+    0%, 100% {
+        transform: translate3d(0, 0, 0) scale(1);
+        opacity: 0.28;
+    }
+    50% {
+        transform: translate3d(0, -16px, 0) scale(1.06);
+        opacity: 0.4;
+    }
+}
+
+@keyframes amber-breath-cycle {
+    0%, 100% {
+        transform: translate3d(-50%, 0, 0) scale(0.92);
+        opacity: 0.55;
+    }
+    50% {
+        transform: translate3d(-50%, -14px, 0) scale(1.08);
+        opacity: 0.95;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ambient-orb {
-    animation: none !important;
-    transform: none !important;
-  }
+    .ambient-orb,
+    .amber-breath {
+        animation: none !important;
+        transform: translate3d(-50%, 0, 0) scale(1) !important;
+        opacity: 0.7 !important;
+    }
 }
+
+/* ═══════════════════════════════════════════════════════════
+   DESIGN SYSTEM UTILITIES & EDITORIAL CLASSES
+   ═══════════════════════════════════════════════════════════ */
+.text-display-xl {
+    font-family: 'DM Serif Display', Georgia, serif;
+    font-size: clamp(48px, 6.5vw, 92px) !important;
+    line-height: 0.95 !important;
+    letter-spacing: -0.03em !important;
+    font-style: italic !important;
+    font-weight: 400 !important;
+}
+
+.text-display-l {
+    font-family: 'DM Serif Display', Georgia, serif;
+    font-size: clamp(36px, 5vw, 60px) !important;
+    line-height: 0.95 !important;
+    letter-spacing: -0.02em !important;
+    font-style: italic !important;
+    font-weight: 400 !important;
+}
+
+.text-heading-xl {
+    font-family: 'DM Serif Display', Georgia, serif;
+    font-size: clamp(32px, 4vw, 64px) !important;
+    line-height: 1.0 !important;
+    font-style: italic !important;
+    font-weight: 400 !important;
+}
+
+.text-heading-lg {
+    font-family: 'DM Serif Display', Georgia, serif;
+    font-size: clamp(24px, 3vw, 36px) !important;
+    line-height: 1.1 !important;
+    font-style: italic !important;
+    font-weight: 400 !important;
+}
+
+.text-body-l {
+    font-size: clamp(18px, 2.2vw, 22px) !important;
+    line-height: 1.75 !important;
+    font-weight: 450 !important;
+}
+
+.text-body {
+    font-size: clamp(15px, 1.8vw, 18px) !important;
+    line-height: 1.65 !important;
+    font-weight: 300 !important;
+}
+
+.text-caption {
+    font-size: 13px !important;
+    line-height: 1.5 !important;
+    font-weight: 400 !important;
+}
+
+.text-mono-label {
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 12px !important;
+    letter-spacing: 0.25em !important;
+    text-transform: uppercase !important;
+    font-weight: 500 !important;
+}
+
+/* Subtle editorial background grid */
+.editorial-grid {
+    background-size: 60px 60px;
+    background-image: 
+        linear-gradient(to right, rgba(206, 80, 39, 0.02) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(206, 80, 39, 0.02) 1px, transparent 1px);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   POST BODY TYPOGRAPHY & CONTRAST (Warm Neutral #D6D0CA)
+   ═══════════════════════════════════════════════════════════ */
+.post-body-content {
+    color: #D6D0CA !important;
+    font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+    font-size: 17px;
+    line-height: 1.75;
+    font-weight: 350;
+    --tw-prose-body: #D6D0CA;
+    --tw-prose-headings: #F5F5F4;
+    --tw-prose-lead: #D6D0CA;
+    --tw-prose-links: #D4522A;
+    --tw-prose-bold: #F5F5F4;
+    --tw-prose-counters: #A8A29E;
+    --tw-prose-bullets: #D4522A;
+    --tw-prose-hr: #292524;
+    --tw-prose-quotes: #F5F5F4;
+    --tw-prose-quote-borders: #D4522A;
+    --tw-prose-captions: #A8A29E;
+    --tw-prose-code: #F5F5F4;
+}
+
+.post-body-content p {
+    color: #D6D0CA !important;
+    font-size: 16px;
+    line-height: 1.75;
+    margin-bottom: 1.15em;
+}
+
+@media (min-width: 768px) {
+    .post-body-content p {
+        font-size: 17px;
+    }
+}
+
+.post-body-content p:last-child {
+    margin-bottom: 0;
+}
+
+.post-body-content strong,
+.post-body-content b {
+    color: #F5F5F4 !important;
+    font-weight: 600;
+}
+
+.post-body-content em,
+.post-body-content i {
+    color: #E7E2DF !important;
+    font-style: italic;
+}
+
+.post-body-content a {
+    color: #D4522A !important;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    transition: color 0.15s ease;
+}
+
+.post-body-content a:hover {
+    color: #E0673F !important;
+}
+
+.post-body-content ul,
+.post-body-content ol {
+    margin-top: 0.75em;
+    margin-bottom: 0.75em;
+    padding-left: 1.5em;
+    color: #D6D0CA !important;
+}
+
+.post-body-content li {
+    margin-top: 0.35em;
+    margin-bottom: 0.35em;
+    line-height: 1.75;
+    color: #D6D0CA !important;
+}
+
+.post-body-content blockquote {
+    border-left: 3px solid #D4522A;
+    padding-left: 1rem;
+    margin-top: 1rem;
+    margin-bottom: 1rem;
+    color: #E7E2DF !important;
+    font-style: italic;
+}
+
+.post-body-content code {
+    color: #F5F5F4 !important;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid #292524;
+    border-radius: 4px;
+    padding: 0.15em 0.4em;
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+}
+
+.post-body-content ::selection {
+    background-color: rgba(212, 82, 42, 0.35);
+    color: #FFFFFF;
+}
+
+

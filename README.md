@@ -32,7 +32,7 @@
 
 ## 🚀 What is PostAura?
 
-PostAura is a full-stack AI workspace that helps professionals, founders, and students **consistently publish high-quality LinkedIn content** without the writer's block. Dump your raw thoughts, pick your audience, and let Gemini 2.5 Flash craft an authentic post that sounds *exactly* like you — complete with an AI-generated image.
+PostAura is a full-stack AI workspace that helps professionals, founders, and students **consistently publish high-quality LinkedIn content** without the writer's block. Dump your raw thoughts, pick your audience, and let Gemini 2.5 Flash craft an authentic post that sounds *exactly* like you.
 
 ---
 
@@ -42,7 +42,6 @@ PostAura is a full-stack AI workspace that helps professionals, founders, and st
 |---|---|
 | 🎯 **Audience Targeting** | Tailor your tone for **Students**, **CEOs**, **Founders**, or a **General** audience with one click |
 | 🤖 **AI Post Generation** | Powered by **Google Gemini 2.5 Flash** — produces authentic, high-engagement content from your raw notes |
-| 🖼️ **AI Image Generation** | Auto-generate custom, high-res visuals that perfectly match your post's vibe |
 | 📅 **Smart Scheduling** | Get smart suggestions on the best posting times for your selected audience |
 | 🔥 **Consistency Engine** | Track your weekly posting goal and keep your streak alive |
 | 📊 **Performance Reviews** | Get prompted to review post performance 24 hours after copying to LinkedIn |
@@ -92,7 +91,7 @@ PostAura is a full-stack AI workspace that helps professionals, founders, and st
 post-aura/
 ├── frontend/          # React + Vite + Firebase SPA
 │   └── src/
-│       ├── components/    # Editor, Sidebar, LandingPage, ImageGenerator…
+│       ├── components/    # Editor, Sidebar, LandingPage, CalendarPage…
 │       ├── firebase.ts    # Firebase client init
 │       └── types.ts       # Shared TypeScript types
 ├── backend/           # Express + TypeScript API
@@ -193,7 +192,7 @@ Push to your connected branch and Render will automatically build and deploy all
 1. Brain Dump  →  Paste your raw thoughts or notes into the editor
 2. Target      →  Pick your audience (Students / CEOs / Founders / General)
 3. Generate    →  Gemini 2.5 Flash crafts an authentic, engaging post
-4. Enhance     →  Add an AI-generated image with one click
+4. Polish      →  Refine with AI hook options and hashtags
 5. Ship        →  Copy to LinkedIn; PostAura reminds you to log your performance 24h later
 ```
 
@@ -201,9 +200,7 @@ Push to your connected branch and Render will automatically build and deploy all
 
 ## 📬 Contact
 
-Have feedback or want to collaborate?
-
-[![Email](https://img.shields.io/badge/Email-raia40094%40gmail.com-EA4335?style=flat-square&logo=gmail&logoColor=white)](mailto:raia40094@gmail.com)
+Reach out to the team at [hello@postaura.dev](mailto:hello@postaura.dev) or open a GitHub issue.
 
 ---
 

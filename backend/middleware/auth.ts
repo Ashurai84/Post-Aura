@@ -60,11 +60,13 @@ export function requireAdminEmail(req: AuthRequest, res: Response, next: NextFun
     .map((e: string) => e.trim().toLowerCase())
     .filter(Boolean);
 
+  const maskedEmail = email.replace(/(.{2}).+(@.+)/, "$1***$2");
+
   // Allow only if it's in the env list
   if (!ADMIN_EMAILS.includes(email)) {
     // ✅ SECURITY: Log unauthorized access attempt
     const auditLog = {
-      email,
+      email: maskedEmail,
       action: req.path,
       timestamp: Date.now(),
       userAgent: req.get('user-agent') || 'unknown',
@@ -72,14 +74,14 @@ export function requireAdminEmail(req: AuthRequest, res: Response, next: NextFun
       allowed: false,
     };
     
-    console.warn(`[SECURITY] Unauthorized admin access attempt: ${JSON.stringify(auditLog)}`);
+    console.warn(`[SECURITY] Unauthorized admin access attempt: ${maskedEmail}`);
     
     return res.status(403).json({ error: "Access denied. Admin only." });
   }
 
   // ✅ SECURITY: Attach audit log context for successful admin requests
   const auditLog = {
-    email,
+    email: maskedEmail,
     action: req.path,
     timestamp: Date.now(),
     userAgent: req.get('user-agent') || 'unknown',
@@ -90,7 +92,7 @@ export function requireAdminEmail(req: AuthRequest, res: Response, next: NextFun
   req.auditLog = auditLog;
 
   // Log successful admin access
-  console.log(`[AUDIT] Admin action: ${email} | ${req.method} ${req.path} | IP: ${req.ip}`);
+  console.log(`[AUDIT] Admin action: ${maskedEmail} | ${req.method} ${req.path} | IP: ${req.ip}`);
 
   next();
 }

@@ -77,7 +77,7 @@ function sanitizeValue(value: any): any {
   return value;
 }
 
-export function sanitizeResponse(req: Request, res: Response, next: NextFunction): void {
+export function sanitizeResponse(_req: Request, res: Response, next: NextFunction): void {
   // Store original json method
   const originalJson = res.json.bind(res);
 

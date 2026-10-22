@@ -53,7 +53,7 @@ export function TrialCountdown({ user, isPro = false }: { user: User | null | un
   if (!timeLeft) return null;
 
   return (
-    <p className="text-sm font-semibold text-amber-200 border border-amber-200/35 bg-amber-400/10 px-5 py-1.5 rounded-full tracking-wide">
+    <p className="text-xs font-mono font-medium text-[var(--pa-accent)] border-[0.5px] border-[var(--pa-accent)]/20 bg-[var(--pa-accent)]/5 px-4 py-1.5 rounded-full tracking-wider">
       EXPIRES IN {timeLeft.d}D {timeLeft.h}H {timeLeft.m}M {timeLeft.s}S
     </p>
   );

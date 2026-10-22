@@ -78,7 +78,7 @@ export function ConnectLinkedInButton() {
   if (isConnected) {
     return (
       <div className="flex items-center gap-3">
-        <span className="text-emerald-600 text-sm font-medium flex items-center gap-1.5 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200">
+        <span className="text-[var(--pa-success)] text-xs font-semibold flex items-center gap-1.5 bg-[rgba(59,109,17,0.06)] px-3 py-1.5 rounded-[var(--pa-radius-sm)] border-[0.5px] border-[rgba(59,109,17,0.2)] font-mono uppercase tracking-wider">
           <CheckCircle2 className="w-4 h-4" /> Connected
         </span>
         <Button 
@@ -86,11 +86,11 @@ export function ConnectLinkedInButton() {
           variant="outline"
           size="sm"
           disabled={loading}
-          className="text-muted-foreground hover:text-red-600 hover:border-red-200 hover:bg-red-50 rounded-xl transition-colors"
+          className="text-[var(--pa-text-secondary)] hover:text-[var(--pa-error)] hover:border-[var(--pa-error)]/20 hover:bg-[var(--pa-error)]/5 rounded-[var(--pa-radius-md)] border-[0.5px] border-[var(--pa-border-strong)] transition-colors cursor-pointer"
         >
           {loading ? "Unlinking..." : "Unlink"}
         </Button>
-        {error && <p className="text-red-500 text-xs">{error}</p>}
+        {error && <p className="text-[var(--pa-error)] text-xs">{error}</p>}
       </div>
     );
   }
@@ -100,13 +100,13 @@ export function ConnectLinkedInButton() {
       <Button 
         onClick={handleConnect} 
         disabled={loading}
-        className="bg-[#0A66C2] hover:bg-[#004182] text-white rounded-xl shadow-sm hover:shadow transition-all"
+        className="bg-[#0A66C2] hover:bg-[#004182] text-white rounded-[var(--pa-radius-md)] shadow-[var(--pa-shadow-sm)] hover:shadow-md transition-all cursor-pointer"
         size="sm"
       >
         {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Link2 className="w-4 h-4 mr-2" />}
         Connect LinkedIn
       </Button>
-      {error && <p className="text-red-500 text-xs">{error}</p>}
+      {error && <p className="text-[var(--pa-error)] text-xs">{error}</p>}
     </div>
   );
 }

@@ -13,9 +13,7 @@ import {
   Compass, 
   Smile, 
   Briefcase, 
-  Target, 
   Loader2, 
-  AlertCircle,
   ThumbsUp,
   MessageSquare,
   Share2,
@@ -129,7 +127,6 @@ export function OnboardingPage({ user, onComplete }: OnboardingPageProps) {
   // Preview step state
   const [previewContent, setPreviewContent] = useState("");
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
-  const [previewError, setPreviewError] = useState("");
 
   // DB Sync state
   const [isFinalizing, setIsFinalizing] = useState(false);
@@ -141,7 +138,7 @@ export function OnboardingPage({ user, onComplete }: OnboardingPageProps) {
         particleCount: 150,
         spread: 80,
         origin: { y: 0.5 },
-        colors: ["#E56A2E", "#ffffff", "#ffbe9e"]
+        colors: ["#D4522A", "#ffffff", "#ffbe9e"]
       });
       
       const interval = setInterval(() => {
@@ -150,14 +147,14 @@ export function OnboardingPage({ user, onComplete }: OnboardingPageProps) {
           angle: 60,
           spread: 55,
           origin: { x: 0 },
-          colors: ["#E56A2E", "#ffffff"]
+          colors: ["#D4522A", "#ffffff"]
         });
         confetti({
           particleCount: 50,
           angle: 120,
           spread: 55,
           origin: { x: 1 },
-          colors: ["#E56A2E", "#ffffff"]
+          colors: ["#D4522A", "#ffffff"]
         });
       }, 1000);
 
@@ -168,7 +165,6 @@ export function OnboardingPage({ user, onComplete }: OnboardingPageProps) {
   // Generate LinkedIn preview based on user options
   const generatePreview = async () => {
     setIsPreviewLoading(true);
-    setPreviewError("");
     
     const primaryTopic = selectedTopics[0] || "Startups";
     const mappedTone = `${selectedStyle} style, ${selectedEnergy.toLowerCase()} tone, with ${emojiLevel.toLowerCase()} emoji usage`;
@@ -447,21 +443,21 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
   const progressPercent = currentStep === 1 ? 0 : Math.round(((currentStep - 1) / 5) * 100);
 
   return (
-    <div className="fixed inset-0 bg-zinc-950 text-zinc-50 flex flex-col z-50 select-none overflow-y-auto">
+    <div className="fixed inset-0 bg-[var(--pa-bg-base)] text-[var(--pa-text-primary)] flex flex-col z-50 select-none overflow-y-auto">
       {/* Background Orbs */}
-      <div className="absolute top-[-15%] left-[-15%] w-[600px] h-[600px] rounded-full bg-[#E56A2E]/8 blur-[130px] pointer-events-none" />
-      <div className="absolute bottom-[-15%] right-[-15%] w-[600px] h-[600px] rounded-full bg-[#E56A2E]/4 blur-[160px] pointer-events-none" />
+      <div className="absolute top-[-15%] left-[-15%] w-[600px] h-[600px] rounded-full bg-[#D4522A]/8 blur-[130px] pointer-events-none" />
+      <div className="absolute bottom-[-15%] right-[-15%] w-[600px] h-[600px] rounded-full bg-[#D4522A]/4 blur-[160px] pointer-events-none" />
 
       {/* Top Header & Lightweight Progress */}
       {currentStep > 1 && currentStep < 7 && (
         <div className="w-full max-w-4xl mx-auto px-6 pt-8 flex items-center justify-between z-10 shrink-0">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold tracking-wider uppercase text-[#E56A2E]">Calibration</span>
-            <span className="text-xs text-zinc-500">Step {currentStep - 1} of 5</span>
+            <span className="text-sm font-semibold tracking-wider uppercase text-[#D4522A]">Calibration</span>
+            <span className="text-xs text-[var(--pa-text-primary)]0">Step {currentStep - 1} of 5</span>
           </div>
-          <div className="w-48 h-1 bg-zinc-800 rounded-full overflow-hidden">
+          <div className="w-48 h-1 bg-[var(--pa-bg-overlay)] rounded-full overflow-hidden">
             <motion.div 
-              className="h-full bg-[#E56A2E]" 
+              className="h-full bg-[#D4522A]" 
               initial={{ width: 0 }}
               animate={{ width: `${progressPercent}%` }}
               transition={{ duration: 0.3 }}
@@ -482,25 +478,25 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
               transition={{ duration: 0.4 }}
               className="w-full max-w-2xl text-center flex flex-col items-center py-8"
             >
-              <div className="size-16 rounded-2xl bg-zinc-900 border border-zinc-800/80 flex items-center justify-center mb-8 shadow-[0_0_30px_rgba(229,106,46,0.1)]">
-                <Sparkles className="size-8 text-[#E56A2E]" />
+              <div className="size-16 rounded-[var(--pa-radius-lg)] bg-[var(--pa-bg-raised)] border border-[0.5px] border-[var(--pa-border)]/80 flex items-center justify-center mb-8 shadow-[0_0_30px_rgba(212,82,42,0.1)]">
+                <Sparkles className="size-8 text-[#D4522A]" />
               </div>
               <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-white max-w-xl leading-tight">
                 Let’s make PostAura <br />
-                <span className="bg-gradient-to-r from-white via-zinc-100 to-[#E56A2E] bg-clip-text text-transparent">feel like you.</span>
+                <span className="bg-gradient-to-r from-white via-zinc-100 to-[#D4522A] bg-clip-text text-transparent">feel like you.</span>
               </h1>
-              <p className="mt-4 text-zinc-400 text-lg max-w-md">
+              <p className="mt-4 text-[var(--pa-text-secondary)] text-lg max-w-md">
                 We’ll personalize your AI writing experience in under a minute.
               </p>
 
               {/* Emotional Brand Statement */}
-              <div className="mt-10 px-6 py-4 rounded-2xl bg-zinc-900/40 border border-zinc-900 backdrop-blur-md max-w-md shadow-inner text-zinc-300 text-sm leading-relaxed italic">
+              <div className="mt-10 px-6 py-4 rounded-[var(--pa-radius-lg)] bg-[var(--pa-bg-raised)]/40 border border-zinc-900 backdrop-blur-md max-w-md shadow-inner text-[var(--pa-text-primary)] text-sm leading-relaxed italic">
                 "PostAura learns how you think, so posting feels effortless."
               </div>
 
               <button
                 onClick={handleNext}
-                className="mt-10 group flex items-center gap-2 px-8 py-3.5 rounded-xl bg-[#E56A2E] hover:bg-[#c9531d] text-white font-semibold shadow-lg shadow-[#E56A2E]/25 transition-all hover:scale-[1.02]"
+                className="mt-10 group flex items-center gap-2 px-8 py-3.5 rounded-[var(--pa-radius-md)] bg-[#D4522A] hover:bg-[var(--pa-accent-hover)] text-white font-semibold shadow-lg shadow-[#D4522A]/25 transition-all hover:scale-[1.02]"
               >
                 Let’s begin
                 <ArrowRight className="size-4 group-hover:translate-x-0.5 transition-transform" />
@@ -518,7 +514,7 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
               className="w-full max-w-3xl flex flex-col items-center py-6"
             >
               <h2 className="text-3xl font-bold text-white text-center">What topics do you usually talk about?</h2>
-              <p className="mt-2 text-zinc-400 text-sm text-center max-w-md">This helps PostAura suggest better hooks and ideas.</p>
+              <p className="mt-2 text-[var(--pa-text-secondary)] text-sm text-center max-w-md">This helps PostAura suggest better hooks and ideas.</p>
               
               <div className="mt-8 grid grid-cols-2 md:grid-cols-3 gap-3 w-full px-2">
                 {TOPICS.map((topic) => {
@@ -528,15 +524,15 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
                       key={topic.id}
                       onClick={() => handleTopicToggle(topic.id)}
                       className={cn(
-                        "flex items-center justify-between p-4 rounded-xl border text-left transition-all duration-200 select-none",
+                        "flex items-center justify-between p-4 rounded-[var(--pa-radius-md)] border text-left transition-all duration-200 select-none",
                         isSelected 
-                          ? "border-[#E56A2E] bg-zinc-900/60 text-white shadow-[0_0_15px_rgba(229,106,46,0.1)]" 
-                          : "border-zinc-800 bg-zinc-900/20 text-zinc-400 hover:border-zinc-700 hover:bg-zinc-900/40"
+                          ? "border-[#D4522A] bg-[var(--pa-bg-raised)]/60 text-white shadow-[0_0_15px_rgba(212,82,42,0.1)]" 
+                          : "border-[0.5px] border-[var(--pa-border)] bg-[var(--pa-bg-raised)]/20 text-[var(--pa-text-secondary)] hover:border-[0.5px] border-[var(--pa-border-strong)] hover:bg-[var(--pa-bg-raised)]/40"
                       )}
                     >
                       <span className="text-sm font-medium">{topic.label}</span>
                       {isSelected && (
-                        <div className="size-4 rounded-full bg-[#E56A2E] flex items-center justify-center shrink-0 ml-2">
+                        <div className="size-4 rounded-full bg-[#D4522A] flex items-center justify-center shrink-0 ml-2">
                           <Check className="size-2.5 text-white" strokeWidth={3} />
                         </div>
                       )}
@@ -548,7 +544,7 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
               <div className="mt-10 flex gap-4 w-full justify-between items-center max-w-md px-4">
                 <button
                   onClick={handleBack}
-                  className="flex items-center gap-2 text-zinc-500 hover:text-zinc-300 font-medium transition-colors"
+                  className="flex items-center gap-2 text-[var(--pa-text-primary)]0 hover:text-[var(--pa-text-primary)] font-medium transition-colors"
                 >
                   <ArrowLeft className="size-4" /> Back
                 </button>
@@ -556,10 +552,10 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
                   onClick={handleNext}
                   disabled={selectedTopics.length === 0}
                   className={cn(
-                    "flex items-center gap-2 px-6 py-2.5 rounded-xl font-semibold shadow-md transition-all",
+                    "flex items-center gap-2 px-6 py-2.5 rounded-[var(--pa-radius-md)] font-semibold shadow-md transition-all",
                     selectedTopics.length > 0
-                      ? "bg-white text-zinc-950 hover:bg-zinc-100 hover:scale-[1.01]"
-                      : "bg-zinc-800 text-zinc-600 pointer-events-none"
+                      ? "bg-white text-[var(--pa-text-primary)] hover:bg-[var(--pa-bg-overlay)] hover:scale-[1.01]"
+                      : "bg-[var(--pa-bg-overlay)] text-[var(--pa-text-disabled)] pointer-events-none"
                   )}
                 >
                   Continue <ArrowRight className="size-4" />
@@ -578,7 +574,7 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
               className="w-full max-w-4xl flex flex-col items-center py-4"
             >
               <h2 className="text-3xl font-bold text-white text-center">How do you like to sound?</h2>
-              <p className="mt-2 text-zinc-400 text-sm text-center max-w-md">Each style has a unique hook structure and storytelling flow.</p>
+              <p className="mt-2 text-[var(--pa-text-secondary)] text-sm text-center max-w-md">Each style has a unique hook structure and storytelling flow.</p>
 
               <div className="mt-8 flex flex-col md:flex-row gap-6 w-full px-4 items-stretch">
                 {/* Options List */}
@@ -591,24 +587,24 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
                         key={style.id}
                         onClick={() => setSelectedStyle(style.id)}
                         className={cn(
-                          "w-full flex items-start gap-4 p-4 rounded-xl border text-left transition-all duration-200",
+                          "w-full flex items-start gap-4 p-4 rounded-[var(--pa-radius-md)] border text-left transition-all duration-200",
                           isSelected 
-                            ? "border-[#E56A2E] bg-zinc-900/60 text-white shadow-[0_0_15px_rgba(229,106,46,0.08)]" 
-                            : "border-zinc-800 bg-zinc-900/20 text-zinc-400 hover:border-zinc-700 hover:bg-zinc-900/35"
+                            ? "border-[#D4522A] bg-[var(--pa-bg-raised)]/60 text-white shadow-[0_0_15px_rgba(212,82,42,0.08)]" 
+                            : "border-[0.5px] border-[var(--pa-border)] bg-[var(--pa-bg-raised)]/20 text-[var(--pa-text-secondary)] hover:border-[0.5px] border-[var(--pa-border-strong)] hover:bg-[var(--pa-bg-raised)]/35"
                         )}
                       >
                         <div className={cn(
                           "p-2.5 rounded-lg border shrink-0",
-                          isSelected ? "border-[#E56A2E]/50 bg-[#E56A2E]/10 text-[#E56A2E]" : "border-zinc-800 bg-zinc-950 text-zinc-500"
+                          isSelected ? "border-[#D4522A]/50 bg-[#D4522A]/10 text-[#D4522A]" : "border-[0.5px] border-[var(--pa-border)] bg-[var(--pa-bg-base)] text-[var(--pa-text-primary)]0"
                         )}>
                           <Icon className="size-5" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="font-semibold text-sm text-white">{style.label}</div>
-                          <div className="text-xs text-zinc-400 mt-1 line-clamp-1">{style.desc}</div>
+                          <div className="text-xs text-[var(--pa-text-secondary)] mt-1 line-clamp-1">{style.desc}</div>
                         </div>
                         {isSelected && (
-                          <div className="size-4 rounded-full bg-[#E56A2E] flex items-center justify-center shrink-0 self-center">
+                          <div className="size-4 rounded-full bg-[#D4522A] flex items-center justify-center shrink-0 self-center">
                             <Check className="size-2.5 text-white" strokeWidth={3} />
                           </div>
                         )}
@@ -618,25 +614,25 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
                 </div>
 
                 {/* Live Preview Panel */}
-                <div className="flex-1 flex flex-col bg-zinc-900/40 border border-zinc-900 rounded-2xl p-5 shadow-inner">
+                <div className="flex-1 flex flex-col bg-[var(--pa-bg-raised)]/40 border border-zinc-900 rounded-[var(--pa-radius-lg)] p-5 shadow-inner">
                   <div className="flex items-center gap-2 mb-4 shrink-0">
-                    <Sparkles className="size-4 text-[#E56A2E]" />
-                    <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">Tone preview</span>
+                    <Sparkles className="size-4 text-[#D4522A]" />
+                    <span className="text-xs font-semibold uppercase tracking-wider text-[var(--pa-text-secondary)]">Tone preview</span>
                   </div>
                   
                   {/* LinkedIn post preview window */}
-                  <div className="flex-1 flex flex-col border border-zinc-800 bg-zinc-950 rounded-xl p-4 overflow-y-auto max-h-[380px]">
+                  <div className="flex-1 flex flex-col border border-[0.5px] border-[var(--pa-border)] bg-[var(--pa-bg-base)] rounded-[var(--pa-radius-md)] p-4 overflow-y-auto max-h-[380px]">
                     <div className="flex items-center gap-2.5 mb-3">
-                      <div className="size-8 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center font-bold text-xs text-[#E56A2E]">
+                      <div className="size-8 rounded-full bg-[var(--pa-bg-overlay)] border border-[0.5px] border-[var(--pa-border-strong)] flex items-center justify-center font-bold text-xs text-[#D4522A]">
                         PA
                       </div>
                       <div>
                         <div className="text-xs font-semibold text-white">PostAura Writer</div>
-                        <div className="text-[10px] text-zinc-500">Previewing {selectedStyle}</div>
+                        <div className="text-[10px] text-[var(--pa-text-primary)]0">Previewing {selectedStyle}</div>
                       </div>
                     </div>
                     
-                    <div className="text-xs text-zinc-300 leading-relaxed font-mono whitespace-pre-wrap select-text">
+                    <div className="text-xs text-[var(--pa-text-primary)] leading-relaxed font-mono whitespace-pre-wrap select-text">
                       <span className="font-bold text-white block mb-2">
                         {WRITING_STYLES.find(s => s.id === selectedStyle)?.previewHook}
                       </span>
@@ -649,13 +645,13 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
               <div className="mt-8 flex gap-4 w-full justify-between items-center max-w-md px-4">
                 <button
                   onClick={handleBack}
-                  className="flex items-center gap-2 text-zinc-500 hover:text-zinc-300 font-medium transition-colors"
+                  className="flex items-center gap-2 text-[var(--pa-text-primary)]0 hover:text-[var(--pa-text-primary)] font-medium transition-colors"
                 >
                   <ArrowLeft className="size-4" /> Back
                 </button>
                 <button
                   onClick={handleNext}
-                  className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-white text-zinc-950 hover:bg-zinc-100 font-semibold shadow-md transition-all hover:scale-[1.01]"
+                  className="flex items-center gap-2 px-6 py-2.5 rounded-[var(--pa-radius-md)] bg-white text-[var(--pa-text-primary)] hover:bg-[var(--pa-bg-overlay)] font-semibold shadow-md transition-all hover:scale-[1.01]"
                 >
                   Continue <ArrowRight className="size-4" />
                 </button>
@@ -673,7 +669,7 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
               className="w-full max-w-2xl flex flex-col items-center py-6"
             >
               <h2 className="text-3xl font-bold text-white text-center">What’s your main goal on LinkedIn?</h2>
-              <p className="mt-2 text-zinc-400 text-sm text-center max-w-md">We’ll tailor your ideas and hooks to optimize for this outcome.</p>
+              <p className="mt-2 text-[var(--pa-text-secondary)] text-sm text-center max-w-md">We’ll tailor your ideas and hooks to optimize for this outcome.</p>
 
               <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-3 w-full px-4">
                 {GOALS.map((goal) => {
@@ -683,15 +679,15 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
                       key={goal.id}
                       onClick={() => handleGoalToggle(goal.id)}
                       className={cn(
-                        "flex items-center justify-between p-4 rounded-xl border text-left transition-all duration-200",
+                        "flex items-center justify-between p-4 rounded-[var(--pa-radius-md)] border text-left transition-all duration-200",
                         isSelected 
-                          ? "border-[#E56A2E] bg-zinc-900/60 text-white shadow-[0_0_15px_rgba(229,106,46,0.1)]" 
-                          : "border-zinc-800 bg-zinc-900/20 text-zinc-400 hover:border-zinc-700 hover:bg-zinc-900/35"
+                          ? "border-[#D4522A] bg-[var(--pa-bg-raised)]/60 text-white shadow-[0_0_15px_rgba(212,82,42,0.1)]" 
+                          : "border-[0.5px] border-[var(--pa-border)] bg-[var(--pa-bg-raised)]/20 text-[var(--pa-text-secondary)] hover:border-[0.5px] border-[var(--pa-border-strong)] hover:bg-[var(--pa-bg-raised)]/35"
                       )}
                     >
                       <span className="text-sm font-semibold">{goal.label}</span>
                       {isSelected && (
-                        <div className="size-4 rounded-full bg-[#E56A2E] flex items-center justify-center shrink-0 ml-2">
+                        <div className="size-4 rounded-full bg-[#D4522A] flex items-center justify-center shrink-0 ml-2">
                           <Check className="size-2.5 text-white" strokeWidth={3} />
                         </div>
                       )}
@@ -703,7 +699,7 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
               <div className="mt-10 flex gap-4 w-full justify-between items-center max-w-md px-4">
                 <button
                   onClick={handleBack}
-                  className="flex items-center gap-2 text-zinc-500 hover:text-zinc-300 font-medium transition-colors"
+                  className="flex items-center gap-2 text-[var(--pa-text-primary)]0 hover:text-[var(--pa-text-primary)] font-medium transition-colors"
                 >
                   <ArrowLeft className="size-4" /> Back
                 </button>
@@ -711,10 +707,10 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
                   onClick={handleNext}
                   disabled={selectedGoals.length === 0}
                   className={cn(
-                    "flex items-center gap-2 px-6 py-2.5 rounded-xl font-semibold shadow-md transition-all",
+                    "flex items-center gap-2 px-6 py-2.5 rounded-[var(--pa-radius-md)] font-semibold shadow-md transition-all",
                     selectedGoals.length > 0
-                      ? "bg-white text-zinc-950 hover:bg-zinc-100 hover:scale-[1.01]"
-                      : "bg-zinc-800 text-zinc-600 pointer-events-none"
+                      ? "bg-white text-[var(--pa-text-primary)] hover:bg-[var(--pa-bg-overlay)] hover:scale-[1.01]"
+                      : "bg-[var(--pa-bg-overlay)] text-[var(--pa-text-disabled)] pointer-events-none"
                   )}
                 >
                   Continue <ArrowRight className="size-4" />
@@ -733,13 +729,13 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
               className="w-full max-w-2xl flex flex-col items-center py-4"
             >
               <h2 className="text-3xl font-bold text-white text-center">Calibrate your AI voice.</h2>
-              <p className="mt-2 text-zinc-400 text-sm text-center max-w-md">Fine-tune the finishing touches of your writing personality.</p>
+              <p className="mt-2 text-[var(--pa-text-secondary)] text-sm text-center max-w-md">Fine-tune the finishing touches of your writing personality.</p>
 
               <div className="mt-8 flex flex-col gap-6 w-full px-4 text-left">
                 {/* Emoji style calibration */}
                 <div className="flex flex-col gap-3">
-                  <label className="text-sm font-semibold text-zinc-300">Emoji style</label>
-                  <div className="grid grid-cols-3 gap-2 bg-zinc-900/35 p-1 border border-zinc-900 rounded-xl">
+                  <label className="text-sm font-semibold text-[var(--pa-text-primary)]">Emoji style</label>
+                  <div className="grid grid-cols-3 gap-2 bg-[var(--pa-bg-raised)]/35 p-1 border border-zinc-900 rounded-[var(--pa-radius-md)]">
                     {["None", "Minimal", "Expressive"].map((level) => {
                       const isActive = emojiLevel === level;
                       return (
@@ -749,8 +745,8 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
                           className={cn(
                             "py-2 px-3 rounded-lg text-xs font-semibold transition-all duration-200",
                             isActive 
-                              ? "bg-[#E56A2E] text-white shadow-sm" 
-                              : "text-zinc-500 hover:text-zinc-300"
+                              ? "bg-[#D4522A] text-white shadow-sm" 
+                              : "text-[var(--pa-text-primary)]0 hover:text-[var(--pa-text-primary)]"
                           )}
                         >
                           {level}
@@ -762,8 +758,8 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
 
                 {/* Energy style calibration */}
                 <div className="flex flex-col gap-3">
-                  <label className="text-sm font-semibold text-zinc-300">Writing energy</label>
-                  <div className="grid grid-cols-4 gap-2 bg-zinc-900/35 p-1 border border-zinc-900 rounded-xl">
+                  <label className="text-sm font-semibold text-[var(--pa-text-primary)]">Writing energy</label>
+                  <div className="grid grid-cols-4 gap-2 bg-[var(--pa-bg-raised)]/35 p-1 border border-zinc-900 rounded-[var(--pa-radius-md)]">
                     {["Calm", "Confident", "Aggressive", "Inspirational"].map((level) => {
                       const isActive = selectedEnergy === level;
                       return (
@@ -773,8 +769,8 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
                           className={cn(
                             "py-2 px-1 rounded-lg text-[10px] sm:text-xs font-semibold transition-all duration-200",
                             isActive 
-                              ? "bg-[#E56A2E] text-white shadow-sm" 
-                              : "text-zinc-500 hover:text-zinc-300"
+                              ? "bg-[#D4522A] text-white shadow-sm" 
+                              : "text-[var(--pa-text-primary)]0 hover:text-[var(--pa-text-primary)]"
                           )}
                         >
                           {level}
@@ -787,12 +783,12 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
                 {/* Sign-off calibration */}
                 <div className="flex flex-col gap-3">
                   <div className="flex items-center justify-between">
-                    <label className="text-sm font-semibold text-zinc-300">Default signoff style</label>
+                    <label className="text-sm font-semibold text-[var(--pa-text-primary)]">Default signoff style</label>
                     <button
                       onClick={() => setCustomSignoffActive(!customSignoffActive)}
                       className={cn(
                         "text-xs font-semibold transition-colors",
-                        customSignoffActive ? "text-[#E56A2E]" : "text-zinc-500 hover:text-zinc-400"
+                        customSignoffActive ? "text-[#D4522A]" : "text-[var(--pa-text-primary)]0 hover:text-[var(--pa-text-secondary)]"
                       )}
                     >
                       {customSignoffActive ? "Disable signature" : "Enable signature"}
@@ -811,12 +807,12 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
                         <textarea
                           value={customSignoffText}
                           onChange={(e) => setCustomSignoffText(e.target.value)}
-                          placeholder={`e.g. Talk soon,\n- Ashutosh`}
-                          className="w-full h-20 bg-zinc-900/30 border border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-white placeholder-zinc-600 focus:outline-none focus:border-[#E56A2E] resize-none"
+                          placeholder={`e.g. Talk soon,\n- [Your Name]`}
+                          className="w-full h-20 bg-[var(--pa-bg-raised)]/30 border border-[0.5px] border-[var(--pa-border)] rounded-[var(--pa-radius-md)] px-4 py-2.5 text-xs text-white placeholder-zinc-600 focus:outline-none focus:border-[#D4522A] resize-none"
                         />
                       </motion.div>
                     ) : (
-                      <div className="py-3 px-4 rounded-xl border border-zinc-900 bg-zinc-900/10 text-xs text-zinc-600 italic">
+                      <div className="py-3 px-4 rounded-[var(--pa-radius-md)] border border-zinc-900 bg-[var(--pa-bg-raised)]/10 text-xs text-[var(--pa-text-disabled)] italic">
                         No sign-off line will be automatically appended to generated posts.
                       </div>
                     )}
@@ -827,13 +823,13 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
               <div className="mt-10 flex gap-4 w-full justify-between items-center max-w-md px-4">
                 <button
                   onClick={handleBack}
-                  className="flex items-center gap-2 text-zinc-500 hover:text-zinc-300 font-medium transition-colors"
+                  className="flex items-center gap-2 text-[var(--pa-text-primary)]0 hover:text-[var(--pa-text-primary)] font-medium transition-colors"
                 >
                   <ArrowLeft className="size-4" /> Back
                 </button>
                 <button
                   onClick={handleNext}
-                  className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-white text-zinc-950 hover:bg-zinc-100 font-semibold shadow-md transition-all hover:scale-[1.01]"
+                  className="flex items-center gap-2 px-6 py-2.5 rounded-[var(--pa-radius-md)] bg-white text-[var(--pa-text-primary)] hover:bg-[var(--pa-bg-overlay)] font-semibold shadow-md transition-all hover:scale-[1.01]"
                 >
                   Continue <ArrowRight className="size-4" />
                 </button>
@@ -851,32 +847,32 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
               className="w-full max-w-2xl flex flex-col items-center py-4"
             >
               <h2 className="text-3xl font-bold text-white text-center">Here’s how PostAura writes for you.</h2>
-              <p className="mt-2 text-zinc-400 text-sm text-center max-w-md">Your calibrated AI personality preview is fully generated.</p>
+              <p className="mt-2 text-[var(--pa-text-secondary)] text-sm text-center max-w-md">Your calibrated AI personality preview is fully generated.</p>
 
               <div className="mt-8 w-full px-4">
-                <div className="relative border border-zinc-800/80 bg-zinc-900/30 backdrop-blur-md rounded-2xl p-6 shadow-2xl">
+                <div className="relative border border-[0.5px] border-[var(--pa-border)]/80 bg-[var(--pa-bg-raised)]/30 backdrop-blur-md rounded-[var(--pa-radius-lg)] p-6 shadow-2xl">
                   {/* Decorative LinkedIn card element */}
                   <div className="flex items-center justify-between mb-4 shrink-0">
                     <div className="flex items-center gap-3">
-                      <div className="size-10 rounded-full border border-zinc-700 bg-zinc-800 flex items-center justify-center font-bold text-sm text-[#E56A2E] shadow-sm">
+                      <div className="size-10 rounded-full border border-[0.5px] border-[var(--pa-border-strong)] bg-[var(--pa-bg-overlay)] flex items-center justify-center font-bold text-sm text-[#D4522A] shadow-sm">
                         {user?.displayName ? user.displayName.substring(0, 2).toUpperCase() : "PA"}
                       </div>
                       <div>
                         <div className="text-sm font-semibold text-white">
                           {user?.displayName || "Your Name"}
                         </div>
-                        <div className="text-[10px] text-zinc-500 mt-0.5 max-w-[280px] truncate">
+                        <div className="text-[10px] text-[var(--pa-text-primary)]0 mt-0.5 max-w-[280px] truncate">
                           Creator focusing on {selectedTopics.slice(0, 2).join(" & ")}
                         </div>
                       </div>
                     </div>
-                    <div className="text-[10px] px-2 py-0.5 rounded-full border border-[#E56A2E]/20 bg-[#E56A2E]/5 text-[#E56A2E] font-medium">
+                    <div className="text-[10px] px-2 py-0.5 rounded-full border border-[#D4522A]/20 bg-[#D4522A]/5 text-[#D4522A] font-medium">
                       AI Generated
                     </div>
                   </div>
 
                   {/* LinkedIn post content area */}
-                  <div className="min-h-[220px] max-h-[300px] overflow-y-auto border border-zinc-800 bg-zinc-950/70 p-4 rounded-xl relative">
+                  <div className="min-h-[220px] max-h-[300px] overflow-y-auto border border-[0.5px] border-[var(--pa-border)] bg-[var(--pa-bg-base)]/70 p-4 rounded-[var(--pa-radius-md)] relative">
                     <AnimatePresence mode="wait">
                       {isPreviewLoading ? (
                         <motion.div
@@ -884,10 +880,10 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
                           initial={{ opacity: 0 }}
                           animate={{ opacity: 1 }}
                           exit={{ opacity: 0 }}
-                          className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-950/80 gap-3"
+                          className="absolute inset-0 flex flex-col items-center justify-center bg-[var(--pa-bg-base)]/80 gap-3"
                         >
-                          <Loader2 className="size-8 text-[#E56A2E] animate-spin" />
-                          <span className="text-xs text-zinc-400 font-medium">Synthesizing personalized preview...</span>
+                          <Loader2 className="size-8 text-[#D4522A] animate-spin" />
+                          <span className="text-xs text-[var(--pa-text-secondary)] font-medium">Synthesizing personalized preview...</span>
                         </motion.div>
                       ) : (
                         <motion.div
@@ -895,7 +891,7 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
                           initial={{ opacity: 0 }}
                           animate={{ opacity: 1 }}
                           transition={{ duration: 0.3 }}
-                          className="text-xs text-zinc-300 font-mono leading-relaxed whitespace-pre-wrap select-text pr-1"
+                          className="text-xs text-[var(--pa-text-primary)] font-mono leading-relaxed whitespace-pre-wrap select-text pr-1"
                         >
                           {previewContent}
                         </motion.div>
@@ -904,7 +900,7 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
                   </div>
 
                   {/* Mock Action Likes */}
-                  <div className="mt-4 pt-3 border-t border-zinc-800 flex items-center justify-between text-zinc-500 text-xs px-2 shrink-0">
+                  <div className="mt-4 pt-3 border-t border-[0.5px] border-[var(--pa-border)] flex items-center justify-between text-[var(--pa-text-primary)]0 text-xs px-2 shrink-0">
                     <span className="flex items-center gap-1"><ThumbsUp className="size-3" /> Like</span>
                     <span className="flex items-center gap-1"><MessageSquare className="size-3" /> Comment</span>
                     <span className="flex items-center gap-1"><Share2 className="size-3" /> Share</span>
@@ -917,14 +913,14 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
                 <button
                   onClick={generatePreview}
                   disabled={isPreviewLoading}
-                  className="w-full sm:w-auto px-6 py-2.5 rounded-xl border border-zinc-800 hover:border-zinc-700 bg-zinc-900/10 text-zinc-400 hover:text-zinc-200 font-semibold transition-all disabled:opacity-50"
+                  className="w-full sm:w-auto px-6 py-2.5 rounded-[var(--pa-radius-md)] border border-[0.5px] border-[var(--pa-border)] hover:border-[0.5px] border-[var(--pa-border-strong)] bg-[var(--pa-bg-raised)]/10 text-[var(--pa-text-secondary)] hover:text-zinc-200 font-semibold transition-all disabled:opacity-50"
                 >
                   Regenerate
                 </button>
                 <button
                   onClick={handleNext}
                   disabled={isPreviewLoading}
-                  className="w-full sm:w-auto px-8 py-2.5 rounded-xl bg-[#E56A2E] text-white hover:bg-[#c9531d] font-semibold shadow-lg shadow-[#E56A2E]/25 transition-all hover:scale-[1.01]"
+                  className="w-full sm:w-auto px-8 py-2.5 rounded-[var(--pa-radius-md)] bg-[#D4522A] text-white hover:bg-[var(--pa-accent-hover)] font-semibold shadow-lg shadow-[#D4522A]/25 transition-all hover:scale-[1.01]"
                 >
                   Looks good
                 </button>
@@ -941,20 +937,20 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
               transition={{ duration: 0.4 }}
               className="w-full max-w-xl text-center flex flex-col items-center py-8"
             >
-              <div className="size-20 rounded-full bg-[#E56A2E]/10 border border-[#E56A2E]/30 flex items-center justify-center mb-8 relative shadow-[0_0_40px_rgba(229,106,46,0.15)]">
-                <Check className="size-10 text-[#E56A2E]" strokeWidth={3.5} />
+              <div className="size-20 rounded-full bg-[#D4522A]/10 border border-[#D4522A]/30 flex items-center justify-center mb-8 relative shadow-[0_0_40px_rgba(212,82,42,0.15)]">
+                <Check className="size-10 text-[#D4522A]" strokeWidth={3.5} />
               </div>
               <h2 className="text-4xl font-bold tracking-tight text-white leading-tight">
                 You’re ready to post.
               </h2>
-              <p className="mt-3 text-zinc-400 text-base max-w-md leading-relaxed">
+              <p className="mt-3 text-[var(--pa-text-secondary)] text-base max-w-md leading-relaxed">
                 Your AI creator system is now personalized for you. Let's create your first post.
               </p>
 
               <button
                 onClick={handleFinalize}
                 disabled={isFinalizing}
-                className="mt-10 group w-full max-w-xs flex items-center justify-center gap-2 px-8 py-4 rounded-xl bg-[#E56A2E] hover:bg-[#c9531d] text-white font-semibold shadow-xl shadow-[#E56A2E]/30 transition-all hover:scale-[1.02] disabled:opacity-50"
+                className="mt-10 group w-full max-w-xs flex items-center justify-center gap-2 px-8 py-4 rounded-[var(--pa-radius-md)] bg-[#D4522A] hover:bg-[var(--pa-accent-hover)] text-white font-semibold shadow-xl shadow-[#D4522A]/30 transition-all hover:scale-[1.02] disabled:opacity-50"
               >
                 {isFinalizing ? (
                   <>

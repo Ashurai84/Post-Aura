@@ -13,6 +13,7 @@ export const startScheduler = () => {
       const snapshot = await db.collection("posts")
         .where("status", "==", "scheduled")
         .where("scheduledAt", "<=", now)
+        .limit(50)
         .get();
 
       if (snapshot.empty) return;

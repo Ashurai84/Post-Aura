@@ -287,7 +287,7 @@ async function recommendBestPostingTimeForUser(
   }
 }
 
-router.get("/health", (req, res) => {
+router.get("/health", (_req, res) => {
   res.json({ status: "ok" });
 });
 
@@ -513,38 +513,6 @@ router.post("/ai/generate-hooks", validateBody(generateHooksBodySchema), verifyF
       });
     }
     res.status(500).json({ error: "Failed to generate hook options" });
-  }
-});
-
-router.post("/ai/generate-image", verifyFirebaseToken, checkUsage, async (req: AuthRequest, res) => {
-  try {
-    const { prompt, size } = req.body;
-    const url = await aiService.generateImage(prompt, size);
-    await incrementUsage(req.user!.uid);
-    
-    // Log image generation analytics (with error handling)
-    try {
-      await getAdminDb().collection("analytics").add({
-        type: "image-generated",
-        userId: req.user?.uid,
-        timestamp: FieldValue.serverTimestamp(),
-      });
-    } catch (e) {
-      console.warn("[DEV] Analytics log failed:", (e as any)?.message);
-    }
-
-    res.json({ url });
-  } catch (error: any) {
-    console.error("Generate image error:", error);
-    if (isGeminiQuotaError(error)) {
-      return res.status(429).json({
-        code: "QUOTA_EXCEEDED",
-        error:
-          "Gemini API quota exceeded. Check your Google AI plan and billing, or try again later.",
-      });
-    }
-    // Do not leak internal error details to clients in production
-    res.status(500).json({ error: "Internal server error. Please try again." });
   }
 });
 

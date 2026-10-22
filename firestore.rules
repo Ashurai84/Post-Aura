@@ -13,22 +13,60 @@ service cloud.firestore {
     }
 
     // ===== USER PROFILES =====
-    // Users can only read/write their own profile
+    // Users can read their own profile.
+    // Client updates can NEVER modify billing or entitlement fields (isPro, planType, freeGenerationsUsed, etc.).
+    // Critical fields can only be written by the backend Firebase Admin SDK.
     match /users/{userId} {
-      allow read, write: if isAuthenticated() && request.auth.uid == userId;
-      allow read: if isAdmin();
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      
+      // Client creation on signup: must initialize as free tier
+      allow create: if isAuthenticated() 
+        && request.auth.uid == userId
+        && (!('isPro' in request.resource.data) || request.resource.data.isPro == false)
+        && (!('freeGenerationsUsed' in request.resource.data) || request.resource.data.freeGenerationsUsed == 0)
+        && (!('planType' in request.resource.data) || request.resource.data.planType == 'free');
+
+      // Client updates: prohibit altering entitlements, quotas, or payment identifiers
+      allow update: if isAuthenticated() 
+        && request.auth.uid == userId
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'isPro', 
+          'planType', 
+          'freeGenerationsUsed', 
+          'planActivatedAt', 
+          'planExpiresAt', 
+          'razorpayPaymentId', 
+          'razorpayOrderId'
+        ]);
+
+      // Account deletion must be processed through backend endpoint
+      allow delete: if false;
+
+      // Integrations subcollection (OAuth tokens) - Admin SDK only
+      match /integrations/{integrationId} {
+        allow read, write: if false;
+      }
     }
 
     // ===== POSTS =====
-    // Authors can read/write their own posts
-    // Users can read published posts
+    // Authors can read, create, update, delete their own posts.
+    // Published posts are readable by authenticated users.
+    // Enforces document integrity and maximum content length.
     match /posts/{postId} {
       allow read: if isAuthenticated() && (
         request.auth.uid == resource.data.userId ||
-        resource.data.published == true
+        resource.data.published == true ||
+        resource.data.publishedToLinkedIn == true
       );
-      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.userId;
-      allow update: if isAuthenticated() && request.auth.uid == resource.data.userId;
+      allow create: if isAuthenticated() 
+        && request.auth.uid == request.resource.data.userId
+        && request.resource.data.content is string
+        && request.resource.data.content.size() <= 25000;
+      allow update: if isAuthenticated() 
+        && request.auth.uid == resource.data.userId
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.content is string
+        && request.resource.data.content.size() <= 25000;
       allow delete: if isAuthenticated() && request.auth.uid == resource.data.userId;
     }
 

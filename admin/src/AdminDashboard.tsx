@@ -535,7 +535,7 @@ export default function AdminDashboard() {
             >
               {/* SECTION 1: COMMAND HEADER */}
               <div className="py-2 border-b border-zinc-200/60 pb-4">
-                <h2 className="text-xl font-medium tracking-tight text-zinc-900">Good afternoon, Ashutosh.</h2>
+                <h2 className="text-xl font-medium tracking-tight text-zinc-900">Good afternoon.</h2>
                 <div className="mt-2 flex flex-col sm:flex-row sm:items-center gap-x-6 gap-y-2 text-xs font-mono text-zinc-500">
                   <div className="flex items-center gap-2">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0 animate-status-pulse" />
