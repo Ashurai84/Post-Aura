@@ -5,7 +5,7 @@ import { Request, Response, NextFunction } from 'express';
  * Adds HTTP security headers to protect against common attacks
  */
 
-export function securityHeaders(req: Request, res: Response, next: NextFunction): void {
+export function securityHeaders(_req: Request, res: Response, next: NextFunction): void {
   // ✅ Remove server info - don't leak technology stack
   res.removeHeader('X-Powered-By');
   res.removeHeader('Server');

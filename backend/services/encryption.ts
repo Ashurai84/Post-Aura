@@ -3,29 +3,32 @@ import "../config/loadEnv";
 
 /**
  * Encryption Service - Handles all data encryption/decryption and hashing
- * Uses AES-256-CBC for encryption and SHA-256 for hashing
+ * Uses AES-256-GCM (authenticated encryption) for modern tokens, with backward compatibility for legacy AES-256-CBC
  */
 
-const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || 'dev-key-please-set-32-char-minimum-length';
-const KEY_BUFFER = Buffer.from(
-  ENCRYPTION_KEY.padEnd(32, '0').slice(0, 32)
-);
+if (!process.env.ENCRYPTION_KEY) {
+  throw new Error("ENCRYPTION_KEY is not set");
+}
+
+const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY;
+// Derive a uniform 256-bit key buffer using SHA-256
+const KEY_BUFFER = crypto.createHash('sha256').update(ENCRYPTION_KEY).digest();
 
 export class EncryptionService {
   /**
-   * Encrypt text using AES-256-CBC
-   * Returns: iv:encryptedData (both hex encoded)
+   * Encrypt text using authenticated AES-256-GCM
+   * Returns: gcm:iv:authTag:ciphertext (all hex encoded)
    */
   static encrypt(text: string): string {
     try {
-      const iv = crypto.randomBytes(16);
-      const cipher = crypto.createCipheriv('aes-256-cbc', KEY_BUFFER, iv);
+      const iv = crypto.randomBytes(12); // Standard 96-bit IV for GCM
+      const cipher = crypto.createCipheriv('aes-256-gcm', KEY_BUFFER, iv);
       
       let encrypted = cipher.update(text, 'utf-8', 'hex');
       encrypted += cipher.final('hex');
+      const authTag = cipher.getAuthTag().toString('hex');
       
-      // Return IV:encrypted for decryption later
-      return iv.toString('hex') + ':' + encrypted;
+      return `gcm:${iv.toString('hex')}:${authTag}:${encrypted}`;
     } catch (error) {
       console.error('[ENCRYPTION] Encrypt error:', error);
       throw error;
@@ -33,20 +36,39 @@ export class EncryptionService {
   }
 
   /**
-   * Decrypt text using AES-256-CBC
-   * Expected format: iv:encryptedData
+   * Decrypt text supporting both AES-256-GCM (current) and AES-256-CBC (legacy)
    */
   static decrypt(encryptedText: string): string {
     try {
-      const [iv, encrypted] = encryptedText.split(':');
-      
-      if (!iv || !encrypted) {
-        throw new Error('Invalid encrypted format');
+      if (!encryptedText) throw new Error('Missing encrypted text');
+
+      // 1. Authenticated AES-256-GCM format: gcm:iv:authTag:ciphertext
+      if (encryptedText.startsWith('gcm:')) {
+        const parts = encryptedText.split(':');
+        const [, ivHex, authTagHex, cipherHex] = parts;
+        if (!ivHex || !authTagHex || !cipherHex) {
+          throw new Error('Invalid GCM encrypted format');
+        }
+
+        const decipher = crypto.createDecipheriv('aes-256-gcm', KEY_BUFFER, Buffer.from(ivHex, 'hex'));
+        decipher.setAuthTag(Buffer.from(authTagHex, 'hex'));
+        
+        let decrypted = decipher.update(cipherHex, 'hex', 'utf-8');
+        decrypted += decipher.final('utf-8');
+        return decrypted;
       }
 
+      // 2. Legacy AES-256-CBC format: iv:ciphertext (for backwards compatibility with existing tokens)
+      const [iv, encrypted] = encryptedText.split(':');
+      if (!iv || !encrypted) {
+        throw new Error('Invalid legacy encrypted format');
+      }
+
+      // Legacy key buffer used padEnd
+      const legacyKeyBuffer = Buffer.from(ENCRYPTION_KEY.padEnd(32, '0').slice(0, 32));
       const decipher = crypto.createDecipheriv(
         'aes-256-cbc',
-        KEY_BUFFER,
+        legacyKeyBuffer,
         Buffer.from(iv, 'hex')
       );
       

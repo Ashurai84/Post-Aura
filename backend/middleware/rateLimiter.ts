@@ -16,22 +16,18 @@ class RateLimiter {
   private store: RateLimitStore = {};
   private windowMs: number; // Window in milliseconds
   private maxRequests: number; // Max requests per window
-  private skipSuccessfulRequests: boolean;
 
-  constructor(windowMs: number = 15 * 60 * 1000, maxRequests: number = 100, skipSuccessful: boolean = false) {
+  constructor(windowMs: number = 15 * 60 * 1000, maxRequests: number = 100) {
     this.windowMs = windowMs;
     this.maxRequests = maxRequests;
-    this.skipSuccessfulRequests = skipSuccessful;
 
     // Cleanup old entries every minute
     setInterval(() => this.cleanup(), 60 * 1000);
   }
 
   private getClientIp(req: Request): string {
-    return (req.headers['x-forwarded-for'] as string)?.split(',')[0].trim() ||
-           (req.headers['x-real-ip'] as string) ||
-           req.socket.remoteAddress ||
-           'unknown';
+    // When trust proxy is enabled, req.ip is securely parsed by Express from the proxy chain
+    return req.ip || req.socket.remoteAddress || 'unknown';
   }
 
   private cleanup(): void {

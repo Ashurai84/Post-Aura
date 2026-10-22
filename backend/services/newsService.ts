@@ -29,11 +29,6 @@ let articlesCache: CacheStore | null = null;
 let pendingRequest: Promise<TrendingArticle[]> | null = null;
 const CACHE_TTL = 15 * 60 * 1000; // 15 minutes
 
-const KEYWORDS = [
-  "AI", "startups", "SaaS", "software engineering", 
-  "productivity", "career growth", "LinkedIn", "creator economy"
-];
-
 const SEARCH_QUERY = "(AI OR startups OR SaaS OR \"creator economy\" OR \"software engineering\" OR productivity)";
 
 /**
@@ -189,45 +184,38 @@ export async function getRecommendedPostingWindow(
   const LATE_EVENING_RANGES = ["8:30–10:00 PM", "8:00–9:30 PM", "8:45–10:15 PM"];
 
   let selectedWindow = "";
-  let categoryLabel = "";
   const reasons: string[] = [];
 
   // 3. Topic classification urgency logic
   if (top.includes("breaking") || (top.includes("ai") && momentumInfo.activityLevel === "high")) {
     selectedWindow = "Within next 60 minutes";
-    categoryLabel = "Breaking topic momentum";
     reasons.push("AI topics are trending intensely today");
     reasons.push("Real-time debate engagement is elevated");
   } else if (aud.includes("student") || top.includes("career") || top.includes("job") || top.includes("resume") || top.includes("advice")) {
     selectedWindow = `Tomorrow • ${MORNING_RANGES[seed]}`;
-    categoryLabel = "Early workday hours";
     reasons.push("Audience is most active during early professional browsing");
     reasons.push("Career-growth threads perform best before business tasks start");
   } else if (top.includes("tutorial") || top.includes("learn") || top.includes("guide") || top.includes("saas") || top.includes("developer")) {
     selectedWindow = `Tomorrow • ${MIDDAY_RANGES[seed]}`;
-    categoryLabel = "Midday browsing window";
     reasons.push("Tech builders engage heavily during lunch break hours");
     reasons.push("Educational resources see highest click-throughs midday");
   } else if (tn.includes("controversial") || tn.includes("hot take") || top.includes("opinion")) {
     selectedWindow = `Today • ${LATE_EVENING_RANGES[seed]}`;
-    categoryLabel = "After-work discussion hours";
     reasons.push("Hot takes spark active debate during late evening scroll sessions");
     reasons.push("Controversial opinion threads gain momentum after hours");
   } else if (aud.includes("founder") || aud.includes("ceo") || top.includes("startup") || top.includes("story")) {
     selectedWindow = `Tomorrow • ${EVENING_RANGES[seed]}`;
-    categoryLabel = "Evening engagement window";
     reasons.push("Founders and professionals scroll stories after core work hours");
     reasons.push("Personal narrative threads thrive in more relaxed evening windows");
   } else {
     // Elegant Generalized fallbacks with high-variety descriptors
     const fallbacks = [
-      { window: `Tomorrow • ${MORNING_RANGES[seed]}`, label: "Early workday hours", r: ["Audience is active during morning professional browsing", "General engagement peaks before standard work tasks begin"] },
-      { window: `Tomorrow • ${MIDDAY_RANGES[seed]}`, label: "Midday browsing window", r: ["General professional audiences scroll during midday breaks", "Educational insights find steady engagement early afternoon"] },
-      { window: `Tomorrow • ${EVENING_RANGES[seed]}`, label: "Evening engagement window", r: ["Professional feeds relax after standard business hours", "Storytelling posts gain strong evening reach"] }
+      { window: `Tomorrow • ${MORNING_RANGES[seed]}`, r: ["Audience is active during morning professional browsing", "General engagement peaks before standard work tasks begin"] },
+      { window: `Tomorrow • ${MIDDAY_RANGES[seed]}`, r: ["General professional audiences scroll during midday breaks", "Educational insights find steady engagement early afternoon"] },
+      { window: `Tomorrow • ${EVENING_RANGES[seed]}`, r: ["Professional feeds relax after standard business hours", "Storytelling posts gain strong evening reach"] }
     ];
     const picked = fallbacks[seed];
     selectedWindow = picked.window;
-    categoryLabel = picked.label;
     reasons.push(...picked.r);
   }
 

@@ -3,6 +3,9 @@ import { AuthRequest } from "./auth";
 import { getAdminDb, FieldValue } from "../services/firebaseAdmin";
 
 export async function checkUsage(req: AuthRequest, res: Response, next: NextFunction) {
+  if (process.env.NODE_ENV !== "production") {
+    return next();
+  }
   if (!req.user) return res.status(401).json({ error: "Unauthorized" });
 
   const userRef = getAdminDb().collection("users").doc(req.user.uid);

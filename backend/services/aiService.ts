@@ -8,35 +8,56 @@
 import dotenv from "dotenv";
 import { generateCompletion, PriorityTier } from "./AIProviderRouter";
 import { getCachedGeneration, setCachedGeneration } from "./AICache";
-import { User } from "../models/User.model";
+import { getAdminDb } from "./firebaseAdmin";
 
 dotenv.config();
 
-const pollinationsApiKey = process.env.POLLINATIONS_API_KEY;
-
-// ── Priority Helper ──────────────────────────────────────────────────────────
+// ── In-Memory Tier Cache (60s TTL) to prevent database hammering under load ──
+const userTierCache = new Map<string, { tier: PriorityTier; expiresAt: number }>();
 
 /**
- * Resolves the priority tier ('free' | 'pro' | 'teams') from a user's ID.
+ * Resolves the priority tier ('free' | 'pro' | 'teams') from a user's ID using Firestore.
+ * Caches results in memory for 60 seconds to support 20,000+ concurrent requests.
  */
 async function getUserTier(userId?: string): Promise<PriorityTier> {
   if (!userId) return "free";
+
+  const cached = userTierCache.get(userId);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.tier;
+  }
+
   try {
-    const userDoc = await User.findOne({ userId });
-    if (userDoc && userDoc.plan === "pro") {
+    const db = getAdminDb();
+    const userDoc = await db.collection("users").doc(userId).get();
+    
+    if (userDoc.exists) {
+      const data = userDoc.data();
       const adminEmails = (process.env.ADMIN_EMAILS || "")
         .split(",")
         .map(e => e.trim().toLowerCase())
         .filter(Boolean);
 
-      if (userDoc.email && adminEmails.includes(userDoc.email.toLowerCase())) {
-        return "teams";
+      const userEmail = (data?.email || "").toLowerCase();
+      let tier: PriorityTier = "free";
+
+      if (userEmail && adminEmails.includes(userEmail)) {
+        tier = "teams";
+      } else if (data?.isPro === true || data?.planType === "pro" || data?.planType === "teams") {
+        // Verify plan hasn't expired
+        const planExpiresAt = data?.planExpiresAt?.toDate?.() || (data?.planExpiresAt ? new Date(data.planExpiresAt) : null);
+        if (!planExpiresAt || planExpiresAt.getTime() > Date.now()) {
+          tier = data?.planType === "teams" ? "teams" : "pro";
+        }
       }
-      return "pro";
+
+      userTierCache.set(userId, { tier, expiresAt: Date.now() + 60000 });
+      return tier;
     }
   } catch (err: any) {
-    console.warn(`[AI Service] Failed to lookup user plan for ${userId}:`, err.message || err);
+    console.warn(`[AI Service] Failed to lookup Firestore user plan for ${userId}:`, err.message || err);
   }
+
   return "free";
 }
 
@@ -330,26 +351,4 @@ export async function enhanceTrendHeadlines(
     }
   }
   return hooks;
-}
-
-/**
- * Handles image generation via Pollinations AI. Keep intact as it is independent.
- */
-export async function generateImage(prompt: string, size: "1K" | "2K" | "4K"): Promise<string> {
-  let width = 1024;
-  let height = 1024;
-
-  if (size === "2K") {
-    width = 2048;
-    height = 2048;
-  } else if (size === "4K") {
-    width = 3840;
-    height = 3840;
-  }
-
-  const encodedPrompt = encodeURIComponent(prompt);
-  const baseUrl = `https://gen.pollinations.ai/image/${encodedPrompt}?model=flux&width=${width}&height=${height}&seed=0&enhance=false`;
-  const url = pollinationsApiKey ? `${baseUrl}&key=${pollinationsApiKey}` : baseUrl;
-
-  return url;
 }

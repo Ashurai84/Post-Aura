@@ -1,0 +1,149 @@
+/* ═══════════════════════════════════════════════════════════
+   POSTAURA DESIGN TOKENS
+   ═══════════════════════════════════════════════════════════ */
+
+.theme-editorial {
+    /* ── Font Family Fallbacks ──────────────────────────────── */
+    --font-heading: 'DM Serif Display', Georgia, serif;
+    --font-sans: 'Outfit', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+
+    /* ── Background & Surface Roles ─────────────────────────── */
+    --pa-bg-base: #0D1117;          /* Canvas background */
+    --pa-bg-raised: #1c1917;        /* Primary Surface: stone-900 */
+    --pa-bg-overlay: #292524;       /* Elevated Surface: stone-800 */
+    --pa-bg-sunken: #0c0a09;        /* Secondary Sunken Surface: stone-950 */
+    --pa-bg-elevated: #1c1917;      /* Tooltips/Popovers: stone-900 */
+
+    /* ── Text Foreground Roles ──────────────────────────────── */
+    --pa-text-primary: #f5f5f4;     /* Primary Text: stone-100 */
+    --pa-text-secondary: #d6d3d1;   /* Secondary Body text: stone-300 */
+    --pa-text-tertiary: #a8a29e;    /* Muted Labels & Metadata: stone-400 */
+    --pa-text-disabled: #57534e;    /* Inactive text: stone-600 */
+
+    /* ── Border Roles ───────────────────────────────────────── */
+    --pa-border: #292524;           /* Subtle Dividers: stone-800 */
+    --pa-border-strong: #44403c;    /* Card/Active element borders: stone-700 */
+
+    /* ── Brand Accent Roles ─────────────────────────────────── */
+    --pa-accent: #CE5027;           /* Rich, premium orange */
+    --pa-accent-hover: #B74E24;     /* Accent hover state */
+    --pa-accent-subtle: rgba(206, 80, 39, 0.15); /* Soft focus overlay */
+    --pa-accent-border: rgba(206, 80, 39, 0.35);
+    --pa-accent-glow: rgba(206, 80, 39, 0.12);
+
+    /* ── Status Roles ───────────────────────────────────────── */
+    --pa-success: #1E8E5A;
+    --pa-warning: #D97706;
+    --pa-error: #DC2626;
+
+    /* ── Spacing Tokens ─────────────────────────────────────── */
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-12: 48px;
+    --space-16: 64px;
+    --space-24: 96px;
+    --space-32: 128px;
+    --space-40: 160px;
+
+    /* ── Motion System ──────────────────────────────────────── */
+    --motion-fast: 120ms;
+    --motion-normal: 220ms;
+    --motion-slow: 400ms;
+
+    /* ── Z-Index System ─────────────────────────────────────── */
+    --z-navbar: 40;
+    --z-dialog: 50;
+    --z-dropdown: 30;
+    --z-tooltip: 60;
+    --z-toast: 70;
+
+    /* ── Radius System ──────────────────────────────────────── */
+    --pa-radius-sm: 8px;
+    --pa-radius-md: 12px;
+    --pa-radius-lg: 16px;
+    --pa-radius-xl: 24px;
+    --pa-radius-2xl: 32px;
+
+    /* ── Shadow System ──────────────────────────────────────── */
+    --pa-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
+    --pa-shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.03);
+    --pa-shadow-md: 0 20px 40px rgba(0, 0, 0, 0.04);
+    --pa-shadow-lg: 0 30px 60px rgba(0, 0, 0, 0.06);
+    --pa-shadow-floating: 0 24px 64px rgba(15, 15, 15, 0.06);
+
+    --pa-product-bg: #FFFFFF;
+    --pa-product-muted: #F8F7F4;
+    --pa-product-text: #141414;
+    --pa-product-muted-text: #57534E;
+
+    color-scheme: light;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   EDITING DESK — Direction A (hero-scoped re-skin, PA-2)
+   AA-verified on paper #F4F2ED / white. Off the terracotta+cream default.
+   ═══════════════════════════════════════════════════════════ */
+.theme-editing-desk {
+    /* Surfaces — the "desk" */
+    --ed-paper: #0D1117;          /* hero canvas */
+    --ed-paper-raised: #FFFFFF;   /* raw note card */
+    --ed-surface: #FFFFFF;        /* published post card (clean) */
+
+    /* Ink & text */
+    --ed-ink: #141414;            /* primary text + CTA fill (15.6:1) */
+    --ed-ink-hover: #000000;      /* CTA hover */
+    --ed-graphite: #57534E;       /* secondary text */
+
+    /* Red pen — proof-marks only, used sparingly */
+    --ed-pen-red: #CE5027;        /* PostAura Ember */
+    --ed-pen-red-text: #CE5027;   /* Ember accent */
+    --ed-score-red: #B4462F;      /* raw/low score numeral */
+
+    /* Accents */
+    --ed-highlight: #FEF3C7;      /* marker wash */
+    --ed-success: #15803D;        /* good score */
+
+    /* Hairlines */
+    --ed-border: #E8E5DF;
+    --ed-border-strong: #DCD8D0;
+    --ed-border-soft: rgba(232, 229, 223, 0.8);   /* 80% divider */
+
+    /* Keep token-driven styles in sync inside the hero */
+    --pa-bg-base: var(--ed-paper);
+    --pa-border: var(--ed-border);
+}
+
+/* Neutralize the global terracotta grid tint within the Editing Desk */
+.theme-editing-desk.editorial-grid,
+.theme-editing-desk .editorial-grid {
+    background-image:
+        linear-gradient(to right, rgba(20, 20, 20, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(20, 20, 20, 0.03) 1px, transparent 1px);
+}
+
+.product-chrome {
+    --pa-bg-base: #FFFFFF;
+    --pa-bg-raised: #FAF9F6;
+    --pa-bg-overlay: #F4F1EA;
+    --pa-bg-sunken: #F4F1EA;
+    --pa-bg-elevated: #FFFFFF;
+    --pa-text-primary: #141414;
+    --pa-text-secondary: #57534E;
+    --pa-text-tertiary: #78716C;
+    --pa-border: #E8E5DF;
+    --pa-border-strong: #DCD8D0;
+    --background: #FFFFFF;
+    --foreground: #141414;
+    --card: #FFFFFF;
+    --card-foreground: #141414;
+    --muted: #F4F1EA;
+    --muted-foreground: #57534E;
+    --border: #E8E5DF;
+    --primary: var(--pa-accent);
+    --primary-foreground: #FFFFFF;
+    color-scheme: light;
+}

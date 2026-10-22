@@ -10,7 +10,7 @@ import { startScheduler } from './scheduler';
 import { logError } from './services/monitor.service';
 
 // ✅ SAFETY: Prevent unhandled errors from crashing the server
-process.on('unhandledRejection', (reason, promise) => {
+process.on('unhandledRejection', (reason) => {
   console.error('[FATAL] Unhandled Rejection:', reason);
 });
 process.on('uncaughtException', (error) => {
@@ -20,6 +20,9 @@ process.on('uncaughtException', (error) => {
 
 const app = express();
 const PORT = process.env.PORT || 8000;
+
+// ✅ SECURITY: Trust first reverse proxy (Render / Netlify / Cloudflare)
+app.set('trust proxy', 1);
 
 // ✅ SECURITY: Define allowed CORS origins
 const ALLOWED_ORIGINS = [
@@ -67,7 +70,7 @@ app.use(globalRateLimiter.middleware());
 app.use('/api/admin', adminRateLimiter.middleware());
 
 // ✅ SECURITY: Log suspicious activity
-app.use((req, res, next) => {
+app.use((req, _res, next) => {
   if (req.path.includes('/admin')) {
     console.log(`[AUDIT] ${req.method} ${req.path} from ${req.ip} | User-Agent: ${req.get('user-agent')}`);
   }
@@ -76,12 +79,12 @@ app.use((req, res, next) => {
 
 app.use("/api", backendRoutes);
 
-app.get('/health', (req, res) => {
+app.get('/health', (_req, res) => {
   res.json({ status: 'ok' });
 });
 
 // ✅ SECURITY: 404 handler (don't leak route info)
-app.use((req, res) => {
+app.use((_req, res) => {
   res.status(404).json({ error: 'Not found' });
 });
 
@@ -117,7 +120,7 @@ const startServer = async () => {
   if (!isDev) {
     await connectDB();
   } else {
-    connectDB().catch((err) => {
+    connectDB().catch(() => {
       console.warn('[PostAura] Continuing without DB in dev mode...');
     });
   }

@@ -72,15 +72,15 @@ function isPastDay(day: Date): boolean {
 
 function statusStyles(status: ReturnType<typeof getPostStatus>) {
   if (status === "published") {
-    return "border-emerald-200 bg-emerald-50 text-emerald-800";
+    return "border-[0.5px] border-[rgba(59,109,17,0.2)] bg-[rgba(59,109,17,0.06)] text-[var(--pa-success)]";
   }
   if (status === "scheduled") {
-    return "border-amber-200 bg-amber-50 text-amber-800";
+    return "border-[0.5px] border-[var(--pa-accent-border)] bg-[var(--pa-accent-subtle)] text-[var(--pa-accent)]";
   }
   if (status === "failed") {
-    return "border-rose-200 bg-rose-50 text-rose-800";
+    return "border-[0.5px] border-[rgba(163,45,45,0.2)] bg-[rgba(163,45,45,0.06)] text-[var(--pa-error)]";
   }
-  return "border-slate-200 bg-slate-100 text-slate-700";
+  return "border-[0.5px] border-[var(--pa-border-strong)] bg-[var(--pa-bg-sunken)] text-[var(--pa-text-secondary)]";
 }
 
 function StatusIcon({ status }: { status: ReturnType<typeof getPostStatus> }) {
@@ -98,14 +98,14 @@ function PostCard({ post, onSelectPost }: { post: Post; onSelectPost: (id: strin
     <button
       type="button"
       onClick={() => post.id && onSelectPost(post.id)}
-      className={`rounded-lg transition ${statusStyles(status)}
-        w-full md:px-2.5 md:py-2 md:text-left md:shadow-sm md:border md:hover:shadow-md
-        p-1 flex items-center justify-center border-0 shadow-none hover:bg-black/5
+      className={`rounded-[var(--pa-radius-sm)] transition ${statusStyles(status)}
+        w-full md:px-2.5 md:py-2 md:text-left md:shadow-[var(--pa-shadow-sm)] md:border-[0.5px]
+        p-1 flex items-center justify-center border-0 shadow-none hover:bg-[var(--pa-bg-overlay)]
       `}
       title={post.topic || "Your post"}
     >
       <div className="flex items-center justify-center md:gap-2 w-full">
-        <span className="flex h-5 w-5 md:h-7 md:w-7 shrink-0 items-center justify-center rounded-md bg-transparent md:bg-white/70">
+        <span className="flex h-5 w-5 md:h-7 md:w-7 shrink-0 items-center justify-center rounded-md bg-transparent md:bg-[var(--pa-bg-sunken)]">
           <StatusIcon status={status} />
         </span>
         <div className="hidden md:block min-w-0">
@@ -143,11 +143,11 @@ function DayActionMenu({
   return (
     <div
       onClick={(event) => event.stopPropagation()}
-      className={`absolute left-4 z-50 w-64 rounded-2xl border border-border bg-white p-3 shadow-2xl ${
+      className={`absolute left-4 z-50 w-64 rounded-[var(--pa-radius-md)] border-[0.5px] border-[var(--pa-border-strong)] bg-[var(--pa-bg-elevated)] p-3 shadow-[var(--pa-shadow-md)] ${
         placement === "above" ? "bottom-11" : "top-11"
       }`}
     >
-      <p className="px-3 pb-2 pt-1 text-xs font-semibold text-muted-foreground">
+      <p className="px-3 pb-2 pt-1 text-[10px] font-mono tracking-wider uppercase text-[var(--pa-text-secondary)]">
         {format(day, "EEE, MMM d")}
       </p>
       {actions.map((action) => (
@@ -161,13 +161,13 @@ function DayActionMenu({
               action.onClick(day);
             }
           }}
-          className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition-all ${
+          className={`flex w-full items-center gap-3 rounded-[var(--pa-radius-sm)] px-3 py-3 text-left text-sm font-semibold transition-all ${
             action.disabled
-              ? "opacity-40 cursor-not-allowed text-muted-foreground/60 bg-slate-50/50"
-              : "hover:bg-muted text-foreground"
+              ? "opacity-30 cursor-not-allowed text-[var(--pa-text-disabled)]"
+              : "hover:bg-[var(--pa-bg-overlay)] text-[var(--pa-text-primary)]"
           }`}
         >
-          <span className={action.disabled ? "text-muted-foreground/50" : "text-muted-foreground"}>{action.icon}</span>
+          <span className={action.disabled ? "text-[var(--pa-text-disabled)]" : "text-[var(--pa-text-secondary)]"}>{action.icon}</span>
           {action.label}
         </button>
       ))}
@@ -262,63 +262,63 @@ export function CalendarPage({ posts, onSelectPost, onCreatePost, onSchedulePost
     : `${format(visibleDays[0], "MMM d")} - ${format(visibleDays[6], "MMM d, yyyy")}`;
 
   return (
-    <div className="flex h-full flex-1 flex-col overflow-hidden bg-[#f4f4f5]">
+    <div className="flex h-full flex-1 flex-col overflow-hidden bg-[var(--pa-bg-base)]">
       <div className="shrink-0 px-4 md:px-8 py-4 md:py-7">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-4">
-            <div className="overflow-hidden rounded-xl border border-border bg-white text-center shadow-sm shrink-0">
-              <div className="bg-muted px-3 md:px-5 py-1.5 md:py-2 text-[10px] md:text-xs font-bold uppercase text-muted-foreground">
+            <div className="overflow-hidden rounded-[var(--pa-radius-md)] border-[0.5px] border-[var(--pa-border-strong)] bg-[var(--pa-bg-raised)] text-center shadow-[var(--pa-shadow-sm)] shrink-0">
+              <div className="bg-[var(--pa-bg-sunken)] border-b-[0.5px] border-[var(--pa-border)] px-3 md:px-5 py-1.5 md:py-2 text-[10px] md:text-xs font-mono uppercase tracking-wider text-[var(--pa-text-secondary)]">
                 {format(anchorDate, "MMM")}
               </div>
-              <div className="px-3 md:px-5 py-1 md:py-2 text-xl md:text-2xl font-bold">{format(anchorDate, "d")}</div>
+              <div className="px-3 md:px-5 py-1 md:py-2 text-xl md:text-2xl font-semibold text-[var(--pa-text-primary)]">{format(anchorDate, "d")}</div>
             </div>
             <div>
-              <h1 className="text-xl md:text-2xl font-bold tracking-tight">{title}</h1>
-              <p className="mt-0.5 text-xs md:text-sm text-muted-foreground">Plan, schedule, and review your LinkedIn content.</p>
+              <h1 className="text-xl md:text-2xl font-normal tracking-tight font-heading italic text-[var(--pa-text-primary)]">{title}</h1>
+              <p className="mt-0.5 text-xs md:text-sm text-[var(--pa-text-secondary)]">Plan, schedule, and review your LinkedIn content.</p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
-            <Button variant="outline" size="icon" className="h-11 w-11 rounded-xl bg-white shrink-0" onClick={goToday} title="Refresh calendar">
+            <Button variant="outline" size="icon" className="h-11 w-11 rounded-[var(--pa-radius-md)] bg-[var(--pa-bg-raised)] hover:bg-[var(--pa-bg-overlay)] border-[0.5px] border-[var(--pa-border)] text-[var(--pa-text-primary)] shrink-0" onClick={goToday} title="Refresh calendar">
               <RefreshCw className="h-4 w-4" />
             </Button>
-            <div className="flex flex-1 lg:flex-initial overflow-hidden rounded-xl border border-border bg-white shadow-sm">
-              <Button variant="ghost" size="icon" className="h-11 w-12 rounded-none" onClick={goPrevious} title="Previous">
+            <div className="flex flex-1 lg:flex-initial overflow-hidden rounded-[var(--pa-radius-md)] border-[0.5px] border-[var(--pa-border)] bg-[var(--pa-bg-raised)] shadow-[var(--pa-shadow-sm)]">
+              <Button variant="ghost" size="icon" className="h-11 w-12 rounded-none hover:bg-[var(--pa-bg-overlay)] text-[var(--pa-text-primary)]" onClick={goPrevious} title="Previous">
                 <ChevronLeft className="h-4 w-4" />
               </Button>
-              <Button variant="ghost" className="h-11 flex-1 lg:flex-initial rounded-none border-x border-border px-3 md:px-7 text-xs md:text-base font-semibold" onClick={goToday}>
+              <Button variant="ghost" className="h-11 flex-1 lg:flex-initial rounded-none border-x-[0.5px] border-[var(--pa-border)] px-3 md:px-7 text-xs md:text-base font-semibold hover:bg-[var(--pa-bg-overlay)] text-[var(--pa-text-primary)]" onClick={goToday}>
                 {todayButtonText}
               </Button>
-              <Button variant="ghost" size="icon" className="h-11 w-12 rounded-none" onClick={goNext} title="Next">
+              <Button variant="ghost" size="icon" className="h-11 w-12 rounded-none hover:bg-[var(--pa-bg-overlay)] text-[var(--pa-text-primary)]" onClick={goNext} title="Next">
                 <ChevronRight className="h-4 w-4" />
               </Button>
             </div>
             <button
               type="button"
               onClick={() => setView((current) => (current === "month" ? "week" : "month"))}
-              className="flex h-11 w-full lg:w-40 items-center justify-between rounded-xl border border-border bg-white px-4 text-xs md:text-base font-semibold shadow-sm hover:bg-muted/50"
+              className="flex h-11 w-full lg:w-40 items-center justify-between rounded-[var(--pa-radius-md)] border-[0.5px] border-[var(--pa-border)] bg-[var(--pa-bg-raised)] px-4 text-xs md:text-base font-medium text-[var(--pa-text-primary)] shadow-[var(--pa-shadow-sm)] hover:bg-[var(--pa-bg-overlay)] transition"
             >
               {view === "month" ? "Month" : "Week"}
-              <ChevronDown className="h-4 w-4 text-muted-foreground" />
+              <ChevronDown className="h-4 w-4 text-[var(--pa-text-secondary)]" />
             </button>
           </div>
         </div>
       </div>
 
       <div className="min-h-0 flex-1 px-2 md:px-8 pb-4 md:pb-8">
-        <div className="h-full overflow-visible rounded-xl border border-border bg-white shadow-sm">
+        <div className="h-full overflow-visible rounded-[var(--pa-radius-lg)] border-[0.5px] border-[var(--pa-border)] bg-[var(--pa-bg-raised)] shadow-[var(--pa-shadow-sm)]">
           {view === "month" ? (
             <>
-              <div className="grid grid-cols-7 border-b border-border bg-white">
+              <div className="grid grid-cols-7 border-b-[0.5px] border-[var(--pa-border)] bg-[var(--pa-bg-raised)]">
                 {WEEK_DAYS.map((day) => (
-                  <div key={day} className="border-r border-border py-2 md:py-4 text-center text-xs md:text-base font-bold last:border-r-0">
+                  <div key={day} className="border-r-[0.5px] border-[var(--pa-border)] py-3 text-center text-xs font-mono uppercase tracking-wider text-[var(--pa-text-secondary)] last:border-r-0">
                     <span className="hidden sm:inline">{day}</span>
                     <span className="inline sm:hidden">{day.slice(0, 3)}</span>
                   </div>
                 ))}
               </div>
 
-              <div className="grid h-[calc(100%-57px)] grid-cols-7 auto-rows-fr bg-muted/40">
+              <div className="grid h-[calc(100%-49px)] grid-cols-7 auto-rows-fr bg-[var(--pa-bg-sunken)]">
                 {postsByDay.map(({ day, posts: dayPosts }, index) => {
                   const key = format(day, "yyyy-MM-dd");
                   const muted = !isSameMonth(day, anchorDate);
@@ -332,20 +332,20 @@ export function CalendarPage({ posts, onSelectPost, onCreatePost, onSchedulePost
                     <div
                       key={key}
                       onClick={() => setOpenMenuDate(menuOpen ? null : key)}
-                      className={`group relative min-h-0 border-b border-r border-border p-1 md:p-3 last:border-r-0 ${
+                      className={`group relative min-h-0 border-b-[0.5px] border-r-[0.5px] border-[var(--pa-border)] p-1.5 md:p-3 last:border-r-0 transition-colors ${
                         muted
-                          ? "bg-[repeating-linear-gradient(115deg,#fff_0,#fff_11px,#f1f1f3_12px,#f1f1f3_13px)] text-muted-foreground"
+                          ? "bg-[repeating-linear-gradient(115deg,var(--pa-bg-sunken)_0,var(--pa-bg-sunken)_11px,var(--pa-bg-base)_12px,var(--pa-bg-base)_13px)] text-[var(--pa-text-disabled)]"
                           : isPast
-                          ? "bg-slate-50/60 text-muted-foreground/60"
-                          : "bg-white"
+                          ? "bg-[var(--pa-bg-sunken)]/40 text-[var(--pa-text-secondary)]/50"
+                          : "bg-[var(--pa-bg-raised)] text-[var(--pa-text-primary)] hover:bg-[var(--pa-bg-overlay)]/40 cursor-pointer"
                       }`}
                     >
                       <div className="mb-1 md:mb-2 flex items-center justify-between">
-                        <span className={`flex h-5 min-w-5 md:h-7 md:min-w-7 items-center justify-center rounded-lg px-1 md:px-2 text-[10px] md:text-sm font-semibold ${isToday(day) ? "bg-primary text-primary-foreground" : ""}`}>
+                        <span className={`flex h-5 min-w-5 md:h-7 md:min-w-7 items-center justify-center rounded-[var(--pa-radius-sm)] px-1 md:px-2 text-[10px] md:text-sm font-semibold ${isToday(day) ? "bg-[var(--pa-accent)] text-white" : ""}`}>
                           {format(day, "d")}
                         </span>
                         {dayPosts.length === 0 && !muted && (
-                          <span className="rounded-md p-0.5 md:p-1 text-muted-foreground opacity-0 transition group-hover:opacity-100 hidden sm:inline-block">
+                          <span className="rounded-[var(--pa-radius-sm)] p-0.5 md:p-1 text-[var(--pa-text-secondary)] hover:text-[var(--pa-accent)] opacity-0 transition group-hover:opacity-100 hidden sm:inline-block">
                             <Plus className="h-4 w-4" />
                           </span>
                         )}
@@ -356,7 +356,7 @@ export function CalendarPage({ posts, onSelectPost, onCreatePost, onSchedulePost
                           <PostCard key={post.id} post={post} onSelectPost={onSelectPost} />
                         ))}
                         {dayPosts.length > 3 && (
-                          <p className="px-0.5 md:px-1 text-[8px] md:text-xs font-medium text-muted-foreground">+{dayPosts.length - 3} more</p>
+                          <p className="px-0.5 md:px-1 text-[8px] md:text-[10px] font-medium text-[var(--pa-text-secondary)]">+{dayPosts.length - 3} more</p>
                         )}
                       </div>
 
@@ -375,23 +375,23 @@ export function CalendarPage({ posts, onSelectPost, onCreatePost, onSchedulePost
               </div>
             </>
           ) : (
-            <div className="grid h-full grid-cols-7">
+            <div className="grid h-full grid-cols-7 bg-[var(--pa-bg-sunken)]">
               {postsByDay.map(({ day, posts: dayPosts }, index) => {
                 const key = format(day, "yyyy-MM-dd");
                 const menuOpen = openMenuDate === key;
 
                 return (
-                  <div key={key} className="relative flex min-w-0 flex-col border-r border-border last:border-r-0">
+                  <div key={key} className="relative flex min-w-0 flex-col border-r-[0.5px] border-[var(--pa-border)] bg-[var(--pa-bg-raised)] last:border-r-0">
                     <button
                       type="button"
                       onClick={() => setOpenMenuDate(menuOpen ? null : key)}
-                      className="flex h-20 items-center justify-between border-b border-border px-5 text-left hover:bg-muted/40"
+                      className="flex h-20 items-center justify-between border-b-[0.5px] border-[var(--pa-border)] px-5 text-left hover:bg-[var(--pa-bg-overlay)]/40 transition-colors"
                     >
                       <div>
-                        <p className="text-lg font-bold">{WEEK_DAYS[index]}</p>
-                        <p className="text-sm text-muted-foreground">{format(day, "MMM d")}</p>
+                        <p className="text-base font-semibold text-[var(--pa-text-primary)]">{WEEK_DAYS[index]}</p>
+                        <p className="text-xs text-[var(--pa-text-secondary)] font-mono">{format(day, "MMM d")}</p>
                       </div>
-                      <span className={`flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-lg font-bold ${isToday(day) ? "bg-primary text-primary-foreground" : ""}`}>
+                      <span className={`flex h-8 min-w-8 items-center justify-center rounded-[var(--pa-radius-sm)] px-2 text-base font-semibold ${isToday(day) ? "bg-[var(--pa-accent)] text-white" : ""}`}>
                         {format(day, "d")}
                       </span>
                     </button>
@@ -403,9 +403,9 @@ export function CalendarPage({ posts, onSelectPost, onCreatePost, onSchedulePost
                         <button
                           type="button"
                           onClick={() => setOpenMenuDate(menuOpen ? null : key)}
-                          className="flex h-28 w-full flex-col items-center justify-center rounded-xl border border-dashed border-border text-sm font-medium text-muted-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
+                          className="flex h-28 w-full flex-col items-center justify-center rounded-[var(--pa-radius-md)] border-[0.5px] border-dashed border-[var(--pa-border-strong)] bg-[var(--pa-bg-sunken)] text-xs font-medium text-[var(--pa-text-secondary)] hover:border-[var(--pa-accent)] hover:bg-[var(--pa-accent-subtle)] hover:text-[var(--pa-accent)] transition-all cursor-pointer"
                         >
-                          <CalendarDays className="mb-2 h-5 w-5" />
+                          <CalendarDays className="mb-2 h-5 w-5 text-[var(--pa-text-secondary)]" />
                           Add content
                         </button>
                       )}

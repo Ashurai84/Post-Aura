@@ -1,5 +1,3 @@
-import React from "react";
-
 interface LogoProps {
   variant: "horizontal" | "icon" | "orbital";
   className?: string;

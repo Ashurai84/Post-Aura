@@ -60,9 +60,19 @@ router.post("/create-order", verifyFirebaseToken, async (req: AuthRequest, res) 
       return res.status(400).json({ error: "Amount must be at least ₹1 (100 paise)." });
     }
 
-    // Demo mode — skip payment, upgrade immediately
+    // Demo mode — skip payment, upgrade immediately (only allowed in development or when explicitly enabled)
     if (demo) {
-      console.log(`[DEMO] Upgrading user ${req.user?.uid} to ${plan} plan`);
+      const isProduction = process.env.NODE_ENV === "production";
+      const allowDemoInProd = process.env.ALLOW_DEMO_PAYMENTS === "true";
+
+      if (isProduction && !allowDemoInProd) {
+        console.warn(`[SECURITY] Blocked unauthorized demo payment attempt in production for user ${req.user?.uid}`);
+        return res.status(403).json({ 
+          error: "Demo payments are disabled in production. Please complete checkout with a valid payment method." 
+        });
+      }
+
+      console.log(`[DEMO] Upgrading user ${req.user?.uid} to ${plan} plan (non-production)`);
       const userRef = getAdminDb().collection("users").doc(req.user!.uid);
       const now = new Date();
       const expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000); // 30 days

@@ -7,6 +7,37 @@ import crypto from "crypto";
 
 const router = express.Router();
 
+const OAUTH_STATE_SECRET: string = process.env.HMAC_SECRET || process.env.ENCRYPTION_KEY || process.env.LINKEDIN_CLIENT_SECRET || "";
+if (!OAUTH_STATE_SECRET) {
+  throw new Error("HMAC_SECRET is not set");
+}
+
+export function generateOAuthState(uid: string): string {
+  const nonce = crypto.randomBytes(16).toString("hex");
+  const payload = Buffer.from(JSON.stringify({ uid, timestamp: Date.now(), nonce })).toString("base64url");
+  const signature = crypto.createHmac("sha256", OAUTH_STATE_SECRET).update(payload).digest("base64url");
+  return `${payload}.${signature}`;
+}
+
+export function verifyOAuthState(state: string, expectedUid: string): boolean {
+  if (!state || typeof state !== "string" || !state.includes(".")) return false;
+  const [payload, signature] = state.split(".");
+  if (!payload || !signature) return false;
+
+  const expectedSignature = crypto.createHmac("sha256", OAUTH_STATE_SECRET).update(payload).digest("base64url");
+  if (signature !== expectedSignature) return false;
+
+  try {
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf-8"));
+    if (data.uid !== expectedUid) return false;
+    // Expire state after 15 minutes
+    if (Date.now() - data.timestamp > 15 * 60 * 1000) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 router.get("/auth-url", verifyFirebaseToken, (req: AuthRequest, res) => {
   const clientId = process.env.LINKEDIN_CLIENT_ID;
   const redirectUri = process.env.LINKEDIN_REDIRECT_URI;
@@ -15,12 +46,18 @@ router.get("/auth-url", verifyFirebaseToken, (req: AuthRequest, res) => {
     return res.status(500).json({ error: "LinkedIn OAuth not configured on server" });
   }
 
-  const state = crypto.randomBytes(16).toString("hex");
+  const userId = req.user?.uid;
+  if (!userId) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+
+  // Cryptographically signed state token tied to the user's session
+  const state = generateOAuthState(userId);
   const scope = "openid profile email w_member_social";
 
   const authUrl = `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(
     redirectUri
-  )}&state=${state}&scope=${encodeURIComponent(scope)}`;
+  )}&state=${encodeURIComponent(state)}&scope=${encodeURIComponent(scope)}`;
 
   res.json({ url: authUrl, state });
 });
@@ -31,6 +68,12 @@ router.get("/callback", verifyFirebaseToken, async (req: AuthRequest, res) => {
 
   if (!code) {
     return res.status(400).json({ error: "Authorization code is required" });
+  }
+
+  // Verify OAuth state token to protect against CSRF and connection hijacking
+  if (!state || !verifyOAuthState(state, req.user!.uid)) {
+    console.warn(`[SECURITY] Invalid or expired OAuth state token from user ${req.user?.uid}`);
+    return res.status(403).json({ error: "Invalid or expired OAuth state parameter (CSRF detected)." });
   }
 
   const clientId = process.env.LINKEDIN_CLIENT_ID;
@@ -201,11 +244,17 @@ router.post("/publish", verifyFirebaseToken, async (req: AuthRequest, res) => {
     const linkedinPostId = publishResponse.headers["x-restli-id"];
 
     if (postId) {
-      await db.collection("posts").doc(postId).update({
-        publishedToLinkedIn: true,
-        linkedinPostId,
-        publishedAt: FieldValue.serverTimestamp()
-      });
+      const postRef = db.collection("posts").doc(postId);
+      const postDoc = await postRef.get();
+      if (postDoc.exists && postDoc.data()?.userId === userId) {
+        await postRef.update({
+          publishedToLinkedIn: true,
+          linkedinPostId,
+          publishedAt: FieldValue.serverTimestamp()
+        });
+      } else if (postDoc.exists) {
+        console.warn(`[SECURITY] IDOR attempt: User ${userId} attempted to update post ${postId} belonging to user ${postDoc.data()?.userId}`);
+      }
     }
 
     // Log analytics event for success

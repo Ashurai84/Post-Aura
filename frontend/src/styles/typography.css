@@ -1,0 +1,63 @@
+/* ═══════════════════════════════════════════════════════════
+   POSTAURA EDITORIAL TYPOGRAPHY
+   ═══════════════════════════════════════════════════════════ */
+
+.text-display-xl {
+    font-family: var(--font-heading);
+    font-size: clamp(48px, 8vw, 92px);
+    line-height: 0.92;
+    letter-spacing: -0.03em;
+    font-style: italic;
+    font-weight: 300;
+}
+
+.text-display-l {
+    font-family: var(--font-heading);
+    font-size: clamp(36px, 6vw, 60px);
+    line-height: 0.92;
+    letter-spacing: -0.02em;
+    font-style: italic;
+    font-weight: 300;
+}
+
+.text-heading-xl {
+    font-family: var(--font-heading);
+    font-size: clamp(32px, 5vw, 64px);
+    line-height: 0.95;
+    font-style: italic;
+    font-weight: 400;
+}
+
+.text-heading-lg {
+    font-family: var(--font-heading);
+    font-size: clamp(24px, 4vw, 36px);
+    line-height: 1.1;
+    font-style: italic;
+    font-weight: 400;
+}
+
+.text-body-l {
+    font-size: clamp(18px, 2.5vw, 22px);
+    line-height: 1.75;
+    font-weight: 450;
+}
+
+.text-body {
+    font-size: clamp(15px, 2vw, 18px);
+    line-height: 1.65;
+    font-weight: 300;
+}
+
+.text-caption {
+    font-size: 13px;
+    line-height: 1.5;
+    font-weight: 400;
+}
+
+.text-mono-label {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    font-weight: 500;
+}
