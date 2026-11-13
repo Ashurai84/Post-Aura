@@ -144,7 +144,7 @@ export function Hero({ onStart, isSigningIn = false }: HeroProps) {
             className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pt-2 text-xs font-mono text-stone-400"
           >
             <span className="flex items-center gap-1.5">
-              <Check className="h-3.5 w-3.5 text-[#D4522A]" /> Free forever tier
+              <Check className="h-3.5 w-3.5 text-[#D4522A]" /> 3 free generations to try PostAura
             </span>
             <span className="flex items-center gap-1.5">
               <Check className="h-3.5 w-3.5 text-[#D4522A]" /> No credit card required

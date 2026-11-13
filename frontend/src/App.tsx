@@ -5,6 +5,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { auth, db } from "./firebase";
 import { getApiBase } from "./lib/api";
 import { Post } from "./types";
+import { CookieConsentBanner } from "./components/CookieConsentBanner";
 
 const LandingPage = lazy(() => import("./components/LandingPage").then((module) => ({ default: module.LandingPage })));
 const AuthPage = lazy(() => import("./components/AuthPage").then((module) => ({ default: module.AuthPage })));
@@ -13,6 +14,9 @@ const BillingRoute = lazy(() => import("./components/BillingRoute"));
 const PaymentSuccess = lazy(() => import("./PaymentSuccess"));
 const ProductDemoPage = lazy(() => import("./components/demo/ProductDemoPage"));
 const LinkedInCallback = lazy(() => import("./components/LinkedInCallback").then((module) => ({ default: module.LinkedInCallback })));
+const PrivacyPolicyPage = lazy(() => import("./components/legal/PrivacyPolicyPage").then((module) => ({ default: module.PrivacyPolicyPage })));
+const TermsOfServicePage = lazy(() => import("./components/legal/TermsOfServicePage").then((module) => ({ default: module.TermsOfServicePage })));
+const CookiePolicyPage = lazy(() => import("./components/legal/CookiePolicyPage").then((module) => ({ default: module.CookiePolicyPage })));
 
 function timestampToMs(ts: any): number {
   if (!ts) return 0;
@@ -166,8 +170,12 @@ export default function App() {
           <Route path="/admin" element={<Navigate to="/" replace />} />
           <Route path="/auth/linkedin/callback" element={<LinkedInCallback />} />
           <Route path="/product-demo" element={<ProductDemoPage />} />
+          <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/terms" element={<TermsOfServicePage />} />
+          <Route path="/cookies" element={<CookiePolicyPage />} />
         </Routes>
       </Suspense>
+      <CookieConsentBanner />
     </BrowserRouter>
   );
 }

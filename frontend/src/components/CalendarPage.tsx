@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Post } from "../types";
 import {
   addMonths,
@@ -100,7 +100,7 @@ function PostCard({ post, onSelectPost }: { post: Post; onSelectPost: (id: strin
       onClick={() => post.id && onSelectPost(post.id)}
       className={`rounded-[var(--pa-radius-sm)] transition ${statusStyles(status)}
         w-full md:px-2.5 md:py-2 md:text-left md:shadow-[var(--pa-shadow-sm)] md:border-[0.5px]
-        p-1 flex items-center justify-center border-0 shadow-none hover:bg-[var(--pa-bg-overlay)]
+        p-1 flex items-center justify-center border-0 shadow-none hover:bg-[var(--pa-bg-overlay)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent)]
       `}
       title={post.topic || "Your post"}
     >
@@ -142,10 +142,10 @@ function DayActionMenu({
 
   return (
     <div
-      onClick={(event) => event.stopPropagation()}
-      className={`absolute left-4 z-50 w-64 rounded-[var(--pa-radius-md)] border-[0.5px] border-[var(--pa-border-strong)] bg-[var(--pa-bg-elevated)] p-3 shadow-[var(--pa-shadow-md)] ${
-        placement === "above" ? "bottom-11" : "top-11"
-      }`}
+      role="menu"
+      aria-label={`Actions for ${format(day, "EEEE, MMMM d")}`}
+      className={`absolute left-4 z-50 w-64 rounded-[var(--pa-radius-md)] border-[0.5px] border-[var(--pa-border-strong)] bg-[var(--pa-bg-elevated)] p-3 shadow-[var(--pa-shadow-md)] ${placement === "above" ? "bottom-11" : "top-11"
+        }`}
     >
       <p className="px-3 pb-2 pt-1 text-[10px] font-mono tracking-wider uppercase text-[var(--pa-text-secondary)]">
         {format(day, "EEE, MMM d")}
@@ -154,6 +154,7 @@ function DayActionMenu({
         <button
           key={action.label}
           type="button"
+          role="menuitem"
           disabled={action.disabled}
           onClick={(event) => {
             event.stopPropagation();
@@ -161,11 +162,10 @@ function DayActionMenu({
               action.onClick(day);
             }
           }}
-          className={`flex w-full items-center gap-3 rounded-[var(--pa-radius-sm)] px-3 py-3 text-left text-sm font-semibold transition-all ${
-            action.disabled
+          className={`flex w-full items-center gap-3 rounded-[var(--pa-radius-sm)] px-3 py-3 text-left text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent)] ${action.disabled
               ? "opacity-30 cursor-not-allowed text-[var(--pa-text-disabled)]"
               : "hover:bg-[var(--pa-bg-overlay)] text-[var(--pa-text-primary)]"
-          }`}
+            }`}
         >
           <span className={action.disabled ? "text-[var(--pa-text-disabled)]" : "text-[var(--pa-text-secondary)]"}>{action.icon}</span>
           {action.label}
@@ -179,6 +179,17 @@ export function CalendarPage({ posts, onSelectPost, onCreatePost, onSchedulePost
   const [anchorDate, setAnchorDate] = useState(new Date());
   const [view, setView] = useState<CalendarView>("month");
   const [openMenuDate, setOpenMenuDate] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!openMenuDate) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpenMenuDate(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [openMenuDate]);
 
   const visibleDays = useMemo(() => {
     if (view === "week") {
@@ -331,32 +342,37 @@ export function CalendarPage({ posts, onSelectPost, onCreatePost, onSchedulePost
                   return (
                     <div
                       key={key}
-                      onClick={() => setOpenMenuDate(menuOpen ? null : key)}
-                      className={`group relative min-h-0 border-b-[0.5px] border-r-[0.5px] border-[var(--pa-border)] p-1.5 md:p-3 last:border-r-0 transition-colors ${
-                        muted
+                      className={`group relative min-h-0 border-b-[0.5px] border-r-[0.5px] border-[var(--pa-border)] p-1.5 md:p-3 last:border-r-0 transition-colors ${muted
                           ? "bg-[repeating-linear-gradient(115deg,var(--pa-bg-sunken)_0,var(--pa-bg-sunken)_11px,var(--pa-bg-base)_12px,var(--pa-bg-base)_13px)] text-[var(--pa-text-disabled)]"
                           : isPast
-                          ? "bg-[var(--pa-bg-sunken)]/40 text-[var(--pa-text-secondary)]/50"
-                          : "bg-[var(--pa-bg-raised)] text-[var(--pa-text-primary)] hover:bg-[var(--pa-bg-overlay)]/40 cursor-pointer"
-                      }`}
+                            ? "bg-[var(--pa-bg-sunken)]/40 text-[var(--pa-text-secondary)]/50"
+                            : "bg-[var(--pa-bg-raised)] text-[var(--pa-text-primary)] hover:bg-[var(--pa-bg-overlay)]/40"
+                        }`}
                     >
-                      <div className="mb-1 md:mb-2 flex items-center justify-between">
+                      <button
+                        type="button"
+                        aria-label={`Day actions for ${format(day, "EEEE, MMMM d")}`}
+                        aria-expanded={menuOpen}
+                        onClick={() => setOpenMenuDate(menuOpen ? null : key)}
+                        className="absolute inset-0 w-full h-full bg-transparent border-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--pa-accent)]"
+                      />
+                      <div className="relative z-10 pointer-events-none mb-1 md:mb-2 flex items-center justify-between">
                         <span className={`flex h-5 min-w-5 md:h-7 md:min-w-7 items-center justify-center rounded-[var(--pa-radius-sm)] px-1 md:px-2 text-[10px] md:text-sm font-semibold ${isToday(day) ? "bg-[var(--pa-accent)] text-white" : ""}`}>
                           {format(day, "d")}
                         </span>
                         {dayPosts.length === 0 && !muted && (
-                          <span className="rounded-[var(--pa-radius-sm)] p-0.5 md:p-1 text-[var(--pa-text-secondary)] hover:text-[var(--pa-accent)] opacity-0 transition group-hover:opacity-100 hidden sm:inline-block">
-                            <Plus className="h-4 w-4" />
+                          <span className="rounded-[var(--pa-radius-sm)] p-0.5 md:p-1 text-[var(--pa-text-secondary)] opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 hidden sm:inline-block">
+                            <Plus className="h-4 w-4" aria-hidden="true" />
                           </span>
                         )}
                       </div>
 
-                      <div className="space-y-1">
+                      <div className="relative z-10 space-y-1">
                         {dayPosts.slice(0, 3).map((post) => (
                           <PostCard key={post.id} post={post} onSelectPost={onSelectPost} />
                         ))}
                         {dayPosts.length > 3 && (
-                          <p className="px-0.5 md:px-1 text-[8px] md:text-[10px] font-medium text-[var(--pa-text-secondary)]">+{dayPosts.length - 3} more</p>
+                          <p className="px-0.5 md:px-1 text-[8px] md:text-[10px] font-medium text-[var(--pa-text-secondary)] pointer-events-none">+{dayPosts.length - 3} more</p>
                         )}
                       </div>
 
@@ -384,8 +400,9 @@ export function CalendarPage({ posts, onSelectPost, onCreatePost, onSchedulePost
                   <div key={key} className="relative flex min-w-0 flex-col border-r-[0.5px] border-[var(--pa-border)] bg-[var(--pa-bg-raised)] last:border-r-0">
                     <button
                       type="button"
+                      aria-expanded={menuOpen}
                       onClick={() => setOpenMenuDate(menuOpen ? null : key)}
-                      className="flex h-20 items-center justify-between border-b-[0.5px] border-[var(--pa-border)] px-5 text-left hover:bg-[var(--pa-bg-overlay)]/40 transition-colors"
+                      className="flex h-20 items-center justify-between border-b-[0.5px] border-[var(--pa-border)] px-5 text-left hover:bg-[var(--pa-bg-overlay)]/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--pa-accent)]"
                     >
                       <div>
                         <p className="text-base font-semibold text-[var(--pa-text-primary)]">{WEEK_DAYS[index]}</p>
@@ -402,8 +419,9 @@ export function CalendarPage({ posts, onSelectPost, onCreatePost, onSchedulePost
                       ) : (
                         <button
                           type="button"
+                          aria-expanded={menuOpen}
                           onClick={() => setOpenMenuDate(menuOpen ? null : key)}
-                          className="flex h-28 w-full flex-col items-center justify-center rounded-[var(--pa-radius-md)] border-[0.5px] border-dashed border-[var(--pa-border-strong)] bg-[var(--pa-bg-sunken)] text-xs font-medium text-[var(--pa-text-secondary)] hover:border-[var(--pa-accent)] hover:bg-[var(--pa-accent-subtle)] hover:text-[var(--pa-accent)] transition-all cursor-pointer"
+                          className="flex h-28 w-full flex-col items-center justify-center rounded-[var(--pa-radius-md)] border-[0.5px] border-dashed border-[var(--pa-border-strong)] bg-[var(--pa-bg-sunken)] text-xs font-medium text-[var(--pa-text-secondary)] hover:border-[var(--pa-accent)] hover:bg-[var(--pa-accent-subtle)] hover:text-[var(--pa-accent)] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent)]"
                         >
                           <CalendarDays className="mb-2 h-5 w-5 text-[var(--pa-text-secondary)]" />
                           Add content

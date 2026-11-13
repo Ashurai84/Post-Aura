@@ -89,59 +89,98 @@ const FALLBACK_TRENDS: DynamicHookSuggestion[] = [
   {
     id: "f_layoffs",
     category: "AI",
-    text: "AI layoffs are rising — no one talks about this",
+    text: "AI infrastructure costs are reshaping engineering roadmaps",
     momentum: "high",
   },
   {
-    id: "f_wwdc",
+    id: "f_engineering",
     category: "Software Engineering",
-    text: "Most developers missed this WWDC update",
+    text: "Smaller focused engineering teams are shipping faster than ever",
     momentum: "high",
   },
   {
     id: "f_internships",
     category: "Career",
-    text: "Why AI internships are getting harder to land",
+    text: "Why proof-of-work portfolios beat generic resumes right now",
     momentum: "medium",
   },
   {
     id: "f_productivity",
     category: "Productivity",
-    text: "The trap of looking busy instead of building code",
+    text: "The trap of looking busy instead of shipping real product",
     momentum: "medium",
   },
   {
     id: "f_creators",
     category: "Creator Economy",
-    text: "LinkedIn is the new developer resume in 2026",
+    text: "Why developers who write in public get inbound opportunities",
     momentum: "fallback",
-  }
+  },
 ];
 
-// ── SWR Memory Cache for Global Trend Pool ────────────────────────────────────
+// ── Persistent SWR Cache (Memory + Firestore) for 24h Global Trend Pool ──────
 
 interface GlobalTrendCache {
   hooks: DynamicHookSuggestion[];
   timestamp: number;
+  dayKey: string;
 }
 
 let globalTrendPool: GlobalTrendCache | null = null;
 let pendingRefresh: Promise<DynamicHookSuggestion[]> | null = null;
-const CACHE_TTL = 20 * 60 * 1000; // 20 minutes
+const TREND_CACHE_TTL = 6 * 60 * 60 * 1000; // Refresh every 6 hours (at least 4x per 24h)
+const PERSISTED_TRENDS_COLLECTION = "system_cache";
+const PERSISTED_TRENDS_DOC = "global_trends";
+
+function getUtcDayKey(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function isRealTrendPool(hooks: DynamicHookSuggestion[] | undefined): hooks is DynamicHookSuggestion[] {
+  return Array.isArray(hooks) && hooks.length > 0 && hooks.some((h) => !h.id.startsWith("f_"));
+}
+
+function isCacheStale(cache: GlobalTrendCache, now = Date.now(), today = getUtcDayKey()): boolean {
+  return cache.dayKey !== today || now - cache.timestamp >= TREND_CACHE_TTL;
+}
 
 // Helper to classify an article's topic locally
 function classifyHeadline(title: string, desc: string): string {
   const content = `${title} ${desc}`.toLowerCase();
-  if (content.includes("ai ") || content.includes("artificial intelligence") || content.includes("llm") || content.includes("gpt") || content.includes("gemini")) {
+  if (
+    content.includes("ai") ||
+    content.includes("artificial intelligence") ||
+    content.includes("llm") ||
+    content.includes("gpt") ||
+    content.includes("gemini") ||
+    content.includes("nvidia") ||
+    content.includes("openai") ||
+    content.includes("anthropic") ||
+    content.includes("chip") ||
+    content.includes("gpu")
+  ) {
     return "AI";
   }
-  if (content.includes("startup") || content.includes("saas") || content.includes("funding") || content.includes("founder") || content.includes("ceo") || content.includes("co-founder")) {
+  if (content.includes("startup") || content.includes("saas") || content.includes("funding") || content.includes("founder") || content.includes("ceo") || content.includes("co-founder") || content.includes("vc")) {
     return "Startups";
   }
-  if (content.includes("developer") || content.includes("programmer") || content.includes("code ") || content.includes("coding") || content.includes("software engineering") || content.includes("github")) {
+  if (
+    content.includes("developer") ||
+    content.includes("programmer") ||
+    content.includes("code") ||
+    content.includes("coding") ||
+    content.includes("software") ||
+    content.includes("engineering") ||
+    content.includes("github") ||
+    content.includes("open source") ||
+    content.includes("typescript") ||
+    content.includes("rust") ||
+    content.includes("linux") ||
+    content.includes("api")
+  ) {
     return "Software Engineering";
   }
-  if (content.includes("career") || content.includes("job") || content.includes("internship") || content.includes("hiring") || content.includes("interview") || content.includes("resume")) {
+  if (content.includes("career") || content.includes("job") || content.includes("internship") || content.includes("hiring") || content.includes("interview") || content.includes("resume") || content.includes("layoff")) {
     return "Career";
   }
   if (content.includes("creator") || content.includes("linkedin") || content.includes("influencer") || content.includes("audience") || content.includes("write")) {
@@ -150,68 +189,128 @@ function classifyHeadline(title: string, desc: string): string {
   return "Productivity";
 }
 
+async function loadPersistedGlobalTrends(): Promise<GlobalTrendCache | null> {
+  try {
+    const db = getAdminDb();
+    const snap = await db.collection(PERSISTED_TRENDS_COLLECTION).doc(PERSISTED_TRENDS_DOC).get();
+    if (!snap.exists) return null;
+    const data = snap.data();
+    if (!data || !isRealTrendPool(data.hooks)) return null;
+    const timestamp = typeof data.timestamp === "number" ? data.timestamp : 0;
+    const dayKey = typeof data.dayKey === "string" ? data.dayKey : "";
+    return { hooks: data.hooks, timestamp, dayKey };
+  } catch (err: any) {
+    console.warn("[trendEngine] Failed to read persisted global trends:", err.message);
+    return null;
+  }
+}
+
+async function savePersistedGlobalTrends(cache: GlobalTrendCache): Promise<void> {
+  try {
+    const db = getAdminDb();
+    await db.collection(PERSISTED_TRENDS_COLLECTION).doc(PERSISTED_TRENDS_DOC).set(cache);
+  } catch (err: any) {
+    console.warn("[trendEngine] Failed to persist global trends:", err.message);
+  }
+}
+
 /**
- * Fetch and enhance trending topics from NewsAPI with Local Classification & SWR.
+ * Refresh the global trend pool from live news + AI enhancement and persist across restarts.
  */
-export async function getEnhancedGlobalTrends(userId?: string): Promise<DynamicHookSuggestion[]> {
-  const now = Date.now();
-
-  // 1. Return cached global pool instantly if fresh
-  if (globalTrendPool && (now - globalTrendPool.timestamp < CACHE_TTL)) {
-    return globalTrendPool.hooks;
+export async function refreshGlobalTrends(forceNewsRefresh = false, userId?: string): Promise<DynamicHookSuggestion[]> {
+  if (pendingRefresh) {
+    return pendingRefresh;
   }
 
-  // 2. SWR background refresh trigger
-  if (globalTrendPool) {
-    if (!pendingRefresh) {
-      console.log("[trendEngine] Cache stale. Enhancing fresh global trends in background...");
-      pendingRefresh = buildEnhancedGlobalTrends(userId)
-        .then(hooks => {
-          globalTrendPool = { hooks, timestamp: Date.now() };
-          pendingRefresh = null;
-          return hooks;
-        })
-        .catch(err => {
-          console.error("[trendEngine] Background enhancement failed:", err.message);
-          pendingRefresh = null;
-          return globalTrendPool ? globalTrendPool.hooks : FALLBACK_TRENDS;
-        });
-    }
-    return globalTrendPool.hooks;
-  }
-
-  // 3. No cache exists at all, run synchronously with timeout safety
-  if (!pendingRefresh) {
-    const fetchPromise = buildEnhancedGlobalTrends(userId)
-      .then(hooks => {
-        globalTrendPool = { hooks, timestamp: Date.now() };
-        pendingRefresh = null;
-        return hooks;
-      })
-      .catch(err => {
-        console.error("[trendEngine] Initial trend build failed, serving fallbacks:", err.message);
-        pendingRefresh = null;
-        return FALLBACK_TRENDS;
-      });
-
-    const timeoutPromise = new Promise<DynamicHookSuggestion[]>((resolve) => {
-      setTimeout(() => {
-        console.warn("[trendEngine] Initial trend build timed out after 3.5s. Serving fallbacks to avoid blocking.");
-        resolve(FALLBACK_TRENDS);
-      }, 3500);
+  pendingRefresh = buildEnhancedGlobalTrends(userId, forceNewsRefresh)
+    .then(async (hooks) => {
+      if (isRealTrendPool(hooks)) {
+        const nextCache: GlobalTrendCache = {
+          hooks,
+          timestamp: Date.now(),
+          dayKey: getUtcDayKey(),
+        };
+        globalTrendPool = nextCache;
+        await savePersistedGlobalTrends(nextCache);
+      }
+      return hooks;
+    })
+    .catch((err) => {
+      console.error("[trendEngine] Trend refresh failed:", err.message);
+      return globalTrendPool?.hooks || FALLBACK_TRENDS;
+    })
+    .finally(() => {
+      pendingRefresh = null;
     });
-
-    pendingRefresh = Promise.race([fetchPromise, timeoutPromise]);
-  }
 
   return pendingRefresh;
 }
 
 /**
+ * Non-blocking warm-up called at backend startup.
+ */
+export async function warmGlobalTrends(): Promise<void> {
+  try {
+    const hooks = await getEnhancedGlobalTrends();
+    if (isRealTrendPool(hooks)) {
+      console.log("[trendEngine] Global trending topics warmed.");
+    } else {
+      console.warn("[trendEngine] Startup warm-up deferred (network unavailable); will fetch on next online request.");
+    }
+  } catch (err: any) {
+    console.warn("[trendEngine] Startup trend warm-up failed:", err.message);
+  }
+}
+
+/**
+ * Fetch and enhance trending topics from live news with Persistent Cache & SWR.
+ */
+export async function getEnhancedGlobalTrends(userId?: string): Promise<DynamicHookSuggestion[]> {
+  const now = Date.now();
+  const today = getUtcDayKey();
+
+  // 1. Return in-memory pool if present; trigger SWR refresh if stale or day rolled over
+  if (globalTrendPool && isRealTrendPool(globalTrendPool.hooks)) {
+    if (isCacheStale(globalTrendPool, now, today)) {
+      console.log("[trendEngine] In-memory trends stale. Refreshing in background...");
+      void refreshGlobalTrends(true, userId);
+    }
+    return globalTrendPool.hooks;
+  }
+
+  // 2. Cold start: check Firestore persisted trend pool before hitting cold News/AI latency
+  const persisted = await loadPersistedGlobalTrends();
+  if (persisted && isRealTrendPool(persisted.hooks)) {
+    globalTrendPool = persisted;
+    if (isCacheStale(persisted, now, today)) {
+      console.log("[trendEngine] Persisted trends stale (>6h or previous day). Refreshing in background...");
+      void refreshGlobalTrends(true, userId);
+    }
+    return persisted.hooks;
+  }
+
+  // 3. No persisted cache at all: build live trends with bounded wait & clean timer teardown
+  let timeoutId: NodeJS.Timeout | undefined;
+  const fetchPromise = refreshGlobalTrends(true, userId);
+  const timeoutPromise = new Promise<DynamicHookSuggestion[]>((resolve) => {
+    timeoutId = setTimeout(() => {
+      console.warn("[trendEngine] Initial trend build timed out after 7.5s. Serving fallbacks while warm-up completes.");
+      resolve(FALLBACK_TRENDS);
+    }, 7500);
+  });
+
+  try {
+    return await Promise.race([fetchPromise, timeoutPromise]);
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
+}
+
+/**
  * Direct worker method that pulls articles, filters, classifies, and runs Light AI enhancement.
  */
-async function buildEnhancedGlobalTrends(userId?: string): Promise<DynamicHookSuggestion[]> {
-  const articles = await getTrendingTopics();
+async function buildEnhancedGlobalTrends(userId?: string, forceNewsRefresh = false): Promise<DynamicHookSuggestion[]> {
+  const articles = await getTrendingTopics(forceNewsRefresh);
   if (articles.length === 0) {
     return FALLBACK_TRENDS;
   }
@@ -245,9 +344,9 @@ async function buildEnhancedGlobalTrends(userId?: string): Promise<DynamicHookSu
   }
 
   try {
-    // Only send the top 3-5 selected articles to Gemini to keep it extremely light and cost-effective!
+    // Only send the top 3-5 selected articles to AI to keep it light and current
     const aiHooks = await enhanceTrendHeadlines(selectedArticles, userId);
-    
+
     if (aiHooks && aiHooks.length > 0) {
       // Map AI hooks back to their local classifications
       return aiHooks.map((hookText, index) => {
@@ -261,19 +360,19 @@ async function buildEnhancedGlobalTrends(userId?: string): Promise<DynamicHookSu
       });
     }
   } catch (err: any) {
-    console.warn("[trendEngine] Gemini enhancement failed, mapping raw headlines directly:", err.message);
+    console.warn("[trendEngine] AI headline enhancement failed, mapping live headlines directly:", err.message);
   }
 
-  // Fallback: translate raw articles directly using template transformations if AI failed
+  // Fallback: format live article titles directly so fresh daily news is still shown even if AI is temporarily rate-limited
   return selectedArticles.map((art, idx) => {
     let hookText = art.title.replace(/\.$/, "");
-    if (hookText.length > 60) {
-      hookText = `${hookText.slice(0, 57)}...`;
+    if (hookText.length > 78) {
+      hookText = `${hookText.slice(0, 75)}...`;
     }
     return {
-      id: `raw_${idx}`,
+      id: `raw_${idx}_${Date.now()}`,
       category: art.category,
-      text: `${hookText} — what professionals need to know`,
+      text: hookText,
       momentum: idx === 0 ? "high" : idx < 3 ? "medium" : "fallback",
     };
   });
@@ -292,25 +391,25 @@ const DEFAULT_PROFILE: UserPreferenceProfile = {
  */
 export async function getUserPreferenceProfile(userId: string): Promise<UserPreferenceProfile> {
   if (!userId) return DEFAULT_PROFILE;
-  
+
   try {
     const db = getAdminDb();
     const docRef = db.collection("users").doc(userId).collection("preferences").doc("profile");
     const docSnap = await docRef.get();
-    
+
     if (docSnap.exists) {
       const data = docSnap.data() as UserPreferenceProfile;
-      
+
       // Background async update if older than 6 hours
       const lastUp = data.lastUpdated ? new Date(data.lastUpdated).getTime() : 0;
       const now = Date.now();
       if (now - lastUp > 6 * 60 * 60 * 1000) {
         console.log(`[trendEngine] Preference profile stale for ${userId}. Triggering background recalculation...`);
-        recalculateUserPreferenceProfile(userId).catch(e => 
+        recalculateUserPreferenceProfile(userId).catch(e =>
           console.warn("[trendEngine] Asynchronous profile recalculation failed:", e.message)
         );
       }
-      
+
       return data;
     }
   } catch (err: any) {
@@ -329,14 +428,14 @@ export async function recalculateUserPreferenceProfile(userId: string): Promise<
 
   try {
     const db = getAdminDb();
-    
+
     // Fetch last 15 posts written by the user
     const postsQuery = await db.collection("posts")
       .where("userId", "==", userId)
       .orderBy("updatedAt", "desc")
       .limit(15)
       .get();
-      
+
     if (postsQuery.empty) {
       // Create default preference document
       const defaultDoc = { ...DEFAULT_PROFILE, lastUpdated: new Date().toISOString() };
@@ -350,11 +449,11 @@ export async function recalculateUserPreferenceProfile(userId: string): Promise<
 
     postsQuery.forEach(docSnap => {
       const p = docSnap.data();
-      
+
       // 1. Accumulate tones and audiences
       if (p.tone) tones[p.tone] = (tones[p.tone] || 0) + 1;
       if (p.audience) audiences[p.audience] = (audiences[p.audience] || 0) + 1;
-      
+
       // 2. Classify post topic/content
       const textToClassify = `${p.topic || ""} ${p.content || ""}`;
       const classifiedCat = classifyHeadline(textToClassify, "");
@@ -367,8 +466,8 @@ export async function recalculateUserPreferenceProfile(userId: string): Promise<
     const topCats = Object.entries(categories).sort((a, b) => b[1] - a[1]);
 
     // Keep top 3 categories
-    const topCategoriesList = topCats.length > 0 
-      ? topCats.map(entry => entry[0]).slice(0, 3) 
+    const topCategoriesList = topCats.length > 0
+      ? topCats.map(entry => entry[0]).slice(0, 3)
       : DEFAULT_PROFILE.topCategories;
 
     const profile: UserPreferenceProfile = {
@@ -381,7 +480,7 @@ export async function recalculateUserPreferenceProfile(userId: string): Promise<
     // Save to database
     await db.collection("users").doc(userId).collection("preferences").doc("profile").set(profile);
     console.log(`[trendEngine] Recalculated preference profile successfully for ${userId}:`, JSON.stringify(profile));
-    
+
     return profile;
   } catch (err: any) {
     console.warn(`[trendEngine] Error recalculating preferences for ${userId}:`, err.message);
@@ -397,7 +496,7 @@ export async function recalculateUserPreferenceProfile(userId: string): Promise<
  */
 export async function getPersonalizedTemplatesOnly(userId: string): Promise<PostTemplatePrompt[]> {
   const profile = await getUserPreferenceProfile(userId);
-  
+
   const scoreItem = (cat: string) => {
     let scoreVal = 0;
     if (profile.topCategories && Array.isArray(profile.topCategories)) {
@@ -453,7 +552,7 @@ export async function getPersonalizedTrends(userId: string): Promise<{
 }> {
   // Fetch global enhanced trend pool
   const trendsPool = await getEnhancedGlobalTrends(userId);
-  
+
   // Fetch user preference vector cache
   const profile = await getUserPreferenceProfile(userId);
 
@@ -497,7 +596,7 @@ export async function recordPromptClick(userId: string, promptId: string): Promi
 
   try {
     const db = getAdminDb();
-    
+
     // Find prompt to identify its category
     const prompt = DYNAMIC_TEMPLATES.find(p => p.id === promptId);
     if (!prompt) return;

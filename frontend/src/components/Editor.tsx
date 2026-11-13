@@ -101,19 +101,19 @@ const FALLBACK_TRENDS = [
   {
     id: "f_layoffs",
     category: "AI",
-    text: "AI layoffs are rising — no one talks about this",
+    text: "AI infrastructure costs are reshaping engineering roadmaps",
     momentum: "high",
   },
   {
-    id: "f_wwdc",
+    id: "f_engineering",
     category: "Software Engineering",
-    text: "Most developers missed this WWDC update",
+    text: "Smaller focused engineering teams are shipping faster than ever",
     momentum: "high",
   },
   {
     id: "f_internships",
     category: "Career",
-    text: "Why AI internships are getting harder to land",
+    text: "Why proof-of-work portfolios beat generic resumes right now",
     momentum: "medium",
   }
 ];
@@ -126,6 +126,19 @@ const EMOJI_TO_ICON: Record<string, React.ComponentType<any>> = {
   "🎤": Mic,
   "💡": Lightbulb
 };
+
+function formatCategoryLabel(category: string): string {
+  const trimmed = category.trim();
+  if (!trimmed) return "";
+  return trimmed
+    .split(/\s+/)
+    .map((word, idx) => {
+      if (word.toUpperCase() === "AI") return "AI";
+      const lower = word.toLowerCase();
+      return idx === 0 ? lower.charAt(0).toUpperCase() + lower.slice(1) : lower;
+    })
+    .join(" ");
+}
 
 // ── Types ──────────────────────────────────────────────────────
 interface EditorProps {
@@ -202,7 +215,7 @@ const getSavedDraft = (uid?: string) => {
             raw = legacy;
             localStorage.setItem(key, legacy);
           }
-        } catch {}
+        } catch { }
       }
     }
     if (!raw) return null;
@@ -267,12 +280,16 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
 
   useEffect(() => {
     if (phase === "select" && userId) {
+      let cancelled = false;
+      let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
       const fetchTrends = async () => {
         // Fetch templates in parallel (extremely fast)
         const fetchTemplates = async () => {
           try {
             setIsLoadingTemplates(true);
             const templates = await getPersonalizedTemplates();
+            if (cancelled) return;
             setTrends((prev) => ({
               trendingTopics: prev?.trendingTopics || [],
               postTemplates: templates,
@@ -280,23 +297,30 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
           } catch (err) {
             console.warn("[Editor] Failed to fetch personalized templates:", err);
           } finally {
-            setIsLoadingTemplates(false);
+            if (!cancelled) setIsLoadingTemplates(false);
           }
         };
 
-        // Fetch trending topics in parallel (may take a moment, holds timeout safety)
-        const fetchTopics = async () => {
+        // Fetch trending topics in parallel (retries once automatically if cold-start returned fallback IDs)
+        const fetchTopics = async (allowRetry = true) => {
           try {
             setIsLoadingTopics(true);
             const topics = await getPersonalizedTopics();
+            if (cancelled) return;
             setTrends((prev) => ({
               trendingTopics: topics,
               postTemplates: prev?.postTemplates || [],
             }));
+            const onlyFallback = topics.length === 0 || topics.every((t) => t.id.startsWith("f_"));
+            if (allowRetry && onlyFallback) {
+              retryTimer = setTimeout(() => {
+                if (!cancelled) void fetchTopics(false);
+              }, 4500);
+            }
           } catch (err) {
             console.warn("[Editor] Failed to fetch personalized topics:", err);
           } finally {
-            setIsLoadingTopics(false);
+            if (!cancelled) setIsLoadingTopics(false);
           }
         };
 
@@ -304,6 +328,11 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
         Promise.all([fetchTemplates(), fetchTopics()]);
       };
       fetchTrends();
+
+      return () => {
+        cancelled = true;
+        if (retryTimer) clearTimeout(retryTimer);
+      };
     }
   }, [phase, userId]);
 
@@ -422,6 +451,15 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
     }
   }, [phase]);
 
+  // Progressive fallback for browsers without CSS field-sizing: content
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el || phase !== "select") return;
+    if (typeof CSS !== "undefined" && CSS.supports?.("field-sizing", "content")) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.max(160, el.scrollHeight)}px`;
+  }, [rawInput, phase]);
+
   useEffect(() => {
     if (!starterIdea) return;
     setPhase("select");
@@ -457,7 +495,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
         setShowDraftBanner(false);
         return;
       }
-    } catch {}
+    } catch { }
 
     const draft = getSavedDraft(userId);
     if (draft) {
@@ -495,7 +533,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
       setRawInput(savedDraft.rawInput || "");
       setTakeaway(savedDraft.takeaway || "");
       setTopic(savedDraft.topic || "");
-      
+
       const actionId = savedDraft.selectedActionId || savedDraft.selectedAction?.id;
       let resolvedAction = null;
       if (actionId) {
@@ -505,7 +543,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
           resolvedAction = action;
         }
       }
-      
+
       if (savedDraft.content) {
         setPhase("result");
       } else if (resolvedAction) {
@@ -513,7 +551,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
       } else {
         setPhase("select");
       }
-      
+
       setShowDraftBanner(false);
     }
   };
@@ -522,7 +560,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
     // Preserve recoverable draft in localStorage; record dismissal in sessionStorage for this session
     try {
       sessionStorage.setItem(getDismissedKey(userId), "true");
-    } catch {}
+    } catch { }
     setShowDraftBanner(false);
   };
 
@@ -597,7 +635,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
       if (isCmdOrCtrl && e.shiftKey && e.key.toLowerCase() === 'p') {
         const active = document.activeElement;
         const isEditingInput = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA');
-        
+
         // Block shortcut if they are focusing inside a form input to avoid layout collision
         if (isEditingInput && active !== inputRef.current) {
           return;
@@ -967,7 +1005,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
       // Clear draft on verified successful copy/publish
       localStorage.removeItem(getDraftKey(userId));
       localStorage.removeItem("postaura_last_draft");
-      try { sessionStorage.removeItem(getDismissedKey(userId)); } catch {}
+      try { sessionStorage.removeItem(getDismissedKey(userId)); } catch { }
 
       if (copiedTimeoutRef.current) {
         clearTimeout(copiedTimeoutRef.current);
@@ -1076,7 +1114,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
 
       localStorage.removeItem(getDraftKey(userId));
       localStorage.removeItem("postaura_last_draft");
-      try { sessionStorage.removeItem(getDismissedKey(userId)); } catch {}
+      try { sessionStorage.removeItem(getDismissedKey(userId)); } catch { }
       setScheduleMessage(`Scheduled for ${scheduledDate.toLocaleString(undefined, {
         month: "short",
         day: "numeric",
@@ -1120,7 +1158,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
       const user = auth.currentUser;
       if (!user) return;
       const token = await user.getIdToken();
-      
+
       await fetch(`${getApiBase()}/api/post-feedback`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -1136,7 +1174,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
           timestamp: new Date().toISOString(),
         }),
       });
-      
+
       setPostQualityRating(rating);
       setTimeout(() => setShowPostQualityFeedback(false), 1000);
     } catch (e) {
@@ -1153,7 +1191,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
   const getHookTags = (hookText: string): HookTag[] => {
     const tags: HookTag[] = [];
     const trimmed = hookText.trim();
-    
+
     // 1. curiosity (has question mark or curiosity power words)
     const hasQuestion = trimmed.includes('?');
     const hasCuriosityWords = /secret|truth|never|nobody|always/i.test(trimmed);
@@ -1172,8 +1210,8 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
     }
 
     // 3. specificity (has numbers or power words)
-    const hasNumber = /\b\d+\b/.test(trimmed) || 
-                      /\b(one|two|three|four|five|six|seven|eight|nine|ten|first|second|third)\b/i.test(trimmed);
+    const hasNumber = /\b\d+\b/.test(trimmed) ||
+      /\b(one|two|three|four|five|six|seven|eight|nine|ten|first|second|third)\b/i.test(trimmed);
     if (hasNumber) {
       tags.push({ text: "specificity", isStrength: true });
     } else {
@@ -1195,12 +1233,12 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
   const injectHook = (currentContent: string, newHook: string): string => {
     const lines = currentContent.split("\n");
     const firstNonEmptyIdx = lines.findIndex(line => line.trim().length > 0);
-    
+
     let formattedHook = newHook.trim();
     if (!formattedHook.startsWith("**") && !formattedHook.endsWith("**")) {
       formattedHook = `**${formattedHook}**`;
     }
-    
+
     if (firstNonEmptyIdx >= 0) {
       const updatedLines = [...lines];
       updatedLines[firstNonEmptyIdx] = formattedHook;
@@ -1231,7 +1269,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
     if (newScore.total > priorScoreVal) {
       setScoreDelta(newScore.total - priorScoreVal);
       setShowDeltaCelebration(true);
-      
+
       setTimeout(() => {
         setShowDeltaCelebration(false);
         setPreviousScore(null);
@@ -1255,7 +1293,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
     };
     try {
       localStorage.setItem(getDraftKey(userId), JSON.stringify(draftObj));
-    } catch {}
+    } catch { }
   };
 
   const handleGenerateHooks = async (forced = false) => {
@@ -1327,7 +1365,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                     type="button"
                     onClick={handleDismissDraft}
                     aria-label="Dismiss draft restoration"
-                    className="h-8 w-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                    className="h-8 w-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent,#CE5027)]"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -1418,28 +1456,15 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                   ← Clear selection & start a new post
                 </button>
               )}
-              
+
               {/* Top: Primary Action */}
               <div className="space-y-4 pt-2">
-                <div className="flex items-center justify-between gap-4">
-                  <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-foreground">
-                    What's on your mind today?
-                  </h2>
-                  <button
-                    id="quick-prompt-btn"
-                    type="button"
-                    onClick={() => {
-                      setRawInput("3 lessons I learned scaling an engineering team in 2026");
-                      if (generationError) setGenerationError(null);
-                    }}
-                    className="text-xs text-muted-foreground hover:text-foreground transition-colors hover:underline whitespace-nowrap"
-                  >
-                    Use example idea
-                  </button>
-                </div>
+                <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-foreground">
+                  What's on your mind today?
+                </h2>
 
-                {/* Main Card with Docked Footer so text is NEVER obscured */}
-                <div className="w-full rounded-2xl border border-border/80 bg-card/60 focus-within:border-primary/50 focus-within:ring-1 focus-within:ring-primary/20 transition-all duration-200 shadow-sm flex flex-col overflow-hidden">
+                {/* Single continuous input card */}
+                <div className="w-full rounded-2xl border border-stone-800 bg-stone-900 transition-colors has-[textarea:focus-visible]:border-[#D4522A] has-[textarea:focus-visible]:ring-2 has-[textarea:focus-visible]:ring-[#D4522A] flex flex-col">
                   <textarea
                     id="post-raw-input"
                     ref={inputRef}
@@ -1457,33 +1482,20 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                       }
                     }}
                     placeholder="Start with an idea, experience, lesson, or story…"
-                    rows={5}
-                    className="w-full min-h-[170px] md:min-h-[200px] max-h-[460px] resize-y border-0 bg-transparent px-6 py-5 text-base sm:text-lg leading-relaxed placeholder:text-muted-foreground/70 outline-none focus:ring-0 shadow-none text-foreground font-sans"
+                    className="w-full min-h-[160px] field-sizing-content resize-none border-0 bg-transparent px-6 pt-5 pb-3 text-base sm:text-lg leading-relaxed placeholder:text-muted-foreground/70 focus-visible:outline-none text-foreground font-sans"
                   />
-                  
-                  {/* Docked Action Footer: Non-obscured, responsive, clean */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/40 px-5 py-3 sm:px-6 bg-muted/15">
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      {rawInput.trim().length > 0 ? (
-                        <span>
-                          {rawInput.trim().split(/\s+/).filter(Boolean).length} {rawInput.trim().split(/\s+/).filter(Boolean).length === 1 ? "word" : "words"}
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground/60 hidden sm:inline">
-                          Write freely — drafts auto-save
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-3 ml-auto">
-                      <span className="text-xs text-muted-foreground font-mono hidden sm:inline-block">
-                        {isMac ? "⌘ + Enter" : "Ctrl + Enter"}
-                      </span>
-                      <Button 
+
+                  <div className="px-6 pt-2 pb-5 flex justify-end">
+                    <div className="flex flex-col items-center">
+                      <button
                         id="generate-post-btn"
                         type="button"
                         onClick={() => handleGenerate()}
                         disabled={!rawInput.trim() || isGenerating}
-                        className="rounded-lg px-5 h-10 font-semibold bg-primary hover:bg-primary/90 text-primary-foreground disabled:opacity-50 disabled:cursor-not-allowed shadow-sm transition-all focus-visible:ring-1 focus-visible:ring-primary"
+                        className={`h-10 px-5 rounded-[6px] shadow-none text-sm font-semibold inline-flex items-center justify-center transition-colors opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4522A] focus-visible:ring-offset-2 focus-visible:ring-offset-stone-900 ${!rawInput.trim() || isGenerating
+                            ? "bg-stone-800 text-stone-500 cursor-not-allowed"
+                            : "bg-[#D4522A] hover:bg-[#B74E24] text-stone-100 cursor-pointer"
+                          }`}
                       >
                         {isGenerating ? (
                           <>
@@ -1493,9 +1505,26 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                         ) : (
                           "Generate Post"
                         )}
-                      </Button>
+                      </button>
+                      <span className="mt-1.5 text-[11px] text-stone-500 leading-none select-none">
+                        {isMac ? "⌘ Enter" : "Ctrl Enter"}
+                      </span>
                     </div>
                   </div>
+                </div>
+
+                <div className="flex justify-start">
+                  <button
+                    id="quick-prompt-btn"
+                    type="button"
+                    onClick={() => {
+                      setRawInput("3 lessons I learned scaling an engineering team in 2026");
+                      if (generationError) setGenerationError(null);
+                    }}
+                    className="text-xs text-stone-400 hover:text-stone-200 underline underline-offset-4 transition-colors cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4522A]"
+                  >
+                    Use example idea
+                  </button>
                 </div>
 
                 {/* In-page Error Alert with Retry Action */}
@@ -1536,18 +1565,19 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                 <div className="flex items-center gap-2 text-primary font-semibold text-xs ml-1">
                   <Flame className="h-4 w-4 animate-pulse" /> Trending for you today
                 </div>
-                
+
                 {isLoadingTopics ? (
-                  <div className="space-y-2 animate-pulse">
+                  <div className="animate-pulse">
                     {[1, 2, 3].map((i) => (
-                      <div key={i} className="h-12 bg-muted/40 rounded-2xl w-full" />
+                      <div key={i} className="h-12 border-b border-stone-800 w-full" />
                     ))}
                   </div>
                 ) : (
-                  <div className="flex flex-col gap-2">
-                    {(trends?.trendingTopics || FALLBACK_TRENDS).map((item, index) => (
+                  <div className="flex flex-col">
+                    {(trends?.trendingTopics?.length ? trends.trendingTopics : FALLBACK_TRENDS).map((item, index) => (
                       <button
                         id={`trending-topic-btn-${index}`}
+                        type="button"
                         key={item.id}
                         onClick={() => {
                           if (isGenerating) return;
@@ -1555,14 +1585,14 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                           handleGenerate(item.text);
                           trackTrendClick(item.id);
                         }}
-                        className="text-left p-3.5 rounded-xl bg-card border border-border hover:border-primary/30 hover:bg-primary/5 transition-all duration-300 text-sm font-medium flex items-center justify-between gap-3 text-foreground group w-full"
+                        className="text-left py-3 px-1 bg-transparent border-b border-stone-800 transition-colors text-sm font-medium flex items-center justify-between gap-4 text-foreground hover:text-stone-100 group w-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4522A]"
                       >
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
                           <div className="h-1.5 w-1.5 rounded-full bg-primary/60 group-hover:bg-primary transition-colors shrink-0" />
                           <span className="line-clamp-2 md:line-clamp-1">{item.text}</span>
                         </div>
-                        <span className="text-[9px] font-bold text-primary uppercase tracking-wider shrink-0 bg-muted border border-border rounded-full px-2.5 py-0.5 shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
-                          {item.category}
+                        <span className="text-xs font-normal text-stone-500 shrink-0">
+                          {formatCategoryLabel(item.category)}
                         </span>
                       </button>
                     ))}
@@ -1573,7 +1603,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
               {/* Categories */}
               <div className="space-y-3 pt-2">
                 <div className="text-xs font-semibold text-muted-foreground ml-1">Turn into a post</div>
-                
+
                 {isLoadingTemplates ? (
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3 animate-pulse">
                     {[1, 2, 3, 4].map((i) => (
@@ -1721,11 +1751,10 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                         key={count}
                         type="button"
                         onClick={() => setHashtagCount(count)}
-                        className={`h-9 min-w-12 rounded-lg border px-4 text-sm font-medium transition-all ${
-                          isActive
+                        className={`h-9 min-w-12 rounded-lg border px-4 text-sm font-medium transition-all ${isActive
                             ? "bg-primary/10 border-primary/30 text-primary"
                             : "bg-card border-border text-muted-foreground hover:text-foreground"
-                        }`}
+                          }`}
                         disabled={isGenerating}
                       >
                         {count}
@@ -1801,7 +1830,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                         onDeletePost(post.id!);
                         localStorage.removeItem(getDraftKey(userId));
                         localStorage.removeItem("postaura_last_draft");
-                        try { sessionStorage.removeItem(getDismissedKey(userId)); } catch {}
+                        try { sessionStorage.removeItem(getDismissedKey(userId)); } catch { }
                       }}
                       className="text-xs text-destructive hover:text-destructive/80 transition-colors flex items-center gap-1 font-medium"
                     >
@@ -1846,9 +1875,8 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                 <div
                   id="post-left-accent-border"
                   key={borderAnimKey}
-                  className={`absolute left-0 top-0 bottom-0 w-[2px] bg-[var(--pa-accent,#CE5027)] pointer-events-none origin-top transition-transform ease-out z-10 ${
-                    isLocked ? "scale-y-100" : "scale-y-0"
-                  }`}
+                  className={`absolute left-0 top-0 bottom-0 w-[2px] bg-[var(--pa-accent,#CE5027)] pointer-events-none origin-top transition-transform ease-out z-10 ${isLocked ? "scale-y-100" : "scale-y-0"
+                    }`}
                   style={{
                     transformOrigin: "top",
                     transitionDuration: "300ms",
@@ -2089,7 +2117,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                     type="button"
                     onClick={copyToClipboard}
                     disabled={isCopying || !content.trim()}
-                    className="pa-btn-primary h-10 px-6 rounded-[6px] font-semibold text-sm inline-flex items-center justify-center whitespace-nowrap shrink-0 transition-all focus:outline-none focus:ring-1 focus:ring-[var(--pa-accent,#CE5027)] disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="pa-btn-primary h-10 px-6 rounded-[6px] font-semibold text-sm inline-flex items-center justify-center whitespace-nowrap shrink-0 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent,#CE5027)] focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {isCopying ? (
                       <><Loader2 className="h-4 w-4 mr-1.5 animate-spin shrink-0" /> Copying…</>
@@ -2138,7 +2166,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                         value={manualCopyText}
                         onFocus={(e) => e.target.select()}
                         rows={5}
-                        className="w-full text-xs font-sans p-2.5 rounded-md border border-border bg-background/90 text-[#D6D0CA] resize-y outline-none focus:ring-1 focus:ring-primary leading-relaxed"
+                        className="w-full text-xs font-sans p-2.5 rounded-md border border-border bg-background/90 text-[#D6D0CA] resize-y focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent,#CE5027)] leading-relaxed"
                       />
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[11px] text-muted-foreground">
@@ -2181,7 +2209,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                         borderRadius: "4px",
                         padding: "4px 10px",
                       }}
-                      className="border border-border bg-card text-foreground hover:border-[var(--pa-accent,#CE5027)] hover:text-[var(--pa-accent,#CE5027)] active:scale-95 focus:outline-none focus:ring-1 focus:ring-[var(--pa-accent,#CE5027)] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed select-none"
+                      className="border border-border bg-card text-foreground hover:border-[var(--pa-accent,#CE5027)] hover:text-[var(--pa-accent,#CE5027)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent,#CE5027)] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed select-none"
                     >
                       {tag}
                     </button>
@@ -2350,7 +2378,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                       key={cmd}
                       variant="secondary"
                       size="sm"
-                      className="h-8 text-xs rounded-[4px] px-3 font-normal border border-border hover:border-primary/40 active:scale-95 transition-all focus:outline-none focus:ring-1 focus:ring-primary/50"
+                      className="h-8 text-xs rounded-[4px] px-3 font-normal border border-border hover:border-primary/40 active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent,#CE5027)]"
                       onClick={() => handleIterate(cmd)}
                       disabled={isGenerating}
                     >

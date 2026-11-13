@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ArrowRight, X, Check, Loader2 } from "lucide-react";
 import { auth } from "../firebase";
@@ -11,6 +11,23 @@ interface GettingStartedWidgetProps {
 
 export function GettingStartedWidget({ hasGeneratedPost, onNavigate }: GettingStartedWidgetProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    dialogRef.current?.focus();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen]);
   const [checklist, setChecklist] = useState({
     linkedin: localStorage.getItem("linkedin_is_connected") === "true",
     post: hasGeneratedPost,
@@ -60,30 +77,30 @@ export function GettingStartedWidget({ hasGeneratedPost, onNavigate }: GettingSt
   };
 
   const items = [
-    { 
-      id: "linkedin", 
-      label: "Connect your LinkedIn", 
+    {
+      id: "linkedin",
+      label: "Connect your LinkedIn",
       note: "Import your metrics and publish directly.",
-      action: handleConnectLinkedIn 
+      action: handleConnectLinkedIn
     },
-    { 
-      id: "post", 
-      label: "Generate a post", 
+    {
+      id: "post",
+      label: "Generate a post",
       tab: "editor"
     },
-    { 
-      id: "ideas", 
-      label: "Generate ideas", 
+    {
+      id: "ideas",
+      label: "Generate ideas",
       tab: "editor"
     },
-    { 
-      id: "metrics", 
-      label: "Analyze your metrics", 
+    {
+      id: "metrics",
+      label: "Analyze your metrics",
       tab: "myposts"
     },
-    { 
-      id: "engagement", 
-      label: "Create an engagement list", 
+    {
+      id: "engagement",
+      label: "Create an engagement list",
       tab: "myposts"
     },
   ];
@@ -109,22 +126,32 @@ export function GettingStartedWidget({ hasGeneratedPost, onNavigate }: GettingSt
       <AnimatePresence>
         {isOpen && (
           <motion.div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="getting-started-title"
+            tabIndex={-1}
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="mb-4 w-80 sm:w-96 premium-panel rounded-3xl p-6 shadow-2xl origin-bottom-right"
+            className="mb-4 w-80 sm:w-96 premium-panel rounded-3xl p-6 shadow-2xl origin-bottom-right outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent)]"
           >
             <div className="flex items-center justify-between mb-4">
               <div className="space-y-1">
-                <p className="text-xl font-semibold tracking-tight">Getting started</p>
+                <p id="getting-started-title" className="text-xl font-semibold tracking-tight">Getting started</p>
                 <p className="text-xs text-muted-foreground">Complete your setup checklist</p>
               </div>
-              <button 
-                onClick={() => setIsOpen(false)}
-                className="h-8 w-8 rounded-full bg-muted/50 hover:bg-muted flex items-center justify-center transition-colors"
+              <button
+                type="button"
+                aria-label="Close setup checklist"
+                onClick={() => {
+                  setIsOpen(false);
+                  triggerRef.current?.focus();
+                }}
+                className="h-8 w-8 rounded-full bg-muted/50 hover:bg-muted flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent)]"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
@@ -143,9 +170,10 @@ export function GettingStartedWidget({ hasGeneratedPost, onNavigate }: GettingSt
                 return (
                   <button
                     key={item.label}
+                    type="button"
                     onClick={() => handleItemClick(item)}
                     disabled={isConnecting && item.id === "linkedin"}
-                    className={`w-full text-left rounded-xl px-3 py-2.5 border flex items-start justify-between gap-3 transition-colors ${current ? "bg-primary/5 border-primary/25 hover:bg-primary/10" : "bg-card border-border hover:bg-muted/50"} ${(isConnecting && item.id === "linkedin") ? "opacity-50 cursor-not-allowed" : ""}`}
+                    className={`w-full text-left rounded-xl px-3 py-2.5 border flex items-start justify-between gap-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent)] ${current ? "bg-primary/5 border-primary/25 hover:bg-primary/10" : "bg-card border-border hover:bg-muted/50"} ${(isConnecting && item.id === "linkedin") ? "opacity-50 cursor-not-allowed" : ""}`}
                   >
                     <div className="flex items-start gap-2.5">
                       <span className={`mt-0.5 shrink-0 h-5 w-5 rounded-full border-2 flex items-center justify-center ${complete ? "border-primary bg-primary/15" : "border-muted-foreground/35"}`}>
@@ -170,10 +198,14 @@ export function GettingStartedWidget({ hasGeneratedPost, onNavigate }: GettingSt
       </AnimatePresence>
 
       <motion.button
+        ref={triggerRef}
+        type="button"
+        aria-label={`Toggle setup checklist (${Math.round(progressPercent)}% complete)`}
+        aria-expanded={isOpen}
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={() => setIsOpen(!isOpen)}
-        className="h-14 w-14 rounded-full premium-cta shadow-xl flex items-center justify-center text-white relative"
+        className="h-14 w-14 rounded-full premium-cta shadow-xl flex items-center justify-center text-white relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--pa-bg-base)]"
       >
         <span className="font-bold text-sm">{Math.round(progressPercent)}%</span>
         {progressPercent < 100 && (

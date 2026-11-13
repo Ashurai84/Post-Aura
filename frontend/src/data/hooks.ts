@@ -84,7 +84,7 @@ export const HOOK_CATEGORIES: HookCategory[] = [
       },
       {
         formula: "We just hit [milestone]. Here's what worked.",
-        example: "We just hit 10,000 monthly active users on PostAura. Zero spend on ads. Here's the exact content playbook that worked."
+        example: "We just hit 1,000 monthly active users on our developer tool. Zero spend on ads. Here's the exact content workflow that worked."
       }
     ]
   },

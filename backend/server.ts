@@ -7,6 +7,7 @@ import { securityHeaders } from './middleware/securityHeaders';
 import { sanitizeResponse } from './middleware/sanitizeResponse';
 import { globalRateLimiter, adminRateLimiter } from './middleware/rateLimiter';
 import { startScheduler } from './scheduler';
+import { warmGlobalTrends } from './services/trendEngine';
 import { logError } from './services/monitor.service';
 
 // ✅ SAFETY: Prevent unhandled errors from crashing the server
@@ -132,8 +133,9 @@ const startServer = async () => {
     console.log(`[SECURITY] ✅ Rate limiting enabled (7 CORS origins)`);
     console.log(`[SECURITY] ✅ Admin endpoints protected with stricter rate limits`);
     
-    // Start background tasks
+    // Start background tasks and pre-warm global trending topics
     startScheduler();
+    void warmGlobalTrends();
     console.log(`[PostAura] Scheduler started for background tasks.`);
   });
 };

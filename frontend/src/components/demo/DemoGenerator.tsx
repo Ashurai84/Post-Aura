@@ -34,7 +34,7 @@ export const DemoGenerator: React.FC<DemoGeneratorProps> = ({
             What's on your mind today?
           </h1>
           <p className="text-sm md:text-base text-[var(--pa-text-secondary)] font-light max-w-xl mx-auto">
-            Drop raw thoughts, meeting takeaways, or voice memos. PostAura formats them for high LinkedIn reach.
+            Drop raw thoughts, meeting takeaways, or rough notes. PostAura formats them for high LinkedIn reach.
           </p>
         </div>
 

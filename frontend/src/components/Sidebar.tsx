@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   PlusCircle,
   LogOut,
@@ -55,10 +55,36 @@ function SectionLabel({ title, isCollapsed }: { title: string, isCollapsed?: boo
   );
 }
 
-function NavRow({ icon, label, active = false, onClick, isCollapsed }: { icon: ReactNode; label: string; active?: boolean; onClick?: () => void, isCollapsed?: boolean }) {
+function NavRow({
+  icon,
+  label,
+  active = false,
+  disabled = false,
+  onClick,
+  isCollapsed,
+}: {
+  icon: ReactNode;
+  label: string;
+  active?: boolean;
+  disabled?: boolean;
+  onClick?: () => void;
+  isCollapsed?: boolean;
+}) {
   return (
     <button
-      onClick={onClick}
+      onClick={(e) => {
+        if (disabled) {
+          e.preventDefault();
+          return;
+        }
+        onClick?.();
+      }}
+      onKeyDown={(e) => {
+        if (disabled && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+        }
+      }}
+      aria-disabled={disabled || undefined}
       title={isCollapsed ? label : undefined}
       style={{
         width: '100%',
@@ -70,31 +96,48 @@ function NavRow({ icon, label, active = false, onClick, isCollapsed }: { icon: R
         gap: isCollapsed ? '0' : '12px',
         borderRadius: 'var(--pa-radius-sm)',
         border: 'none',
-        cursor: 'pointer',
-        transition: 'all 0.15s ease',
+        cursor: disabled ? 'default' : 'pointer',
+        transition: disabled ? 'none' : 'all 0.15s ease',
         fontFamily: "'Outfit', sans-serif",
         fontWeight: 400,
         fontSize: '14px',
-        background: active ? 'var(--pa-bg-overlay)' : 'transparent',
-        color: active ? 'var(--pa-text-primary)' : 'var(--pa-text-tertiary)',
-        borderLeft: active ? '2px solid var(--pa-accent)' : '2px solid transparent',
+        background: !disabled && active ? 'var(--pa-bg-overlay)' : 'transparent',
+        color: disabled
+          ? undefined
+          : active
+            ? 'var(--pa-text-primary)'
+            : 'var(--pa-text-tertiary)',
+        borderLeft: !disabled && active ? '2px solid var(--pa-accent)' : '2px solid transparent',
       }}
-      onMouseEnter={(e) => {
-        if (!active) {
-          e.currentTarget.style.background = 'var(--pa-bg-overlay)';
-          e.currentTarget.style.color = 'var(--pa-text-secondary)';
-        }
-      }}
-      onMouseLeave={(e) => {
-        if (!active) {
-          e.currentTarget.style.background = 'transparent';
-          e.currentTarget.style.color = 'var(--pa-text-tertiary)';
-        }
-      }}
+      onMouseEnter={
+        disabled
+          ? undefined
+          : (e) => {
+              if (!active) {
+                e.currentTarget.style.background = 'var(--pa-bg-overlay)';
+                e.currentTarget.style.color = 'var(--pa-text-secondary)';
+              }
+            }
+      }
+      onMouseLeave={
+        disabled
+          ? undefined
+          : (e) => {
+              if (!active) {
+                e.currentTarget.style.background = 'transparent';
+                e.currentTarget.style.color = 'var(--pa-text-tertiary)';
+              }
+            }
+      }
       type="button"
+      className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent)] ${
+        disabled ? 'text-stone-600' : ''
+      }`}
     >
       <span className="shrink-0">{icon}</span>
-      {!isCollapsed && <span style={{ lineHeight: 1, whiteSpace: 'nowrap' }}>{label}</span>}
+      {!isCollapsed && (
+        <span style={{ lineHeight: 1, whiteSpace: 'nowrap' }}>{label}</span>
+      )}
     </button>
   );
 }
@@ -104,8 +147,20 @@ export function Sidebar({ activePostId, onNewPost, user, onNavigate, activeTab, 
   const [isCollapsed, setIsCollapsed] = useState(false);
   const navigate = useNavigate();
 
+  useEffect(() => {
+    if (!isUserMenuOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsUserMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isUserMenuOpen]);
+
   return (
     <aside
+      id="mobile-sidebar-drawer"
       style={{
         background: 'var(--pa-bg-raised)',
         borderRight: '0.5px solid var(--pa-border)',
@@ -122,19 +177,19 @@ export function Sidebar({ activePostId, onNewPost, user, onNavigate, activeTab, 
           ) : (
             <Logo variant="icon" />
           )}
-          
-          <button 
-            className="md:hidden p-1 shrink-0"
+
+          <button
+            className="md:hidden p-1 shrink-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent)]"
             style={{ color: 'var(--pa-text-secondary)' }}
             type="button"
             onClick={onCloseMobile}
             aria-label="Close menu"
           >
-            <X className="h-6 w-6" />
+            <X className="h-6 w-6" aria-hidden="true" />
           </button>
 
-          <button 
-            className={`hidden md:block transition-transform ${isCollapsed ? "rotate-180 absolute -right-3 top-7 rounded-full p-0.5 shadow-sm" : ""}`}
+          <button
+            className={`hidden md:block transition-transform rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent)] ${isCollapsed ? "rotate-180 absolute -right-3 top-7 rounded-full p-0.5 shadow-sm" : ""}`}
             style={{
               color: 'var(--pa-text-secondary)',
               ...(isCollapsed ? {
@@ -142,11 +197,12 @@ export function Sidebar({ activePostId, onNewPost, user, onNavigate, activeTab, 
                 border: '0.5px solid var(--pa-border)',
               } : {}),
             }}
-            type="button" 
+            type="button"
             aria-label="Toggle menu"
+            aria-expanded={!isCollapsed}
             onClick={() => setIsCollapsed(!isCollapsed)}
           >
-            <ChevronsLeft className="h-5 w-5" />
+            <ChevronsLeft className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -166,7 +222,7 @@ export function Sidebar({ activePostId, onNewPost, user, onNavigate, activeTab, 
             <SectionLabel title="Discover" isCollapsed={isCollapsed} />
             <div className="mt-1 space-y-0.5">
               <NavRow isCollapsed={isCollapsed} icon={<Lightbulb className="h-5 w-5" />} label="Ideas" active={activeTab === 'ideas'} onClick={() => onNavigate('ideas')} />
-              <NavRow isCollapsed={isCollapsed} icon={<Compass className="h-5 w-5" />} label="Inspirations" active={activeTab === 'inspirations'} onClick={() => onNavigate('inspirations')} />
+              <NavRow isCollapsed={isCollapsed} icon={<Compass className="h-5 w-5" />} label="Inspirations" disabled />
             </div>
           </div>
 
@@ -181,8 +237,8 @@ export function Sidebar({ activePostId, onNewPost, user, onNavigate, activeTab, 
           <div>
             <SectionLabel title="Monitor" isCollapsed={isCollapsed} />
             <div className="mt-1 space-y-0.5">
-              <NavRow isCollapsed={isCollapsed} icon={<ChartLine className="h-5 w-5" />} label="Metrics" active={activeTab === 'metrics'} onClick={() => onNavigate('metrics')} />
-              <NavRow isCollapsed={isCollapsed} icon={<MessageCircleMore className="h-5 w-5" />} label="Engagement" active={activeTab === 'engagement'} onClick={() => onNavigate('engagement')} />
+              <NavRow isCollapsed={isCollapsed} icon={<ChartLine className="h-5 w-5" />} label="Metrics" disabled />
+              <NavRow isCollapsed={isCollapsed} icon={<MessageCircleMore className="h-5 w-5" />} label="Engagement" disabled />
             </div>
           </div>
         </div>
@@ -233,11 +289,14 @@ export function Sidebar({ activePostId, onNewPost, user, onNavigate, activeTab, 
         <div className="relative pt-2 flex flex-col">
           {isUserMenuOpen && (
             <>
-              <div 
-                className="fixed inset-0 z-40" 
+              <div
+                aria-hidden="true"
+                className="fixed inset-0 z-40"
                 onClick={() => setIsUserMenuOpen(false)}
               />
               <div
+                role="menu"
+                aria-label="User account menu"
                 style={{
                   background: 'var(--pa-bg-overlay)',
                   border: '0.5px solid var(--pa-border-strong)',
@@ -249,27 +308,33 @@ export function Sidebar({ activePostId, onNewPost, user, onNavigate, activeTab, 
                   <p style={{ fontSize: '14px', fontWeight: 600, color: 'var(--pa-text-primary)' }}>{user?.displayName || "User"}</p>
                   <p style={{ fontSize: '12px', color: 'var(--pa-text-tertiary)' }} className="truncate">{user?.email || ""}</p>
                 </div>
-                
+
                 <button
+                  type="button"
+                  role="menuitem"
                   style={{ color: 'var(--pa-accent)', fontSize: '13px', padding: '8px 16px' }}
-                  className="flex items-center gap-3 text-left transition-colors w-full hover:opacity-80"
+                  className="flex items-center gap-3 text-left transition-colors w-full hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--pa-accent)]"
                 >
-                  <DollarSign className="h-4 w-4" />
+                  <DollarSign className="h-4 w-4" aria-hidden="true" />
                   <span style={{ fontWeight: 600 }}>Earn with referrals</span>
                 </button>
-                <button 
+                <button
+                  type="button"
+                  role="menuitem"
                   onClick={() => {
                     setIsUserMenuOpen(false);
                     window.dispatchEvent(new CustomEvent("open-getting-started"));
                   }}
                   style={{ color: 'var(--pa-text-secondary)', fontSize: '13px', padding: '8px 16px' }}
-                  className="flex items-center gap-3 text-left transition-colors w-full hover:opacity-80"
+                  className="flex items-center gap-3 text-left transition-colors w-full hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--pa-accent)]"
                 >
-                  <BookOpen className="h-4 w-4" style={{ color: 'var(--pa-text-tertiary)' }} />
+                  <BookOpen className="h-4 w-4" style={{ color: 'var(--pa-text-tertiary)' }} aria-hidden="true" />
                   Getting started tutorials
                 </button>
                 <div className="px-2 py-1">
-                  <button 
+                  <button
+                    type="button"
+                    role="menuitem"
                     onClick={() => {
                       setIsUserMenuOpen(false);
                       navigate('/billing');
@@ -281,14 +346,16 @@ export function Sidebar({ activePostId, onNewPost, user, onNavigate, activeTab, 
                       padding: '8px',
                       borderRadius: 'var(--pa-radius-sm)',
                     }}
-                    className="w-full flex items-center gap-3 text-left transition-colors hover:opacity-80"
+                    className="w-full flex items-center gap-3 text-left transition-colors hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent)]"
                   >
-                    <CreditCard className="h-4 w-4" style={{ color: 'var(--pa-text-tertiary)' }} />
+                    <CreditCard className="h-4 w-4" style={{ color: 'var(--pa-text-tertiary)' }} aria-hidden="true" />
                     Subscribe to a plan
                   </button>
                 </div>
                 <div className="px-2 py-1">
                   <button
+                    type="button"
+                    role="menuitem"
                     style={{
                       background: 'var(--pa-accent-subtle)',
                       color: 'var(--pa-text-secondary)',
@@ -296,33 +363,37 @@ export function Sidebar({ activePostId, onNewPost, user, onNavigate, activeTab, 
                       padding: '8px',
                       borderRadius: 'var(--pa-radius-sm)',
                     }}
-                    className="w-full flex items-center justify-between text-left transition-colors hover:opacity-80"
+                    className="w-full flex items-center justify-between text-left transition-colors hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent)]"
                   >
                     <div className="flex items-center gap-3">
-                      <Wand2 className="h-4 w-4" style={{ color: 'var(--pa-text-tertiary)' }} />
+                      <Wand2 className="h-4 w-4" style={{ color: 'var(--pa-text-tertiary)' }} aria-hidden="true" />
                       Finish AI setup
                     </div>
                     <div style={{ height: '8px', width: '8px', borderRadius: '50%', background: 'var(--pa-accent)' }} />
                   </button>
                 </div>
-                <button 
+                <button
+                  type="button"
+                  role="menuitem"
                   onClick={() => {
                     setIsUserMenuOpen(false);
                     onNavigate('settings');
                   }}
                   style={{ color: 'var(--pa-text-secondary)', fontSize: '13px', padding: '8px 16px' }}
-                  className="w-full flex items-center gap-3 text-left transition-colors hover:opacity-80"
+                  className="w-full flex items-center gap-3 text-left transition-colors hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--pa-accent)]"
                 >
-                  <Settings className="h-4 w-4" style={{ color: 'var(--pa-text-tertiary)' }} />
+                  <Settings className="h-4 w-4" style={{ color: 'var(--pa-text-tertiary)' }} aria-hidden="true" />
                   Account settings
                 </button>
                 <div style={{ borderTop: '0.5px solid var(--pa-border)', marginTop: '4px', paddingTop: '4px' }}>
                   <button
+                    type="button"
+                    role="menuitem"
                     onClick={logOut}
                     style={{ color: 'var(--pa-text-secondary)', fontSize: '13px', padding: '8px 16px' }}
-                    className="w-full flex items-center gap-3 text-left transition-colors hover:opacity-80"
+                    className="w-full flex items-center gap-3 text-left transition-colors hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--pa-accent)]"
                   >
-                    <LogOut className="h-4 w-4" style={{ color: 'var(--pa-text-tertiary)' }} />
+                    <LogOut className="h-4 w-4" style={{ color: 'var(--pa-text-tertiary)' }} aria-hidden="true" />
                     Log out
                   </button>
                 </div>
@@ -330,7 +401,10 @@ export function Sidebar({ activePostId, onNewPost, user, onNavigate, activeTab, 
             </>
           )}
 
-          <button 
+          <button
+            type="button"
+            aria-expanded={!isCollapsed && isUserMenuOpen}
+            aria-haspopup="menu"
             onClick={() => {
               if (isCollapsed) {
                 setIsCollapsed(false);
@@ -344,7 +418,7 @@ export function Sidebar({ activePostId, onNewPost, user, onNavigate, activeTab, 
               padding: '8px',
               transition: 'background 0.15s ease',
             }}
-            className={`flex items-center ${isCollapsed ? "justify-center" : "justify-between -mx-2"}`}
+            className={`flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent)] ${isCollapsed ? "justify-center" : "justify-between -mx-2"}`}
             title={isCollapsed ? "Open user menu" : undefined}
           >
             <div className={`flex items-center gap-2.5 min-w-0 ${isCollapsed ? "justify-center" : ""}`}>

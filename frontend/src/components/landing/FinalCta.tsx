@@ -54,8 +54,8 @@ export function FinalCta({ onStart }: FinalCtaProps) {
           </Link>
         </div>
 
-        <p className="text-xs font-mono text-stone-500 pt-2">
-          Free tier available forever · Instant setup · Full draft privacy
+        <p className="text-xs font-mono text-stone-400 pt-2">
+          3 free generations to try PostAura · Instant setup · Full draft privacy
         </p>
       </div>
     </section>

@@ -115,7 +115,7 @@ const PRESETS: Record<ExamplePreset, PresetData> = {
       avatarBg: "from-stone-800 to-orange-950",
     },
     rawNote: {
-      title: "Voice Memo Transcript",
+      title: "Raw Notes & Brain Dump",
       content:
         "stop cold DMing people offering help. share your actual case studies with numbers and clients will reach out to you instead. outbound is exhausting inbound is scalable.",
       wordCount: 26,
@@ -203,11 +203,10 @@ export function TransformationEngine() {
                   role="tab"
                   aria-selected={isSelected}
                   onClick={() => setActivePreset(key)}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-full transition-all duration-200 cursor-pointer ${
-                    isSelected
-                      ? "bg-stone-800 text-stone-100 font-semibold border border-stone-700/80 shadow-xs"
-                      : "text-stone-400 hover:text-stone-200"
-                  }`}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-full transition-all duration-200 cursor-pointer ${isSelected
+                    ? "bg-stone-800 text-stone-100 font-semibold border border-stone-700/80 shadow-xs"
+                    : "text-stone-400 hover:text-stone-200"
+                    }`}
                 >
                   {PRESETS[key].label}
                 </button>
@@ -231,9 +230,8 @@ export function TransformationEngine() {
         {/* Engine Body */}
         <div ref={cardBodyRef} className="p-5 sm:p-8 lg:p-9 bg-stone-900">
           <div
-            className={`grid gap-6 lg:gap-8 items-stretch ${
-              viewMode === "side-by-side" ? "lg:grid-cols-12" : "grid-cols-1 max-w-2xl mx-auto"
-            }`}
+            className={`grid gap-6 lg:gap-8 items-stretch ${viewMode === "side-by-side" ? "lg:grid-cols-12" : "grid-cols-1 max-w-2xl mx-auto"
+              }`}
           >
             {/* ─── LEFT: The Raw Brain Dump ─── */}
             {viewMode === "side-by-side" && (
@@ -285,9 +283,8 @@ export function TransformationEngine() {
 
             {/* ─── RIGHT: The Authentic LinkedIn Output ─── */}
             <div
-              className={`${
-                viewMode === "side-by-side" ? "lg:col-span-7" : "w-full"
-              } rounded-xl sm:rounded-2xl border border-stone-800 bg-stone-950/90 p-5 sm:p-7 shadow-[0_8px_24px_rgba(0,0,0,0.4)] space-y-5`}
+              className={`${viewMode === "side-by-side" ? "lg:col-span-7" : "w-full"
+                } rounded-xl sm:rounded-2xl border border-stone-800 bg-stone-950/90 p-5 sm:p-7 shadow-[0_8px_24px_rgba(0,0,0,0.4)] space-y-5`}
             >
               {/* Header / Post Meta */}
               <div className="flex items-start justify-between gap-4 border-b border-stone-800 pb-4">
@@ -302,11 +299,14 @@ export function TransformationEngine() {
                     <div className="flex items-center gap-1.5">
                       <span className="font-medium text-sm text-stone-100">{current.author.name}</span>
                       <span className="text-xs text-stone-400 font-normal">· 1st</span>
+                      <span className="px-1.5 py-0.5 rounded bg-stone-800 border border-stone-700 text-[10px] font-mono uppercase tracking-wider text-stone-300">
+                        Sample
+                      </span>
                     </div>
                     <p className="text-xs text-stone-400 leading-tight max-w-[260px] sm:max-w-none line-clamp-1">
                       {current.author.headline}
                     </p>
-                    <p className="text-[11px] text-stone-500 font-mono">
+                    <p className="text-[11px] text-stone-400 font-mono">
                       Published via PostAura · Just now
                     </p>
                   </div>

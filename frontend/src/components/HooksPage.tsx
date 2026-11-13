@@ -1,18 +1,18 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { 
-  Megaphone, 
-  Sparkles, 
-  ChevronDown, 
-  ChevronUp, 
-  Search, 
-  Lightbulb, 
+import {
+  Megaphone,
+  Sparkles,
+  ChevronDown,
+  ChevronUp,
+  Search,
+  Lightbulb,
   ArrowRight
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
-import { 
-  HOOK_CATEGORIES, 
+import {
+  HOOK_CATEGORIES,
   HOOK_OF_THE_DAY_FORMULAS
 } from "../data/hooks";
 import { scoreHook, HookScoreResult } from "../lib/scoring";
@@ -42,7 +42,7 @@ export function HooksPage({ onNavigate, onUseIdea }: HooksPageProps) {
       example
     };
     sessionStorage.setItem("hookTemplate", JSON.stringify(templateData));
-    
+
     // Also inject as starter idea for the editor if applicable
     if (onUseIdea) {
       onUseIdea(`[Hook Template: ${formula}]\n\nExample: ${example}\n\n`);
@@ -77,8 +77,8 @@ export function HooksPage({ onNavigate, onUseIdea }: HooksPageProps) {
     if (!searchQuery.trim()) return HOOK_CATEGORIES;
     const query = searchQuery.toLowerCase();
     return HOOK_CATEGORIES.map(category => {
-      const matchingHooks = category.hooks.filter(hook => 
-        hook.formula.toLowerCase().includes(query) || 
+      const matchingHooks = category.hooks.filter(hook =>
+        hook.formula.toLowerCase().includes(query) ||
         hook.example.toLowerCase().includes(query)
       );
       return {
@@ -132,7 +132,7 @@ export function HooksPage({ onNavigate, onUseIdea }: HooksPageProps) {
 
   return (
     <div className="h-full overflow-y-auto px-4 md:px-8 py-6 max-w-5xl mx-auto space-y-10 pb-20 bg-[var(--pa-bg-base)]">
-      
+
       {/* Page Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b-[0.5px] border-[var(--pa-border)] pb-6">
         <div>
@@ -150,24 +150,25 @@ export function HooksPage({ onNavigate, onUseIdea }: HooksPageProps) {
           <input
             type="text"
             placeholder="Search hook formulas..."
+            aria-label="Search hook formulas"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full h-9 pl-9 pr-4 rounded-[var(--pa-radius-md)] border-[0.5px] border-[var(--pa-border)] bg-[var(--pa-bg-sunken)] text-xs text-[var(--pa-text-primary)] focus:outline-none focus:border-[var(--pa-accent-border)] transition-all placeholder:text-[var(--pa-text-secondary)]/30"
+            className="w-full h-9 pl-9 pr-4 rounded-[var(--pa-radius-md)] border-[0.5px] border-[var(--pa-border)] bg-[var(--pa-bg-sunken)] text-xs text-[var(--pa-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent)] focus:border-[var(--pa-accent-border)] transition-all placeholder:text-[var(--pa-text-secondary)]/30"
           />
         </div>
       </div>
 
       <div className="grid md:grid-cols-3 gap-8">
-        
+
         {/* Left Side: Accordion Hooks Library & Hook of the Day (Takes 2 columns) */}
         <div className="md:col-span-2 space-y-8">
-          
+
           {/* SECTION 1: Hook of the Day */}
           <div className="relative rounded-[var(--pa-radius-lg)] border-[0.5px] border-[var(--pa-accent-border)] bg-[var(--pa-accent-subtle)] p-6 overflow-hidden shadow-[var(--pa-shadow-sm)]">
             <div className="absolute top-0 right-0 bg-[var(--pa-accent)] text-white text-[9px] uppercase font-mono tracking-wider px-3 py-1 rounded-bl-[var(--pa-radius-md)]">
               Hook of the Day
             </div>
-            
+
             <div className="flex items-start gap-3">
               <div className="p-2 rounded-[var(--pa-radius-md)] bg-[var(--pa-bg-overlay)] text-[var(--pa-accent)] shrink-0 mt-0.5">
                 <Sparkles className="h-5 w-5" />
@@ -183,8 +184,8 @@ export function HooksPage({ onNavigate, onUseIdea }: HooksPageProps) {
                     "{dailyHook.example}"
                   </p>
                 </div>
-                
-                <Button 
+
+                <Button
                   onClick={() => handleUseHook(dailyHook.formula, "Daily Inspiration", dailyHook.example)}
                   className="rounded-[var(--pa-radius-md)] bg-[var(--pa-accent)] hover:bg-[var(--pa-accent-hover)] text-white font-medium h-9 text-xs px-4 border-none cursor-pointer"
                 >
@@ -205,14 +206,16 @@ export function HooksPage({ onNavigate, onUseIdea }: HooksPageProps) {
               {filteredCategories.map((category) => {
                 const isOpen = expandedCategory === category.title;
                 return (
-                  <div 
+                  <div
                     key={category.title}
                     className="border-[0.5px] border-[var(--pa-border)] rounded-[var(--pa-radius-md)] overflow-hidden bg-[var(--pa-bg-raised)] shadow-[var(--pa-shadow-sm)] transition-all duration-200"
                   >
                     {/* Collapsible Header */}
                     <button
+                      type="button"
+                      aria-expanded={isOpen}
                       onClick={() => toggleCategory(category.title)}
-                      className="w-full flex items-center justify-between p-4 text-left hover:bg-[var(--pa-bg-overlay)] transition-colors focus:outline-none cursor-pointer"
+                      className="w-full flex items-center justify-between p-4 text-left hover:bg-[var(--pa-bg-overlay)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--pa-accent)] cursor-pointer"
                     >
                       <div className="flex items-center gap-3.5">
                         <span className="text-lg shrink-0">{category.icon}</span>
@@ -238,7 +241,7 @@ export function HooksPage({ onNavigate, onUseIdea }: HooksPageProps) {
                           transition={{ duration: 0.2, ease: "easeOut" }}
                         >
                           <div className="px-4 pb-4 border-t-[0.5px] border-[var(--pa-border)] pt-3 bg-[var(--pa-bg-sunken)]/20">
-                            <motion.div 
+                            <motion.div
                               variants={containerVariants}
                               initial="hidden"
                               animate="show"
@@ -258,7 +261,7 @@ export function HooksPage({ onNavigate, onUseIdea }: HooksPageProps) {
                                       {hook.example}
                                     </p>
                                   </div>
-                                  
+
                                   <Button
                                     onClick={() => handleUseHook(hook.formula, category.title, hook.example)}
                                     className="rounded-[var(--pa-radius-md)] border-[0.5px] border-[var(--pa-border-strong)] bg-transparent text-[var(--pa-text-secondary)] hover:border-[var(--pa-accent)] hover:bg-[var(--pa-accent-subtle)] hover:text-[var(--pa-accent)] h-8 text-[11px] font-medium shrink-0 self-start sm:self-center cursor-pointer"
@@ -296,9 +299,10 @@ export function HooksPage({ onNavigate, onUseIdea }: HooksPageProps) {
             <div className="space-y-2">
               <Textarea
                 placeholder="Paste your first line here..."
+                aria-label="Opening line for hook analyzer"
                 value={analyzerInput}
                 onChange={(e) => setAnalyzerInput(e.target.value)}
-                className="min-h-[110px] text-xs resize-none p-3.5 rounded-[var(--pa-radius-md)] border-[0.5px] border-[var(--pa-border)] bg-[var(--pa-bg-sunken)] text-[var(--pa-text-primary)] focus:outline-none focus:border-[var(--pa-accent-border)] transition-all leading-relaxed placeholder:text-[var(--pa-text-secondary)]/30"
+                className="min-h-[110px] text-xs resize-none p-3.5 rounded-[var(--pa-radius-md)] border-[0.5px] border-[var(--pa-border)] bg-[var(--pa-bg-sunken)] text-[var(--pa-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent)] focus:border-[var(--pa-accent-border)] transition-all leading-relaxed placeholder:text-[var(--pa-text-secondary)]/30"
               />
               <p className="text-[10px] text-[var(--pa-text-tertiary)] text-right">
                 {analyzerInput.trim().split(/\s+/).filter(Boolean).length} words
@@ -308,7 +312,7 @@ export function HooksPage({ onNavigate, onUseIdea }: HooksPageProps) {
             {/* Analysis Result */}
             {analyzerInput.trim() ? (
               <div className="space-y-5 pt-1 border-t-[0.5px] border-[var(--pa-border)] animate-in fade-in duration-200">
-                
+
                 {/* Score Indicator */}
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-[var(--pa-text-secondary)]">Hook Strength:</span>
@@ -325,11 +329,11 @@ export function HooksPage({ onNavigate, onUseIdea }: HooksPageProps) {
                         />
                         <path
                           className={
-                            analysisResult.score >= 23 
-                              ? "text-emerald-500" 
-                              : analysisResult.score >= 15 
-                              ? "text-amber-500" 
-                              : "text-rose-500"
+                            analysisResult.score >= 23
+                              ? "text-emerald-500"
+                              : analysisResult.score >= 15
+                                ? "text-amber-500"
+                                : "text-rose-500"
                           }
                           strokeDasharray={`${(analysisResult.score / 30) * 100}, 100`}
                           strokeWidth="3"
@@ -353,13 +357,12 @@ export function HooksPage({ onNavigate, onUseIdea }: HooksPageProps) {
                     {analysisResult.strengths.map((str, idx) => {
                       const isExcellent = str.startsWith("🔥");
                       return (
-                        <span 
-                          key={`s-${idx}`} 
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[var(--pa-radius-sm)] text-[10px] font-medium border-[0.5px] ${
-                            isExcellent 
+                        <span
+                          key={`s-${idx}`}
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[var(--pa-radius-sm)] text-[10px] font-medium border-[0.5px] ${isExcellent
                               ? "bg-amber-500/5 text-amber-500 border-amber-500/20"
                               : "bg-[var(--pa-success)]/5 text-emerald-500 border-[var(--pa-success)]/20"
-                          }`}
+                            }`}
                         >
                           {str}
                         </span>
@@ -368,8 +371,8 @@ export function HooksPage({ onNavigate, onUseIdea }: HooksPageProps) {
 
                     {/* Weaknesses */}
                     {analysisResult.weaknesses.map((weak, idx) => (
-                      <span 
-                        key={`w-${idx}`} 
+                      <span
+                        key={`w-${idx}`}
                         className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[var(--pa-radius-sm)] text-[10px] font-medium bg-[var(--pa-error)]/5 text-rose-400 border-[0.5px] border-[var(--pa-error)]/20"
                       >
                         {weak}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { User } from "firebase/auth";
 import { Menu } from "lucide-react";
 import { CalendarPage } from "./CalendarPage";
@@ -6,10 +6,10 @@ import { Editor } from "./Editor";
 import { GettingStartedWidget } from "./GettingStartedWidget";
 import { HooksPage } from "./HooksPage";
 import { IdeasPage } from "./IdeasPage";
+import { Logo } from "./Logo";
 import { MyPostsPage } from "./MyPostsPage";
 import { SettingsPage } from "./SettingsPage";
 import { Sidebar } from "./Sidebar";
-import { TrialCountdown } from "./TrialCountdown";
 import { Tabs, TabsContent } from "./ui/tabs";
 import { Post } from "../types";
 
@@ -72,6 +72,12 @@ export default function Dashboard({ user, posts, activePostId, setActivePostId, 
   const [starterIdea, setStarterIdea] = useState("");
   const [calendarContext, setCalendarContext] = useState<CalendarEditorContext | null>(null);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const mobileMenuBtnRef = useRef<HTMLButtonElement>(null);
+
+  const closeMobileSidebar = () => {
+    setIsMobileSidebarOpen(false);
+    mobileMenuBtnRef.current?.focus();
+  };
 
   const useIdeaInEditor = (idea: string) => {
     setActivePostId(null);
@@ -100,12 +106,25 @@ export default function Dashboard({ user, posts, activePostId, setActivePostId, 
     localStorage.setItem("postaura_calendar_target_date", date.toISOString());
   };
 
+  useEffect(() => {
+    if (!isMobileSidebarOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsMobileSidebarOpen(false);
+        mobileMenuBtnRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isMobileSidebarOpen]);
+
   return (
     <div className="fixed inset-0 flex overflow-hidden bg-background">
       {isMobileSidebarOpen && (
         <div
+          aria-hidden="true"
           className="fixed inset-0 z-40 bg-black/60 md:hidden"
-          onClick={() => setIsMobileSidebarOpen(false)}
+          onClick={closeMobileSidebar}
         />
       )}
       <Sidebar
@@ -132,27 +151,27 @@ export default function Dashboard({ user, posts, activePostId, setActivePostId, 
         activeTab={activeTab}
         isPro={isPro}
         isMobileOpen={isMobileSidebarOpen}
-        onCloseMobile={() => setIsMobileSidebarOpen(false)}
+        onCloseMobile={closeMobileSidebar}
       />
 
       <main className="flex h-[100dvh] min-h-0 w-full flex-1 flex-col overflow-hidden">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="flex h-full min-h-0 flex-1 flex-col">
-          <div className="flex shrink-0 items-center justify-between gap-4 border-b border-border bg-card px-4 py-4 md:px-8">
+          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4 py-2.5 md:hidden">
             <button
+              ref={mobileMenuBtnRef}
               onClick={() => setIsMobileSidebarOpen(true)}
-              className="shrink-0 p-2 text-foreground/80 transition-colors hover:text-foreground md:hidden"
+              className="shrink-0 p-2 text-foreground/80 transition-colors hover:text-foreground rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent)]"
               type="button"
               aria-label="Open menu"
+              aria-controls="mobile-sidebar-drawer"
+              aria-expanded={isMobileSidebarOpen}
             >
-              <Menu className="size-6" />
+              <Menu className="size-6" aria-hidden="true" />
             </button>
+            <Logo variant="horizontal" className="text-foreground h-7 w-auto" />
+          </header>
 
-            <div className="min-w-0 flex-1">
-              <TrialCountdown user={user} isPro={isPro} />
-            </div>
-          </div>
-
-          <TabsContent value="editor" className="m-0 min-h-0 flex-1 overflow-hidden outline-none">
+          <TabsContent value="editor" className="m-0 min-h-0 flex-1 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--pa-accent)]">
             <Editor
               post={activePost}
               userId={user.uid}
@@ -177,7 +196,7 @@ export default function Dashboard({ user, posts, activePostId, setActivePostId, 
             />
           </TabsContent>
 
-          <TabsContent value="myposts" className="m-0 min-h-0 flex-1 overflow-hidden outline-none">
+          <TabsContent value="myposts" className="m-0 min-h-0 flex-1 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--pa-accent)]">
             <MyPostsPage
               posts={posts}
               onSelectPost={(id) => {
@@ -188,7 +207,7 @@ export default function Dashboard({ user, posts, activePostId, setActivePostId, 
             />
           </TabsContent>
 
-          <TabsContent value="calendar" className="m-0 min-h-0 flex-1 overflow-hidden outline-none">
+          <TabsContent value="calendar" className="m-0 min-h-0 flex-1 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--pa-accent)]">
             <CalendarPage
               posts={posts}
               onSelectPost={(id) => {
@@ -201,15 +220,15 @@ export default function Dashboard({ user, posts, activePostId, setActivePostId, 
             />
           </TabsContent>
 
-          <TabsContent value="ideas" className="m-0 min-h-0 flex-1 overflow-hidden outline-none">
+          <TabsContent value="ideas" className="m-0 min-h-0 flex-1 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--pa-accent)]">
             <IdeasPage onUseIdea={useIdeaInEditor} onScheduleIdea={useIdeaInEditor} />
           </TabsContent>
 
-          <TabsContent value="hooks" className="m-0 min-h-0 flex-1 overflow-hidden outline-none">
+          <TabsContent value="hooks" className="m-0 min-h-0 flex-1 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--pa-accent)]">
             <HooksPage onNavigate={setActiveTab} onUseIdea={useIdeaInEditor} />
           </TabsContent>
 
-          <TabsContent value="inspirations" className="m-0 min-h-0 flex-1 overflow-hidden outline-none">
+          <TabsContent value="inspirations" className="m-0 min-h-0 flex-1 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--pa-accent)]">
             <FeaturePreview
               title="Inspirations"
               description="Research high-performing LinkedIn patterns, save references, and turn them into original PostAura ideas."
@@ -217,7 +236,7 @@ export default function Dashboard({ user, posts, activePostId, setActivePostId, 
             />
           </TabsContent>
 
-          <TabsContent value="metrics" className="m-0 min-h-0 flex-1 overflow-hidden outline-none">
+          <TabsContent value="metrics" className="m-0 min-h-0 flex-1 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--pa-accent)]">
             <FeaturePreview
               title="Metrics"
               description="Connect LinkedIn to learn which post types, days, hooks, and topics are actually working."
@@ -225,7 +244,7 @@ export default function Dashboard({ user, posts, activePostId, setActivePostId, 
             />
           </TabsContent>
 
-          <TabsContent value="engagement" className="m-0 min-h-0 flex-1 overflow-hidden outline-none">
+          <TabsContent value="engagement" className="m-0 min-h-0 flex-1 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--pa-accent)]">
             <FeaturePreview
               title="Engagement"
               description="Create creator and prospect lists, then write thoughtful replies from one focused daily workflow."
@@ -233,7 +252,7 @@ export default function Dashboard({ user, posts, activePostId, setActivePostId, 
             />
           </TabsContent>
 
-          <TabsContent value="settings" className="m-0 flex-1 overflow-hidden outline-none">
+          <TabsContent value="settings" className="m-0 flex-1 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--pa-accent)]">
             <SettingsPage user={user} />
           </TabsContent>
         </Tabs>
@@ -243,17 +262,14 @@ export default function Dashboard({ user, posts, activePostId, setActivePostId, 
   );
 }
 
-function FeaturePreview({ title, description, primaryAction }: { title: string; description: string; primaryAction: string }) {
+function FeaturePreview({ title, description }: { title: string; description: string; primaryAction?: string }) {
   return (
     <div className="h-full flex-1 overflow-y-auto bg-[var(--pa-bg-base)] p-8">
       <div className="mx-auto flex min-h-[520px] max-w-3xl flex-col items-center justify-center text-center">
         <div className="max-w-xl rounded-[var(--pa-radius-lg)] border border-[var(--pa-border-strong)] bg-[var(--pa-bg-raised)] p-10 shadow-[var(--pa-shadow-md)]">
-          <p className="pa-section-label text-primary">Coming into the workflow</p>
+          <p className="pa-section-label text-primary">Coming soon</p>
           <h1 className="mt-3 text-3xl font-bold tracking-tight">{title}</h1>
           <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[var(--pa-text-secondary)]">{description}</p>
-          <button className="pa-btn-primary mt-6 h-10 px-6 text-[13px]">
-            {primaryAction}
-          </button>
         </div>
       </div>
     </div>

@@ -40,7 +40,7 @@ export function WorkflowSection() {
     {
       num: "01",
       title: "Dump Raw Thinking",
-      desc: "Record voice notes or paste rough notes directly from client calls, Slack threads, or personal notebooks.",
+      desc: "Write or paste rough notes directly from client calls, Slack threads, or personal notebooks.",
       icon: PenLine,
       detail: "No formatting required at input",
     },
@@ -63,7 +63,7 @@ export function WorkflowSection() {
       title: "Visual Queue Calendar",
       desc: "Distribute drafts across the week. Maintain consistent visibility without last-minute scrambling.",
       icon: CalendarCheck,
-      detail: "Drag & drop queue management",
+      detail: "Visual monthly & weekly queue",
     },
     {
       num: "05",
