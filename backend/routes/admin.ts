@@ -5,6 +5,8 @@ import { Feedback } from "../models/Feedback.model";
 import { ErrorLog } from "../models/ErrorLog.model";
 import { Survey, SurveyResponse } from "../models/Survey.model";
 import { deleteUserEverywhere } from "../services/deletion.service";
+import { refreshGlobalTrends } from "../services/trendEngine";
+import { getMemoryCacheSize, clearMemoryCache } from "../services/AICache";
 
 const router = express.Router();
 
@@ -58,7 +60,7 @@ router.get("/stats", async (_req: AuthRequest, res) => {
 
     // Calculate completed onboarding
     const completedOnboarding = firestoreUsers.filter(u => u.onboardingCompleted === true).length;
-    
+
     // Get other active counts from Firestore
     const activeUsersSnap = await db.collection("users").where("postsAnalyzed", ">", 0).count().get();
     const activeUsers = activeUsersSnap.data().count;
@@ -68,7 +70,7 @@ router.get("/stats", async (_req: AuthRequest, res) => {
 
     // 3. Fetch analytics events
     const analyticsSnap = await db.collection("analytics").get();
-    
+
     let postGenerations = 0;
     let imageGenerations = 0;
     let intentPro = 0;
@@ -219,7 +221,7 @@ router.get("/stats", async (_req: AuthRequest, res) => {
 
     // 4. Compile Founder Alerts
     const alerts: any[] = [];
-    
+
     // A. LinkedIn publish errors alert
     const totalPublishesToday = linkedinPublishedToday + linkedinPublishFailedToday;
     const linkedinFailureRate = totalPublishesToday > 0 ? (linkedinPublishFailedToday / totalPublishesToday) * 100 : 0;
@@ -280,7 +282,7 @@ router.get("/stats", async (_req: AuthRequest, res) => {
     // 5. Compile AI Moat Analytics
     const topicsCount: Record<string, number> = {};
     const stylesCount: Record<string, number> = {};
-    
+
     firestoreUsers.forEach((u: any) => {
       const vibes = u.vibeMix || [];
       vibes.forEach((v: string) => {
@@ -319,7 +321,7 @@ router.get("/stats", async (_req: AuthRequest, res) => {
       conversionRate: totalUsers > 0 ? (proUsers / totalUsers) * 100 : 0,
 
       // Growth Intel additionals
-      dau: Math.max(dauSet.size, 1), // fallback to at least 1 if empty to look alive
+      dau: dauSet.size,
       postsGeneratedToday,
       linkedinPublishedToday,
       linkedinPublishFailedToday,
@@ -366,11 +368,11 @@ router.get("/users", async (_req: AuthRequest, res) => {
 
     // ✅ Fetch from Firebase Auth (authoritative source - has ALL users)
     const authUsers = await auth.listUsers(1000); // Get up to 1000 users
-    
+
     // ✅ Fetch Firestore data to enrich Auth users
     const firestoreUsersSnap = await db.collection("users").get();
     const firestoreUsersMap = new Map();
-    
+
     firestoreUsersSnap.docs.forEach((doc: any) => {
       firestoreUsersMap.set(doc.id, doc.data());
     });
@@ -389,14 +391,14 @@ router.get("/users", async (_req: AuthRequest, res) => {
         authSource: !firestoreData.email ? "auth-only" : "synced", // Debug flag
       };
     })
-    .sort((a: any, b: any) => {
-      const timeA = a.createdAt?.toMillis?.() || a.createdAt?.getTime?.() || 0;
-      const timeB = b.createdAt?.toMillis?.() || b.createdAt?.getTime?.() || 0;
-      return timeB - timeA;
-    })
-    .slice(0, 100);
+      .sort((a: any, b: any) => {
+        const timeA = a.createdAt?.toMillis?.() || a.createdAt?.getTime?.() || 0;
+        const timeB = b.createdAt?.toMillis?.() || b.createdAt?.getTime?.() || 0;
+        return timeB - timeA;
+      })
+      .slice(0, 100);
 
-    res.json({ 
+    res.json({
       users,
       totalFromAuth: authUsers.users.length,
       totalInFirestore: firestoreUsersSnap.size,
@@ -447,7 +449,7 @@ router.get("/user-data", async (_req: AuthRequest, res) => {
   try {
     const db = getAdminDb();
     const auth = getAdminAuth();
-    
+
     // ✅ Use Firebase Auth as the authoritative source (has ALL users)
     const authResult = await auth.listUsers(1000);
     const totalUserCount = authResult.users.length;
@@ -601,7 +603,7 @@ router.get("/users/:userId/timeline", async (req: AuthRequest, res) => {
       timelineEvents.push({
         type: "onboarding",
         title: "Calibrated AI Creator Identity 🎯",
-        description: userData.onboardingCompleted 
+        description: userData.onboardingCompleted
           ? `Completed the onboarding setup. Persona: ${userData.whoAreYou || "LinkedIn Creator"}`
           : "Started profile calibration.",
         timestamp: onboardingTime,
@@ -736,40 +738,86 @@ router.get("/users/:userId/timeline", async (req: AuthRequest, res) => {
 router.get("/feedback", async (_req: AuthRequest, res) => {
   try {
     const db = getAdminDb();
-    
-    // Fetch general feedback from MongoDB
-    const mongoFeedback = await Feedback.find({})
-      .sort({ submittedAt: -1 })
-      .select('-__v')
-      .limit(100);
 
-    // Fetch post quality feedback from Firestore analytics
-    // Note: no orderBy to avoid composite index requirement — sorted in code below
-    const firestoreFeedback: any[] = [];
-    const analyticsSnap = await db
-      .collection("analytics")
-      .where("type", "==", "post-feedback")
-      .limit(100)
-      .get();
-    
-    for (const doc of analyticsSnap.docs) {
-      const data = doc.data();
-      firestoreFeedback.push({
-        _id: doc.id,
-        userId: data.userId || "",
-        type: "post-feedback",
-        message: `Post quality: ${data.rating}`,
-        rating: 5, // Post feedback is just liked/disliked
-        page: "editor",
-        postContent: data.postContent?.substring(0, 100) + "..." || "",
-        topic: data.topic || "",
-        audience: data.audience || "",
-        tone: data.tone || "",
-        submittedAt: data.timestamp?.toDate?.() || new Date(),
-      });
+    // 1. Fetch general customer reviews / feedback from MongoDB (safe fallback if MongoDB is offline)
+    let mongoFeedback: any[] = [];
+    try {
+      const docs = await Feedback.find({})
+        .sort({ submittedAt: -1 })
+        .select('-__v')
+        .limit(100);
+      mongoFeedback = docs.map((f: any) => ({
+        _id: f._id.toString(),
+        userId: f.userId,
+        userName: f.name || "A Creator",
+        userEmail: f.email || "",
+        type: f.type || "suggestion",
+        message: f.message,
+        rating: f.rating || 5,
+        page: f.page || "dashboard",
+        submittedAt: f.submittedAt || new Date(),
+        source: "app-feedback",
+      }));
+    } catch (e: any) {
+      console.warn("[Admin] MongoDB feedback lookup skipped or offline:", e.message);
     }
 
-    // Combine both sources
+    // 2. Fetch post quality reviews from Firestore analytics
+    const firestoreFeedback: any[] = [];
+    try {
+      const analyticsSnap = await db
+        .collection("analytics")
+        .where("type", "==", "post-feedback")
+        .limit(100)
+        .get();
+
+      for (const doc of analyticsSnap.docs) {
+        const data = doc.data();
+        firestoreFeedback.push({
+          _id: doc.id,
+          userId: data.userId || "",
+          userName: data.userName || "Creator",
+          userEmail: data.userEmail || "",
+          type: "post-quality",
+          message: data.rating === "liked" ? "👍 Rated generated post: Positive / Useful" : "👎 Rated generated post: Needs Improvement",
+          rating: data.rating === "liked" ? 5 : 2,
+          postRating: data.rating,
+          page: "editor",
+          postContent: data.postContent || "",
+          topic: data.topic || "",
+          audience: data.audience || "",
+          tone: data.tone || "",
+          submittedAt: data.timestamp?.toDate?.() || (data.timestamp ? new Date(data.timestamp) : new Date()),
+          source: "post-rating",
+        });
+      }
+    } catch (e: any) {
+      console.warn("[Admin] Firestore post-feedback lookup error:", e.message);
+    }
+
+    // 3. Collect voice profile corrections from all creators
+    const voiceCorrections: Record<string, number> = {
+      "too formal": 0,
+      "too generic": 0,
+      "not my opinion": 0,
+      "too long": 0,
+    };
+    try {
+      const usersSnap = await db.collection("users").get();
+      usersSnap.docs.forEach((doc: any) => {
+        const vp = doc.data()?.voiceProfile;
+        if (vp?.corrections && typeof vp.corrections === "object") {
+          for (const [key, count] of Object.entries(vp.corrections)) {
+            const k = key.toLowerCase();
+            voiceCorrections[k] = (voiceCorrections[k] || 0) + (typeof count === "number" ? count : 1);
+          }
+        }
+      });
+    } catch (e: any) {
+      console.warn("[Admin] Voice corrections count error:", e.message);
+    }
+
+    // 4. Combine all customer reviews sorted chronologically descending
     const allFeedback = [...firestoreFeedback, ...mongoFeedback]
       .sort((a: any, b: any) => {
         const timeA = new Date(a.submittedAt).getTime();
@@ -778,7 +826,34 @@ router.get("/feedback", async (_req: AuthRequest, res) => {
       })
       .slice(0, 100);
 
-    res.json({ feedback: allFeedback });
+    // Compute review summary metrics
+    const totalReviews = allFeedback.length;
+    const avgRating = totalReviews > 0
+      ? (allFeedback.reduce((sum, item) => sum + (item.rating || 5), 0) / totalReviews).toFixed(1)
+      : "5.0";
+
+    const typeBreakdown: Record<string, number> = {
+      bug: 0,
+      feature: 0,
+      love: 0,
+      hate: 0,
+      suggestion: 0,
+      "post-quality": 0,
+    };
+    allFeedback.forEach(f => {
+      const t = f.type || "suggestion";
+      typeBreakdown[t] = (typeBreakdown[t] || 0) + 1;
+    });
+
+    res.json({
+      feedback: allFeedback,
+      summary: {
+        totalReviews,
+        avgRating,
+        typeBreakdown,
+        voiceCorrections,
+      },
+    });
   } catch (error: unknown) {
     console.error("Feedback fetching failed:", error);
     res.status(500).json({ error: "Failed to fetch feedback" });
@@ -791,11 +866,119 @@ router.get("/errors", async (_req: AuthRequest, res) => {
       .sort({ timestamp: -1 })
       .select('-__v')
       .limit(100);
-    
+
     res.json({ errors });
   } catch (error: unknown) {
     console.error("Error logs fetching failed:", error);
     res.status(500).json({ error: "Failed to fetch error logs" });
+  }
+});
+
+// ── Cache Monitoring & Control ────────────────────────
+router.get("/cache", async (_req: AuthRequest, res) => {
+  try {
+    const db = getAdminDb();
+
+    // 1. Global Trends Cache from system_cache/global_trends
+    const trendsSnap = await db.collection("system_cache").doc("global_trends").get();
+    let trendsCacheData = null;
+    if (trendsSnap.exists) {
+      const data = trendsSnap.data();
+      const timestamp = data?.timestamp || 0;
+      const ageMs = Date.now() - timestamp;
+      const isStale = ageMs >= 6 * 60 * 60 * 1000; // 6 hours TTL
+      trendsCacheData = {
+        status: isStale ? "stale" : "fresh",
+        dayKey: data?.dayKey || "",
+        timestamp: new Date(timestamp),
+        ageMinutes: Math.max(0, Math.round(ageMs / (60 * 1000))),
+        ttlHours: 6,
+        count: Array.isArray(data?.hooks) ? data.hooks.length : 0,
+        items: (data?.hooks || []).slice(0, 30).map((h: any) => ({
+          id: h.id,
+          topic: h.topic,
+          headline: h.headline || h.topic,
+          hook: h.hook,
+          category: h.category || "General",
+          sourceUrl: h.sourceUrl || null,
+          isFallback: !!h.id?.startsWith?.("f_"),
+          timestamp: h.timestamp || timestamp,
+        })),
+      };
+    } else {
+      trendsCacheData = {
+        status: "empty",
+        dayKey: new Date().toISOString().slice(0, 10),
+        timestamp: null,
+        ageMinutes: 0,
+        ttlHours: 6,
+        count: 0,
+        items: [],
+      };
+    }
+
+    // 2. AI Generation Cache (ai_cache)
+    let aiCacheCount = 0;
+    let aiCacheEntries: any[] = [];
+    try {
+      const aiCacheSnap = await db.collection("ai_cache").limit(50).get();
+      aiCacheCount = aiCacheSnap.size;
+      aiCacheEntries = aiCacheSnap.docs.map(doc => {
+        const d = doc.data();
+        return {
+          id: doc.id,
+          rawKey: d.rawKey || "(hashed key)",
+          contentPreview: d.content ? d.content.substring(0, 120) + "..." : "",
+          createdAt: d.createdAt?.toDate?.() || (d.createdAt ? new Date(d.createdAt) : null),
+          expiresAt: d.expiresAt?.toDate?.() || (d.expiresAt ? new Date(d.expiresAt) : null),
+        };
+      });
+    } catch (e: any) {
+      console.warn("Could not query ai_cache in Firestore:", e.message);
+    }
+
+    res.json({
+      trendsCache: trendsCacheData,
+      aiCache: {
+        firestoreCount: aiCacheCount,
+        memoryCount: getMemoryCacheSize(),
+        recentEntries: aiCacheEntries,
+      },
+    });
+  } catch (err: any) {
+    console.error("Cache status fetch failed:", err);
+    res.status(500).json({ error: "Failed to fetch cache status", details: err.message });
+  }
+});
+
+router.post("/cache/refresh-trends", async (_req: AuthRequest, res) => {
+  try {
+    console.log("[Admin] Force refreshing global trends cache from live news...");
+    const updatedHooks = await refreshGlobalTrends(true);
+    res.json({
+      success: true,
+      message: `Refreshed global trends cache with ${updatedHooks.length} fresh headlines`,
+      count: updatedHooks.length,
+      timestamp: new Date(),
+    });
+  } catch (err: any) {
+    console.error("[Admin] Failed to force refresh trends:", err);
+    res.status(500).json({ error: "Failed to refresh trends cache", details: err.message });
+  }
+});
+
+router.post("/cache/clear-ai", async (_req: AuthRequest, res) => {
+  try {
+    const db = getAdminDb();
+    clearMemoryCache();
+    const snap = await db.collection("ai_cache").limit(100).get();
+    const batch = db.batch();
+    snap.docs.forEach(doc => batch.delete(doc.ref));
+    await batch.commit();
+    res.json({ success: true, message: `Flushed in-memory cache and purged ${snap.size} Firestore cached items` });
+  } catch (err: any) {
+    console.error("[Admin] Failed to clear AI cache:", err);
+    res.status(500).json({ error: "Failed to clear AI cache", details: err.message });
   }
 });
 
@@ -814,7 +997,7 @@ router.get("/payment-clicks", async (_req: AuthRequest, res) => {
       const data = doc.data();
       const userId = data.userId;
       const plan = data.plan;
-      
+
       // Get user info
       let userName = "Unknown User";
       let userEmail = "unknown@email.com";
@@ -869,7 +1052,7 @@ router.get("/images", async (_req: AuthRequest, res) => {
     for (const doc of snapshot.docs) {
       const data = doc.data();
       const userId = data.userId;
-      
+
       // Get user info
       let userName = "Unknown User";
       let userEmail = "unknown@email.com";
@@ -916,7 +1099,7 @@ router.get("/surveys", async (_req: AuthRequest, res) => {
     const surveys = await Survey.find({})
       .sort({ createdAt: -1 })
       .select('-__v');
-    
+
     res.json({ surveys });
   } catch (error: unknown) {
     console.error("Surveys fetching failed:", error);
@@ -927,7 +1110,7 @@ router.get("/surveys", async (_req: AuthRequest, res) => {
 router.post("/surveys", async (req: AuthRequest, res) => {
   try {
     const { title, question, options } = req.body;
-    
+
     if (!title || !question || !Array.isArray(options) || options.length === 0) {
       return res.status(400).json({ error: "Missing required fields: title, question, options" });
     }
@@ -957,15 +1140,15 @@ router.get("/surveys/:surveyId/results", async (req: AuthRequest, res) => {
   try {
     const { surveyId } = req.params;
     const survey = await Survey.findById(surveyId);
-    
+
     if (!survey) {
       return res.status(404).json({ error: "Survey not found" });
     }
 
     const responseCount = await SurveyResponse.countDocuments({ surveyId });
-    
-    res.json({ 
-      survey, 
+
+    res.json({
+      survey,
       totalResponses: responseCount,
       responsePercentages: survey.options.map(opt => ({
         id: opt.id,
@@ -1025,13 +1208,13 @@ router.get("/post-feedback", async (_req: AuthRequest, res) => {
 router.post("/post-feedback", async (req: AuthRequest, res) => {
   try {
     const { userId, userName, userEmail, postContent, topic, audience, tone, rating } = req.body;
-    
+
     if (!userId || !rating || !postContent) {
       return res.status(400).json({ error: "Missing required fields" });
     }
 
     const db = getAdminDb();
-    
+
     // Save to Firestore analytics collection
     await db.collection("analytics").add({
       type: "post-feedback",
