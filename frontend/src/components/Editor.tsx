@@ -28,7 +28,14 @@ import { Logo } from "./Logo";
 import { scorePost, scoreHook, ScoreResult } from "../lib/scoring";
 
 const HASHTAG_COUNT_OPTIONS: Array<3 | 5 | 10> = [3, 5, 10];
-const ITERATION_TAGS = ["Punchier", "Polarize", "Shorten", "Story", "Data"] as const;
+const REFINE_PRESETS = [
+  { label: "Punchier", instruction: "Make this post punchier, sharper, and more engaging." },
+  { label: "Polarize", instruction: "Polarize" },
+  { label: "Shorten", instruction: "Shorten" },
+  { label: "Story", instruction: "Make it story-driven" },
+  { label: "Data", instruction: "Data" },
+  { label: "Add a CTA", instruction: "Add a compelling closing CTA question" },
+] as const;
 
 export interface EditorAction {
   id: string;
@@ -301,8 +308,8 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
           }
         };
 
-        // Fetch trending topics in parallel (retries once automatically if cold-start returned fallback IDs)
-        const fetchTopics = async (allowRetry = true) => {
+        // Fetch trending topics in parallel (retries up to 2x if cold-start returned fallback IDs)
+        const fetchTopics = async (retriesRemaining = 2) => {
           try {
             setIsLoadingTopics(true);
             const topics = await getPersonalizedTopics();
@@ -312,9 +319,9 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
               postTemplates: prev?.postTemplates || [],
             }));
             const onlyFallback = topics.length === 0 || topics.every((t) => t.id.startsWith("f_"));
-            if (allowRetry && onlyFallback) {
+            if (retriesRemaining > 0 && onlyFallback) {
               retryTimer = setTimeout(() => {
-                if (!cancelled) void fetchTopics(false);
+                if (!cancelled) void fetchTopics(retriesRemaining - 1);
               }, 4500);
             }
           } catch (err) {
@@ -383,11 +390,9 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
   const [isLocked, setIsLocked] = useState(false);
   const [lockedBaseContent, setLockedBaseContent] = useState("");
   const [borderAnimKey, setBorderAnimKey] = useState(0);
-  const [isIteratingTag, setIsIteratingTag] = useState(false);
-  const [lockWarning, setLockWarning] = useState<string | null>(null);
   const [iterationError, setIterationError] = useState<string | null>(null);
-  const [contentOpacity, setContentOpacity] = useState(1);
-  const [fadeDurationMs, setFadeDurationMs] = useState(150);
+  const [contentOpacity] = useState(1);
+  const [fadeDurationMs] = useState(150);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const prevHashtagCountRef = useRef<3 | 5 | 10>(5);
@@ -438,9 +443,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
       setBestPostingTime(null);
       setIsLocked(false);
       setLockedBaseContent("");
-      setLockWarning(null);
       setIterationError(null);
-      setIsIteratingTag(false);
     }
   }, [post]);
 
@@ -727,10 +730,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
       setPhase("result");
       setIsLocked(false);
       setLockedBaseContent("");
-      setLockWarning(null);
       setIterationError(null);
-      setIsIteratingTag(false);
-      setContentOpacity(1);
       setFeedbackState("pending");
       setShowFeedbackOptions(false);
 
@@ -760,7 +760,6 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
   const handleLockPost = () => {
     setIsLocked(true);
     setLockedBaseContent(content);
-    setLockWarning(null);
     setIterationError(null);
     setBorderAnimKey((prev) => prev + 1);
   };
@@ -768,78 +767,29 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
   const handleUnlockAndSetNewBase = () => {
     setLockedBaseContent(content);
     setIsLocked(true);
-    setLockWarning(null);
     setIterationError(null);
     setBorderAnimKey((prev) => prev + 1);
   };
 
-  const handleTagClick = async (tagName: typeof ITERATION_TAGS[number]) => {
-    if (!isLocked) {
-      setLockWarning("Lock your post first.");
-      return;
-    }
+  const handleIterate = async (instruction: string, labelOverride?: string) => {
+    const baseContent = isLocked && lockedBaseContent ? lockedBaseContent : content;
+    if (isGenerating || !baseContent || !instruction.trim()) return;
 
-    setLockWarning(null);
     setIterationError(null);
-    setIsIteratingTag(true);
     setIsGenerating(true);
-
     try {
       const { result, hashtags: iteratedHashtags } = await iteratePost(
-        lockedBaseContent,
-        tagName,
+        baseContent,
+        instruction,
         topic,
         audience,
         hashtags,
         hashtagCount
       );
-
       const safeHashtags = iteratedHashtags.length > 0 ? iteratedHashtags : hashtags;
       const newHistoryItem: HistoryItem = {
         content: result,
-        label: tagName,
-        timestamp: new Date(),
-      };
-      const newHistory = [...history, newHistoryItem];
-
-      // Cross-fade: opacity 1 -> 0 over 150ms
-      setFadeDurationMs(150);
-      setContentOpacity(0);
-      await new Promise((resolve) => setTimeout(resolve, 150));
-
-      // Content swaps while opacity is 0
-      setContent(result);
-      setHashtags(safeHashtags);
-      setHistory(newHistory);
-      setIsIteratingTag(false);
-
-      // Cross-fade: opacity 0 -> 1 over 200ms
-      setFadeDurationMs(200);
-      setContentOpacity(1);
-      await new Promise((resolve) => setTimeout(resolve, 200));
-
-      await savePost(topic, audience, tone, result, newHistory, safeHashtags, bestPostingTime);
-    } catch (error: any) {
-      console.error("Tag iteration error:", error);
-      setIsIteratingTag(false);
-      setFadeDurationMs(200);
-      setContentOpacity(1);
-      setIterationError("Generation failed. Try again.");
-    } finally {
-      setIsGenerating(false);
-    }
-  };
-
-  const handleIterate = async (instruction: string) => {
-    if (isGenerating || !content || !instruction.trim()) return;
-
-    setIsGenerating(true);
-    try {
-      const { result, hashtags: iteratedHashtags } = await iteratePost(content, instruction, topic, audience, hashtags, hashtagCount);
-      const safeHashtags = iteratedHashtags.length > 0 ? iteratedHashtags : hashtags;
-      const newHistoryItem: HistoryItem = {
-        content: result,
-        label: instruction,
+        label: labelOverride || instruction,
         timestamp: new Date(),
       };
       const newHistory = [...history, newHistoryItem];
@@ -854,9 +804,9 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
       if (error.message === "UPGRADE_REQUIRED" || error.message.includes("free") || error.message.includes("upgrade") || error.message.includes("trial")) {
         navigate('/billing', { state: { error: error.message } });
       } else if (error.message === "QUOTA_EXCEEDED") {
-        alert("Gemini API quota exceeded. Try again later.");
+        setIterationError("Gemini API quota exceeded. Try again later.");
       } else {
-        alert("Failed to iterate. Please try again.");
+        setIterationError("Generation failed. Try again.");
       }
     } finally {
       setIsGenerating(false);
@@ -1058,10 +1008,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
     setIsEditing(false);
     setIsLocked(false);
     setLockedBaseContent("");
-    setLockWarning(null);
     setIterationError(null);
-    setIsIteratingTag(false);
-    setContentOpacity(1);
     onClearCalendarContext?.();
     onStartNewPost();
   };
@@ -2001,16 +1948,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
 
                 {/* Post content */}
                 <div className="p-5 md:p-6 space-y-4">
-                  {isIteratingTag ? (
-                    <div id="iterating-indicator" className="py-12 flex items-center justify-center">
-                      <span
-                        style={{ fontFamily: "'Geist Mono', var(--font-mono), monospace", fontSize: "13px" }}
-                        className="text-muted-foreground tracking-wide select-none"
-                      >
-                        iterating...
-                      </span>
-                    </div>
-                  ) : isEditing ? (
+                  {isEditing ? (
                     <Textarea
                       value={content}
                       onChange={(e) => setContent(e.target.value)}
@@ -2193,52 +2131,6 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                 )}
               </div>
 
-              {/* ── Five Iteration Tags ───────────────────── */}
-              <div className="flex flex-col gap-1.5 pt-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  {ITERATION_TAGS.map((tag) => (
-                    <button
-                      id={`iteration-tag-${tag.toLowerCase()}`}
-                      key={tag}
-                      type="button"
-                      onClick={() => handleTagClick(tag)}
-                      disabled={isIteratingTag}
-                      style={{
-                        fontFamily: "'Geist Mono', var(--font-mono), monospace",
-                        fontSize: "11px",
-                        borderRadius: "4px",
-                        padding: "4px 10px",
-                      }}
-                      className="border border-border bg-card text-foreground hover:border-[var(--pa-accent,#CE5027)] hover:text-[var(--pa-accent,#CE5027)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent,#CE5027)] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed select-none"
-                    >
-                      {tag}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Inline message if clicked before locking */}
-                {lockWarning && (
-                  <p
-                    id="lock-warning-msg"
-                    style={{ fontFamily: "'Outfit', sans-serif" }}
-                    className="text-xs text-[var(--pa-accent,#CE5027)] font-normal animate-in fade-in duration-150"
-                  >
-                    {lockWarning}
-                  </p>
-                )}
-
-                {/* Inline error if AI call fails */}
-                {iterationError && (
-                  <p
-                    id="iteration-error-msg"
-                    style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 300 }}
-                    className="text-xs text-destructive animate-in fade-in duration-150"
-                  >
-                    Generation failed. Try again.
-                  </p>
-                )}
-              </div>
-
               {/* ── Progress Milestone ────────────────────── */}
               {postsAnalyzed >= 5 && postsAnalyzed % 5 === 0 && (
                 <div className="bg-muted/20 border border-border rounded-xl p-3 text-center animate-in fade-in zoom-in-95 duration-500">
@@ -2366,26 +2258,41 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                 </div>
               )}
 
-              {/* ── Iteration Dock ────────────────────────── */}
+              {/* ── Unified Refine Dock ────────────────────── */}
               <div className="bg-card rounded-xl p-4 border border-border space-y-3">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-                  <Wand2 className="h-3.5 w-3.5" /> Refine
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                    <Wand2 className="h-3.5 w-3.5" /> Refine
+                  </div>
+                  {isLocked && (
+                    <span className="text-[11px] font-mono text-[var(--pa-accent,#CE5027)]">
+                      Iterating from locked base
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                  {["Make it punchier", "Polarize", "Shorten", "Make it story-driven", "Add a CTA"].map((cmd) => (
+                  {REFINE_PRESETS.map((preset) => (
                     <Button
-                      key={cmd}
+                      id={`iteration-tag-${preset.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+                      key={preset.label}
+                      type="button"
                       variant="secondary"
                       size="sm"
                       className="h-8 text-xs rounded-[4px] px-3 font-normal border border-border hover:border-primary/40 active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent,#CE5027)]"
-                      onClick={() => handleIterate(cmd)}
+                      onClick={() => handleIterate(preset.instruction, preset.label)}
                       disabled={isGenerating}
                     >
-                      {cmd}
+                      {preset.label}
                     </Button>
                   ))}
                 </div>
+
+                {iterationError && (
+                  <p id="iteration-error-msg" className="text-xs text-destructive">
+                    {iterationError}
+                  </p>
+                )}
 
                 <div className="flex gap-2">
                   <Input
@@ -2397,6 +2304,7 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                     className="text-sm rounded-lg"
                   />
                   <Button
+                    type="button"
                     onClick={() => handleIterate(iterationInstruction)}
                     disabled={!iterationInstruction.trim() || isGenerating}
                     size="icon"
@@ -2406,22 +2314,12 @@ export function Editor({ post, userId, onPostUpdated, onStartNewPost, onDeletePo
                   </Button>
                 </div>
               </div>
-
-              {/* ── New Post button ───────────────────────── */}
-              <div className="text-center pt-2">
-                <button
-                  onClick={handleStartNew}
-                  className="text-xs text-muted-foreground hover:text-primary transition-colors underline underline-offset-4"
-                >
-                  + Start a new post
-                </button>
-              </div>
             </div>
           )}
 
           {/* ── Loading overlay for generation ────────── */}
           <AnimatePresence>
-            {isGenerating && !isIteratingTag && phase === "result" && (
+            {isGenerating && phase === "result" && (
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}

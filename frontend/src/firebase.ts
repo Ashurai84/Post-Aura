@@ -9,6 +9,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   updateProfile,
+  type User,
 } from "firebase/auth";
 import { getFirestore, doc, setDoc, getDoc, serverTimestamp, setLogLevel } from "firebase/firestore";
 import {
@@ -134,10 +135,43 @@ if (typeof window !== "undefined" && getCookieConsent() === "accepted") {
   void initAnalyticsIfConsented();
 }
 
+async function ensureUserDocument(
+  user: User,
+  authMethod: "google" | "email",
+  displayNameOverride?: string
+): Promise<void> {
+  try {
+    const userRef = doc(db, "users", user.uid);
+    const userSnap = await getDoc(userRef);
+
+    if (!userSnap.exists()) {
+      await setDoc(userRef, {
+        email: user.email,
+        displayName: displayNameOverride || user.displayName || null,
+        photoURL: authMethod === "google" ? user.photoURL || null : null,
+        createdAt: serverTimestamp(),
+        authMethod,
+        onboardingCompleted: false,
+        freeGenerationsUsed: 0,
+        isPro: false,
+        planType: "free",
+        planActivatedAt: null,
+        planExpiresAt: null,
+        razorpayPaymentId: null,
+      });
+    }
+  } catch (err) {
+    if (import.meta.env.DEV) {
+      console.warn("Failed to initialize Firestore user document:", err);
+    }
+  }
+}
+
 export const signInWithGoogle = async () => {
   try {
     // Prefer popup flow so auth doesn't depend on Firebase redirect helper hosting.
-    await signInWithPopup(auth, googleProvider);
+    const result = await signInWithPopup(auth, googleProvider);
+    await ensureUserDocument(result.user, "google");
   } catch (error) {
     const code = (error as { code?: string })?.code;
     // Fallback to redirect where popup auth is blocked or unsupported.
@@ -171,25 +205,7 @@ export const signUpWithEmail = async (email: string, password: string, displayNa
       }
     }
 
-    // Save user profile to Firestore
-    const userRef = doc(db, "users", user.uid);
-    const userSnap = await getDoc(userRef);
-
-    if (!userSnap.exists()) {
-      await setDoc(userRef, {
-        email: user.email,
-        displayName: displayName,
-        photoURL: null,
-        createdAt: serverTimestamp(),
-        authMethod: "email",
-        freeGenerationsUsed: 0,
-        isPro: false,
-        planType: "free",
-        planActivatedAt: null,
-        planExpiresAt: null,
-        razorpayPaymentId: null,
-      });
-    }
+    await ensureUserDocument(user, "email", displayName);
 
     return user;
   } catch (error) {
@@ -218,23 +234,7 @@ export const handleRedirectResult = async () => {
     if (!result) return null;
     const user = result.user;
 
-    const userRef = doc(db, "users", user.uid);
-    const userSnap = await getDoc(userRef);
-
-    if (!userSnap.exists()) {
-      await setDoc(userRef, {
-        email: user.email,
-        displayName: user.displayName,
-        photoURL: user.photoURL,
-        createdAt: serverTimestamp(),
-        freeGenerationsUsed: 0,
-        isPro: false,
-        planType: "free",
-        planActivatedAt: null,
-        planExpiresAt: null,
-        razorpayPaymentId: null,
-      });
-    }
+    await ensureUserDocument(user, "google");
 
     return user;
   } catch (error) {

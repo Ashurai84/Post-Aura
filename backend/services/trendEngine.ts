@@ -386,6 +386,51 @@ const DEFAULT_PROFILE: UserPreferenceProfile = {
   topAudience: "College Students",
 };
 
+const ONBOARDING_CATEGORY_MAP: Record<string, string> = {
+  AI: "AI",
+  Startups: "Startups",
+  SaaS: "Startups",
+  Finance: "Startups",
+  Coding: "Software Engineering",
+  "Software Engineering": "Software Engineering",
+  Career: "Career",
+  "Student Life": "Career",
+  "Creator Economy": "Creator Economy",
+  Marketing: "Creator Economy",
+  Productivity: "Productivity",
+  Design: "Productivity",
+};
+
+function mapOnboardingCategories(industries: unknown): string[] {
+  if (!Array.isArray(industries)) return [];
+  const mapped = industries
+    .map((item) => ONBOARDING_CATEGORY_MAP[String(item).trim()] || String(item).trim())
+    .filter(Boolean);
+  return [...new Set(mapped)].slice(0, 3);
+}
+
+async function buildInitialProfileFromUserDoc(
+  db: FirebaseFirestore.Firestore,
+  userId: string
+): Promise<UserPreferenceProfile> {
+  try {
+    const userSnap = await db.collection("users").doc(userId).get();
+    if (userSnap.exists) {
+      const u = userSnap.data() || {};
+      const mappedCats = mapOnboardingCategories(u.industries);
+      return {
+        topCategories: mappedCats.length > 0 ? mappedCats : DEFAULT_PROFILE.topCategories,
+        preferredTone: typeof u.writingStyle === "string" && u.writingStyle.trim() ? u.writingStyle.trim() : DEFAULT_PROFILE.preferredTone,
+        topAudience: typeof u.audienceType === "string" && u.audienceType.trim() ? u.audienceType.trim() : DEFAULT_PROFILE.topAudience,
+        lastUpdated: new Date().toISOString(),
+      };
+    }
+  } catch (err: any) {
+    console.warn(`[trendEngine] Could not read onboarding fields for ${userId}:`, err.message);
+  }
+  return { ...DEFAULT_PROFILE, lastUpdated: new Date().toISOString() };
+}
+
 /**
  * Retrieve a user's cached preference profile.
  */
@@ -437,10 +482,10 @@ export async function recalculateUserPreferenceProfile(userId: string): Promise<
       .get();
 
     if (postsQuery.empty) {
-      // Create default preference document
-      const defaultDoc = { ...DEFAULT_PROFILE, lastUpdated: new Date().toISOString() };
-      await db.collection("users").doc(userId).collection("preferences").doc("profile").set(defaultDoc);
-      return defaultDoc;
+      // Seed preference document from onboarding selections when available
+      const seededDoc = await buildInitialProfileFromUserDoc(db, userId);
+      await db.collection("users").doc(userId).collection("preferences").doc("profile").set(seededDoc);
+      return seededDoc;
     }
 
     const tones: Record<string, number> = {};

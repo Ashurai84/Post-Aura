@@ -74,7 +74,8 @@ async function callRouterWithCache(
   const isCacheable =
     /inspiration|trend|hook.?today|creator.?hooks|starter.?idea|inspiration.?feed/i.test(prompt) &&
     !prompt.includes("TAKEAWAY:") &&
-    !prompt.includes("VOICE PROFILE");
+    !prompt.includes("VOICE PROFILE") &&
+    !prompt.includes("CREATOR IDENTITY");
 
   if (isCacheable) {
     const cached = await getCachedGeneration(prompt);
@@ -103,6 +104,16 @@ async function callRouterWithCache(
 
 // ── Core Service Functions ───────────────────────────────────────────────────
 
+export interface UserIdentityProfile {
+  whoAreYou?: string;
+  writingStyle?: string;
+  vibeMix?: string[];
+  emojiStyleNum?: number;
+  emojiStyle?: number | string;
+  defaultSignoff?: string;
+  customInstructions?: string;
+}
+
 export async function synthesizePost(
   topic: string,
   takeaway: string,
@@ -110,10 +121,40 @@ export async function synthesizePost(
   tone: string,
   voiceProfile?: any,
   hashtagCount = 5,
-  userId?: string
+  userId?: string,
+  identityProfile?: UserIdentityProfile | null
 ): Promise<string> {
-  // Build voice instructions from profile
+  // Build voice + onboarding identity instructions from profile
   let voiceInstructions = "";
+  const identityParts: string[] = [];
+  if (identityProfile) {
+    if (identityProfile.whoAreYou?.trim()) {
+      identityParts.push(`CREATOR BIO: ${identityProfile.whoAreYou.trim()}`);
+    }
+    if (identityProfile.writingStyle?.trim()) {
+      identityParts.push(`PREFERRED STYLE: ${identityProfile.writingStyle.trim()}`);
+    }
+    if (Array.isArray(identityProfile.vibeMix) && identityProfile.vibeMix.length > 0) {
+      identityParts.push(`VIBES: ${identityProfile.vibeMix.join(", ")}`);
+    }
+    const emojiLevel = typeof identityProfile.emojiStyleNum === "number"
+      ? identityProfile.emojiStyleNum
+      : typeof identityProfile.emojiStyle === "number"
+        ? identityProfile.emojiStyle
+        : undefined;
+    if (emojiLevel === 0) {
+      identityParts.push("EMOJI PREFERENCE: Do NOT include emojis.");
+    } else if (emojiLevel === 1) {
+      identityParts.push("EMOJI PREFERENCE: Use minimal emojis (1-2 max).");
+    }
+    if (identityProfile.customInstructions?.trim()) {
+      identityParts.push(`PERSONALIZATION NOTES: ${identityProfile.customInstructions.trim()}`);
+    }
+    if (identityProfile.defaultSignoff?.trim()) {
+      identityParts.push(`DEFAULT SIGNOFF: End with "${identityProfile.defaultSignoff.trim()}" before hashtags.`);
+    }
+  }
+
   if (voiceProfile) {
     const parts: string[] = [];
 
@@ -150,6 +191,9 @@ export async function synthesizePost(
       const postsInfo = voiceProfile.postsAnalyzed ? ` from ${voiceProfile.postsAnalyzed} posts` : " from profile analysis";
       voiceInstructions = `\n    VOICE PROFILE (learned${postsInfo}):\n    ${parts.join("\n    ")}`;
     }
+  }
+  if (identityParts.length > 0) {
+    voiceInstructions = `${voiceInstructions}\n    CREATOR IDENTITY:\n    ${identityParts.join("\n    ")}`;
   }
 
   const prompt = `

@@ -10,6 +10,7 @@ import { CookieConsentBanner } from "./components/CookieConsentBanner";
 const LandingPage = lazy(() => import("./components/LandingPage").then((module) => ({ default: module.LandingPage })));
 const AuthPage = lazy(() => import("./components/AuthPage").then((module) => ({ default: module.AuthPage })));
 const Dashboard = lazy(() => import("./components/Dashboard"));
+const OnboardingPage = lazy(() => import("./components/OnboardingPage").then((module) => ({ default: module.OnboardingPage })));
 const BillingRoute = lazy(() => import("./components/BillingRoute"));
 const PaymentSuccess = lazy(() => import("./PaymentSuccess"));
 const ProductDemoPage = lazy(() => import("./components/demo/ProductDemoPage"));
@@ -43,6 +44,7 @@ function AppLoading() {
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [onboardingCompleted, setOnboardingCompleted] = useState<boolean | null>(null);
   const [isPro, setIsPro] = useState(false);
   const [posts, setPosts] = useState<Post[]>([]);
   const [activePostId, setActivePostId] = useState<string | null>(null);
@@ -58,6 +60,7 @@ export default function App() {
 
   useEffect(() => {
     if (!user) {
+      setOnboardingCompleted(null);
       setIsPro(false);
       return;
     }
@@ -66,12 +69,19 @@ export default function App() {
     const unsubscribe = onSnapshot(userRef, (snapshot) => {
       if (snapshot.exists()) {
         const data = snapshot.data();
+        const hasLegacyIdentity = typeof data?.whoAreYou === "string" && data.whoAreYou.trim().length > 0;
+        setOnboardingCompleted(
+          data?.onboardingCompleted === true ||
+          (data?.onboardingCompleted === undefined && hasLegacyIdentity)
+        );
         setIsPro(data?.isPro === true);
       } else {
+        setOnboardingCompleted(false);
         setIsPro(false);
       }
     }, (error) => {
       console.error("Error checking user plan status:", error);
+      setOnboardingCompleted(true);
     });
 
     return () => unsubscribe();
@@ -127,7 +137,9 @@ export default function App() {
     }
   };
 
-  if (loading) {
+  const isAuthLoading = loading || (user !== null && onboardingCompleted === null);
+
+  if (isAuthLoading) {
     return <AppLoading />;
   }
 
@@ -143,28 +155,36 @@ export default function App() {
           <Route
             path="/dashboard"
             element={isAuthenticated && user ? (
-              <Dashboard
-                user={user}
-                posts={posts}
-                activePostId={activePostId}
-                setActivePostId={setActivePostId}
-                onDeletePost={handleDeletePost}
-                isPro={isPro}
-              />
+              onboardingCompleted === false ? (
+                <OnboardingPage user={user} onComplete={() => setOnboardingCompleted(true)} />
+              ) : (
+                <Dashboard
+                  user={user}
+                  posts={posts}
+                  activePostId={activePostId}
+                  setActivePostId={setActivePostId}
+                  onDeletePost={handleDeletePost}
+                  isPro={isPro}
+                />
+              )
             ) : <Navigate to="/" replace />}
           />
           <Route path="/payment/success" element={<PaymentSuccess />} />
           <Route
             path="/billing"
             element={isAuthenticated && user ? (
-              <BillingRoute
-                user={user}
-                posts={posts}
-                activePostId={activePostId}
-                setActivePostId={setActivePostId}
-                onDeletePost={handleDeletePost}
-                isPro={isPro}
-              />
+              onboardingCompleted === false ? (
+                <OnboardingPage user={user} onComplete={() => setOnboardingCompleted(true)} />
+              ) : (
+                <BillingRoute
+                  user={user}
+                  posts={posts}
+                  activePostId={activePostId}
+                  setActivePostId={setActivePostId}
+                  onDeletePost={handleDeletePost}
+                  isPro={isPro}
+                />
+              )
             ) : <Navigate to="/" replace />}
           />
           <Route path="/admin" element={<Navigate to="/" replace />} />

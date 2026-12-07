@@ -131,15 +131,33 @@ export function OnboardingPage({ user, onComplete }: OnboardingPageProps) {
   // DB Sync state
   const [isFinalizing, setIsFinalizing] = useState(false);
 
+  const handleSkip = async () => {
+    if (isFinalizing) return;
+    setIsFinalizing(true);
+    try {
+      if (user?.uid) {
+        await setDoc(doc(db, "users", user.uid), {
+          onboardingCompleted: true,
+          updatedAt: serverTimestamp(),
+        }, { merge: true });
+      }
+    } catch (e) {
+      console.warn("Could not persist skip state:", e);
+    } finally {
+      setIsFinalizing(false);
+      onComplete();
+    }
+  };
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        onComplete();
+        void handleSkip();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onComplete]);
+  }, [user?.uid]);
 
   // Auto-trigger confetti on final step
   useEffect(() => {
@@ -464,19 +482,37 @@ Grateful to lead a team committed to scaling these workflows. The horizon looks 
       <div className="absolute bottom-[-15%] right-[-15%] w-[600px] h-[600px] rounded-full bg-[#D4522A]/4 blur-[160px] pointer-events-none" />
 
       {/* Top Header & Lightweight Progress */}
-      {currentStep > 1 && currentStep < 7 && (
-        <div className="w-full max-w-4xl mx-auto px-6 pt-8 flex items-center justify-between z-10 shrink-0">
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold tracking-wider uppercase text-[#D4522A]">Calibration</span>
-            <span className="text-xs text-[var(--pa-text-tertiary)]">Step {currentStep - 1} of 5</span>
-          </div>
-          <div className="w-48 h-1 bg-[var(--pa-bg-overlay)] rounded-full overflow-hidden">
-            <motion.div
-              className="h-full bg-[#D4522A]"
-              initial={{ width: 0 }}
-              animate={{ width: `${progressPercent}%` }}
-              transition={{ duration: 0.3 }}
-            />
+      {currentStep < 7 && (
+        <div className="w-full max-w-4xl mx-auto px-6 pt-8 flex items-center justify-between gap-4 z-10 shrink-0">
+          {currentStep > 1 ? (
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-semibold tracking-wider uppercase text-[#D4522A]">Calibration</span>
+              <span className="text-xs text-[var(--pa-text-tertiary)]">Step {currentStep - 1} of 5</span>
+            </div>
+          ) : (
+            <div className="text-xs font-mono uppercase tracking-wider text-[var(--pa-text-tertiary)]">
+              Personalize Workspace
+            </div>
+          )}
+          <div className="flex items-center gap-4">
+            {currentStep > 1 && (
+              <div className="w-36 sm:w-48 h-1 bg-[var(--pa-bg-overlay)] rounded-full overflow-hidden">
+                <motion.div
+                  className="h-full bg-[#D4522A]"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${progressPercent}%` }}
+                  transition={{ duration: 0.3 }}
+                />
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={handleSkip}
+              disabled={isFinalizing}
+              className="text-xs text-[var(--pa-text-tertiary)] hover:text-[var(--pa-text-primary)] transition-colors cursor-pointer"
+            >
+              Skip for now
+            </button>
           </div>
         </div>
       )}
