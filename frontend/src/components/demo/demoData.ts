@@ -19,7 +19,8 @@ export interface DemoPost {
 
 export const DEMO_USER = {
   name: "Alex Rivera",
-  headline: "Building PostAura · Editorial AI Workspace · 42k followers",
+  sampleLabel: "Sample",
+  headline: "Sample Persona · Editorial AI Workspace · 42k followers",
   initials: "AR",
   avatarBg: "from-amber-600 to-orange-700",
   email: "alex@example.com",

@@ -39,7 +39,7 @@ export function SettingsPage({ user }: { user: any }) {
   useEffect(() => {
     let isMounted = true;
     hasLoaded.current = false; // Reset on user change
-    
+
     async function fetchSettings() {
       try {
         setIsLoading(true);
@@ -122,7 +122,7 @@ export function SettingsPage({ user }: { user: any }) {
       }
 
       setSaveStatus("saved");
-      
+
       // Return to idle after a 3s preview of "Saved!"
       const timer = setTimeout(() => {
         setSaveStatus(prev => prev === "saved" ? "idle" : prev);
@@ -168,7 +168,7 @@ export function SettingsPage({ user }: { user: any }) {
   }, [whoAmI, selectedVibes, emojiLevel, signature, audienceType, writingStyle, customInstructions]);
 
   const toggleVibe = (id: string) => {
-    setSelectedVibes(prev => 
+    setSelectedVibes(prev =>
       prev.includes(id) ? prev.filter(v => v !== id) : [...prev, id]
     );
   };
@@ -223,22 +223,22 @@ export function SettingsPage({ user }: { user: any }) {
   return (
     <div className="flex-1 overflow-y-auto p-4 md:p-8 bg-[var(--pa-bg-base)] h-full">
       <div className="max-w-4xl mx-auto space-y-8 pb-12">
-        
+
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl md:text-3xl font-heading italic text-[var(--pa-text-primary)]">Settings</h1>
             <p className="text-sm text-[var(--pa-text-secondary)] mt-1 font-light">Control your identity and account details.</p>
           </div>
-          
+
           <div className="flex bg-[var(--pa-bg-sunken)] rounded-[var(--pa-radius-md)] p-1 border border-[var(--pa-border)] shrink-0 self-start sm:self-auto">
-            <button 
+            <button
               onClick={() => setActiveTab("ai")}
               className={`px-3 md:px-4 py-2 rounded-[var(--pa-radius-sm)] text-xs md:text-sm font-semibold transition-all cursor-pointer border-none bg-transparent ${activeTab === 'ai' ? 'bg-[var(--pa-bg-raised)] text-[var(--pa-accent)] border-[0.5px] border-[var(--pa-border-strong)] shadow-[var(--pa-shadow-sm)]' : 'text-[var(--pa-text-secondary)] hover:text-[var(--pa-text-primary)]'}`}
             >
               <Wand2 className="w-4 h-4 inline-block mr-2" />
               AI Identity
             </button>
-            <button 
+            <button
               onClick={() => setActiveTab("account")}
               className={`px-3 md:px-4 py-2 rounded-[var(--pa-radius-sm)] text-xs md:text-sm font-semibold transition-all cursor-pointer border-none bg-transparent ${activeTab === 'account' ? 'bg-[var(--pa-bg-raised)] text-[var(--pa-accent)] border-[0.5px] border-[var(--pa-border-strong)] shadow-[var(--pa-shadow-sm)]' : 'text-[var(--pa-text-secondary)] hover:text-[var(--pa-text-primary)]'}`}
             >
@@ -261,10 +261,10 @@ export function SettingsPage({ user }: { user: any }) {
                   <p className="text-xs md:text-sm text-[var(--pa-text-secondary)] font-light">The AI uses this to find trending topics specifically for you.</p>
                 </div>
               </div>
-              <textarea 
+              <textarea
                 value={whoAmI}
                 onChange={e => setWhoAmI(e.target.value)}
-                className="w-full min-h-[100px] resize-none p-4 md:p-5 rounded-[var(--pa-radius-md)] bg-[var(--pa-bg-sunken)] border-[0.5px] border-[var(--pa-border)] focus:border-[var(--pa-accent-border)] outline-none text-sm text-[var(--pa-text-primary)] placeholder:text-[var(--pa-text-secondary)]/30 transition-all duration-150"
+                className="w-full min-h-[100px] resize-none p-4 md:p-5 rounded-[var(--pa-radius-md)] bg-[var(--pa-bg-sunken)] border-[0.5px] border-[var(--pa-border)] focus-visible:border-[var(--pa-accent-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent)] text-sm text-[var(--pa-text-primary)] placeholder:text-[var(--pa-text-secondary)]/30 transition-all duration-150"
                 placeholder="e.g. A self-taught developer looking for my first startup job..."
               />
             </div>
@@ -280,7 +280,7 @@ export function SettingsPage({ user }: { user: any }) {
                   <p className="text-xs md:text-sm text-[var(--pa-text-secondary)] font-light">Select the styles that match your personality. Mix and match!</p>
                 </div>
               </div>
-              
+
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {VIBE_TAGS.map(tag => {
                   const isSelected = selectedVibes.includes(tag.id);
@@ -288,11 +288,10 @@ export function SettingsPage({ user }: { user: any }) {
                     <button
                       key={tag.id}
                       onClick={() => toggleVibe(tag.id)}
-                      className={`text-left p-4 rounded-[var(--pa-radius-md)] border-[0.5px] transition-all cursor-pointer bg-transparent ${
-                        isSelected 
-                          ? "border-[var(--pa-accent-border)] bg-[var(--pa-accent-subtle)]" 
+                      className={`text-left p-4 rounded-[var(--pa-radius-md)] border-[0.5px] transition-all cursor-pointer bg-transparent ${isSelected
+                          ? "border-[var(--pa-accent-border)] bg-[var(--pa-accent-subtle)]"
                           : "border-[var(--pa-border)] hover:border-[var(--pa-accent-border)]/50 hover:bg-[var(--pa-bg-overlay)]"
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center justify-between mb-1">
                         <span className="font-semibold text-[var(--pa-text-primary)]">{tag.label}</span>
@@ -317,15 +316,15 @@ export function SettingsPage({ user }: { user: any }) {
                     <p className="text-xs md:text-sm text-[var(--pa-text-secondary)] font-light">How many emojis per post?</p>
                   </div>
                 </div>
-                
+
                 <div className="flex justify-between items-center px-2 mb-2 text-xs font-semibold text-[var(--pa-text-secondary)]">
                   <span>None</span>
                   <span>Sprinkled</span>
                   <span>Crazy 🚀🔥</span>
                 </div>
-                <input 
-                  type="range" 
-                  min="0" max="2" 
+                <input
+                  type="range"
+                  min="0" max="2"
                   value={emojiLevel}
                   onChange={e => setEmojiLevel(parseInt(e.target.value))}
                   className="w-full accent-[var(--pa-accent)]"
@@ -342,15 +341,15 @@ export function SettingsPage({ user }: { user: any }) {
                     <p className="text-xs md:text-sm text-[var(--pa-text-secondary)] font-light">Automatically added to your posts.</p>
                   </div>
                 </div>
-                <textarea 
+                <textarea
                   value={signature}
                   onChange={e => setSignature(e.target.value)}
-                  className="w-full min-h-[80px] resize-none p-4 rounded-[var(--pa-radius-md)] bg-[var(--pa-bg-sunken)] border-[0.5px] border-[var(--pa-border)] focus:border-[var(--pa-accent-border)] outline-none text-xs md:text-sm text-[var(--pa-text-primary)] placeholder:text-[var(--pa-text-secondary)]/30 transition-all duration-150"
+                  className="w-full min-h-[80px] resize-none p-4 rounded-[var(--pa-radius-md)] bg-[var(--pa-bg-sunken)] border-[0.5px] border-[var(--pa-border)] focus-visible:border-[var(--pa-accent-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent)] text-xs md:text-sm text-[var(--pa-text-primary)] placeholder:text-[var(--pa-text-secondary)]/30 transition-all duration-150"
                   placeholder="e.g. Follow me for more tips!"
                 />
               </div>
             </div>
-            
+
             {/* Advanced AI Writing Profile */}
             <div className="bg-[var(--pa-bg-raised)] rounded-[var(--pa-radius-lg)] p-6 md:p-8 border-[0.5px] border-[var(--pa-border)] shadow-[var(--pa-shadow-sm)] space-y-6">
               <div className="flex items-center gap-3">
@@ -373,7 +372,7 @@ export function SettingsPage({ user }: { user: any }) {
                     type="text"
                     value={audienceType}
                     onChange={e => setAudienceType(e.target.value)}
-                    className="w-full p-4 rounded-[var(--pa-radius-md)] bg-[var(--pa-bg-sunken)] border-[0.5px] border-[var(--pa-border)] focus:border-[var(--pa-accent-border)] outline-none text-sm text-[var(--pa-text-primary)] placeholder:text-[var(--pa-text-secondary)]/30 transition-all duration-150"
+                    className="w-full p-4 rounded-[var(--pa-radius-md)] bg-[var(--pa-bg-sunken)] border-[0.5px] border-[var(--pa-border)] focus-visible:border-[var(--pa-accent-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent)] text-sm text-[var(--pa-text-primary)] placeholder:text-[var(--pa-text-secondary)]/30 transition-all duration-150"
                     placeholder="e.g. Early-stage founders, B2B SaaS marketers"
                   />
                 </div>
@@ -387,7 +386,7 @@ export function SettingsPage({ user }: { user: any }) {
                     type="text"
                     value={writingStyle}
                     onChange={e => setWritingStyle(e.target.value)}
-                    className="w-full p-4 rounded-[var(--pa-radius-md)] bg-[var(--pa-bg-sunken)] border-[0.5px] border-[var(--pa-border)] focus:border-[var(--pa-accent-border)] outline-none text-sm text-[var(--pa-text-primary)] placeholder:text-[var(--pa-text-secondary)]/30 transition-all duration-150"
+                    className="w-full p-4 rounded-[var(--pa-radius-md)] bg-[var(--pa-bg-sunken)] border-[0.5px] border-[var(--pa-border)] focus-visible:border-[var(--pa-accent-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent)] text-sm text-[var(--pa-text-primary)] placeholder:text-[var(--pa-text-secondary)]/30 transition-all duration-150"
                     placeholder="e.g. Bold storytelling, direct, no jargon"
                   />
                 </div>
@@ -401,12 +400,12 @@ export function SettingsPage({ user }: { user: any }) {
                 <textarea
                   value={customInstructions}
                   onChange={e => setCustomInstructions(e.target.value)}
-                  className="w-full min-h-[120px] resize-none p-5 rounded-[var(--pa-radius-md)] bg-[var(--pa-bg-sunken)] border-[0.5px] border-[var(--pa-border)] focus:border-[var(--pa-accent-border)] outline-none text-sm text-[var(--pa-text-primary)] placeholder:text-[var(--pa-text-secondary)]/30 transition-all duration-150"
+                  className="w-full min-h-[120px] resize-none p-5 rounded-[var(--pa-radius-md)] bg-[var(--pa-bg-sunken)] border-[0.5px] border-[var(--pa-border)] focus-visible:border-[var(--pa-accent-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pa-accent)] text-sm text-[var(--pa-text-primary)] placeholder:text-[var(--pa-text-secondary)]/30 transition-all duration-150"
                   placeholder="e.g. Never use corporate buzzwords like 'synergy' or 'delve'. Format bullet lists with clean hyphens, and never end with generic CTAs."
                 />
               </div>
             </div>
-            
+
             <div className="flex items-center justify-end gap-4 pt-4">
               {saveStatus === "changed" && (
                 <span className="text-amber-500 flex items-center gap-1.5 text-sm font-medium animate-pulse">
@@ -432,7 +431,7 @@ export function SettingsPage({ user }: { user: any }) {
                 </span>
               )}
 
-              <Button 
+              <Button
                 onClick={handleSaveSettings}
                 disabled={saveStatus === "saving"}
                 className="bg-[var(--pa-accent)] hover:bg-[var(--pa-accent-hover)] text-white px-8 h-12 rounded-[var(--pa-radius-md)] font-semibold shadow-[var(--pa-shadow-sm)] flex items-center gap-2 transition-all duration-150 border-none cursor-pointer"
@@ -471,7 +470,7 @@ export function SettingsPage({ user }: { user: any }) {
                     </div>
                     <Button variant="outline" size="sm" className="rounded-[var(--pa-radius-md)] border-[0.5px] border-[var(--pa-border-strong)] bg-transparent text-[var(--pa-text-secondary)] hover:bg-[var(--pa-bg-overlay)] shrink-0 cursor-pointer">Update</Button>
                   </div>
-                  
+
                   <div className="flex items-center justify-between p-3 md:p-4 rounded-[var(--pa-radius-md)] border-[0.5px] border-[var(--pa-border)] bg-[var(--pa-bg-overlay)] gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <Shield className="h-5 w-5 text-[var(--pa-text-secondary)] shrink-0" />
@@ -491,7 +490,7 @@ export function SettingsPage({ user }: { user: any }) {
                   <div className="flex items-center justify-between p-3 md:p-4 rounded-[var(--pa-radius-md)] border-[0.5px] border-[var(--pa-border)] bg-[var(--pa-bg-overlay)] gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="h-10 w-10 bg-[#0077b5]/10 rounded-full flex items-center justify-center text-[#0077b5] shrink-0">
-                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
+                        <svg className="w-5 h-5" aria-hidden="true" fill="currentColor" viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" /></svg>
                       </div>
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-[var(--pa-text-primary)]">LinkedIn Profile</p>
@@ -511,9 +510,9 @@ export function SettingsPage({ user }: { user: any }) {
                       <p className="text-sm font-semibold text-[var(--pa-error)]">Delete Account</p>
                       <p className="text-xs text-[var(--pa-text-secondary)]">Permanently remove all your posts and data.</p>
                     </div>
-                    <Button 
-                      variant="destructive" 
-                      size="sm" 
+                    <Button
+                      variant="destructive"
+                      size="sm"
                       className="rounded-[var(--pa-radius-md)] w-full sm:w-auto cursor-pointer"
                       onClick={handleDeleteAccount}
                       disabled={isDeleting}

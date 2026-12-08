@@ -9,9 +9,15 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   updateProfile,
+  type User,
 } from "firebase/auth";
 import { getFirestore, doc, setDoc, getDoc, serverTimestamp, setLogLevel } from "firebase/firestore";
-import { getAnalytics, isSupported } from "firebase/analytics";
+import {
+  getAnalytics,
+  isSupported,
+  setAnalyticsCollectionEnabled,
+  type Analytics,
+} from "firebase/analytics";
 
 function getFirebaseWebConfig(): FirebaseOptions {
   const {
@@ -53,16 +59,119 @@ if (!import.meta.env.DEV) {
   setLogLevel("silent");
 }
 
-if (typeof window !== "undefined" && import.meta.env.VITE_FIREBASE_MEASUREMENT_ID) {
-  isSupported().then((ok) => {
-    if (ok) getAnalytics(app);
-  });
+export type CookieConsentState = "accepted" | "declined" | null;
+
+const COOKIE_CONSENT_KEY = "postaura_cookie_consent";
+let analyticsInstance: Analytics | null = null;
+let analyticsInitPromise: Promise<Analytics | null> | null = null;
+
+export function getCookieConsent(): CookieConsentState {
+  if (typeof window === "undefined") return null;
+  try {
+    const stored = window.localStorage.getItem(COOKIE_CONSENT_KEY);
+    if (stored === "accepted" || stored === "declined") {
+      return stored;
+    }
+  } catch {
+    // Ignore storage read errors in restricted contexts
+  }
+  return null;
+}
+
+export async function initAnalyticsIfConsented(): Promise<Analytics | null> {
+  if (typeof window === "undefined") return null;
+  if (!import.meta.env.VITE_FIREBASE_MEASUREMENT_ID) return null;
+  if (getCookieConsent() !== "accepted") return null;
+
+  if (analyticsInstance) {
+    setAnalyticsCollectionEnabled(analyticsInstance, true);
+    return analyticsInstance;
+  }
+
+  if (!analyticsInitPromise) {
+    analyticsInitPromise = isSupported()
+      .then((ok) => {
+        if (!ok || getCookieConsent() !== "accepted") return null;
+        analyticsInstance = getAnalytics(app);
+        setAnalyticsCollectionEnabled(analyticsInstance, true);
+        return analyticsInstance;
+      })
+      .catch(() => null);
+  }
+
+  return analyticsInitPromise;
+}
+
+export function setCookieConsent(choice: "accepted" | "declined"): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(COOKIE_CONSENT_KEY, choice);
+  } catch {
+    // Ignore storage write errors in restricted contexts
+  }
+  window.dispatchEvent(new CustomEvent("postaura:cookie-consent-change", { detail: choice }));
+
+  if (choice === "accepted") {
+    void initAnalyticsIfConsented();
+  } else if (analyticsInstance) {
+    setAnalyticsCollectionEnabled(analyticsInstance, false);
+  }
+}
+
+export function clearCookieConsent(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(COOKIE_CONSENT_KEY);
+  } catch {
+    // Ignore storage remove errors in restricted contexts
+  }
+  if (analyticsInstance) {
+    setAnalyticsCollectionEnabled(analyticsInstance, false);
+  }
+  window.dispatchEvent(new CustomEvent("postaura:cookie-consent-change", { detail: null }));
+}
+
+if (typeof window !== "undefined" && getCookieConsent() === "accepted") {
+  void initAnalyticsIfConsented();
+}
+
+async function ensureUserDocument(
+  user: User,
+  authMethod: "google" | "email",
+  displayNameOverride?: string
+): Promise<void> {
+  try {
+    const userRef = doc(db, "users", user.uid);
+    const userSnap = await getDoc(userRef);
+
+    if (!userSnap.exists()) {
+      await setDoc(userRef, {
+        email: user.email,
+        displayName: displayNameOverride || user.displayName || null,
+        photoURL: authMethod === "google" ? user.photoURL || null : null,
+        createdAt: serverTimestamp(),
+        authMethod,
+        onboardingCompleted: false,
+        freeGenerationsUsed: 0,
+        isPro: false,
+        planType: "free",
+        planActivatedAt: null,
+        planExpiresAt: null,
+        razorpayPaymentId: null,
+      });
+    }
+  } catch (err) {
+    if (import.meta.env.DEV) {
+      console.warn("Failed to initialize Firestore user document:", err);
+    }
+  }
 }
 
 export const signInWithGoogle = async () => {
   try {
     // Prefer popup flow so auth doesn't depend on Firebase redirect helper hosting.
-    await signInWithPopup(auth, googleProvider);
+    const result = await signInWithPopup(auth, googleProvider);
+    await ensureUserDocument(result.user, "google");
   } catch (error) {
     const code = (error as { code?: string })?.code;
     // Fallback to redirect where popup auth is blocked or unsupported.
@@ -96,25 +205,7 @@ export const signUpWithEmail = async (email: string, password: string, displayNa
       }
     }
 
-    // Save user profile to Firestore
-    const userRef = doc(db, "users", user.uid);
-    const userSnap = await getDoc(userRef);
-
-    if (!userSnap.exists()) {
-      await setDoc(userRef, {
-        email: user.email,
-        displayName: displayName,
-        photoURL: null,
-        createdAt: serverTimestamp(),
-        authMethod: "email",
-        freeGenerationsUsed: 0,
-        isPro: false,
-        planType: "free",
-        planActivatedAt: null,
-        planExpiresAt: null,
-        razorpayPaymentId: null,
-      });
-    }
+    await ensureUserDocument(user, "email", displayName);
 
     return user;
   } catch (error) {
@@ -143,23 +234,7 @@ export const handleRedirectResult = async () => {
     if (!result) return null;
     const user = result.user;
 
-    const userRef = doc(db, "users", user.uid);
-    const userSnap = await getDoc(userRef);
-
-    if (!userSnap.exists()) {
-      await setDoc(userRef, {
-        email: user.email,
-        displayName: user.displayName,
-        photoURL: user.photoURL,
-        createdAt: serverTimestamp(),
-        freeGenerationsUsed: 0,
-        isPro: false,
-        planType: "free",
-        planActivatedAt: null,
-        planExpiresAt: null,
-        razorpayPaymentId: null,
-      });
-    }
+    await ensureUserDocument(user, "google");
 
     return user;
   } catch (error) {

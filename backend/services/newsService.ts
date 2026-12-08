@@ -23,97 +23,206 @@ export interface PostingRecommendation {
 interface CacheStore {
   data: TrendingArticle[];
   timestamp: number;
+  dayKey: string;
 }
 
 let articlesCache: CacheStore | null = null;
 let pendingRequest: Promise<TrendingArticle[]> | null = null;
-const CACHE_TTL = 15 * 60 * 1000; // 15 minutes
+const CACHE_TTL = 2 * 60 * 60 * 1000; // 2 hours
 
 const SEARCH_QUERY = "(AI OR startups OR SaaS OR \"creator economy\" OR \"software engineering\" OR productivity)";
+const GOOGLE_NEWS_RSS_URL =
+  "https://news.google.com/rss/search?q=(AI+OR+Nvidia+OR+OpenAI+OR+startups+OR+%22software+engineering%22+OR+SaaS)+when:1d&hl=en-US&gl=US&ceid=US:en";
+const HN_FRONT_PAGE_URL = "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=15";
 
-/**
- * Fetch articles from NewsAPI with SWR & Deduplication
- */
-export async function getTrendingTopics(): Promise<TrendingArticle[]> {
-  const apiKey = process.env.NEWS_API_KEY;
+function getUtcDayKey(): string {
+  return new Date().toISOString().slice(0, 10);
+}
 
-  if (!apiKey) {
-    console.warn("[newsService] NEWS_API_KEY is missing. Using fallback heuristics.");
-    return [];
-  }
-
-  const now = Date.now();
-
-  // 1. Return fresh cache immediately
-  if (articlesCache && (now - articlesCache.timestamp < CACHE_TTL)) {
-    return articlesCache.data;
-  }
-
-  // 2. SWR: If stale cache exists, trigger background fetch (deduplicated) and return stale data instantly
-  if (articlesCache) {
-    if (!pendingRequest) {
-      console.log("[newsService] Cache stale. Fetching fresh news in background...");
-      pendingRequest = fetchFromNewsAPI(apiKey)
-        .then(data => {
-          articlesCache = { data, timestamp: Date.now() };
-          pendingRequest = null;
-          return data;
-        })
-        .catch(err => {
-          console.error("[newsService] Background fetch failed:", err.message);
-          pendingRequest = null;
-          return articlesCache ? articlesCache.data : [];
-        });
-    }
-    return articlesCache.data;
-  }
-
-  // 3. No cache exists at all, must fetch synchronously (deduplicated)
-  if (!pendingRequest) {
-    pendingRequest = fetchFromNewsAPI(apiKey)
-      .then(data => {
-        articlesCache = { data, timestamp: Date.now() };
-        pendingRequest = null;
-        return data;
-      })
-      .catch(err => {
-        console.error("[newsService] Initial fetch failed:", err.message);
-        pendingRequest = null;
-        return [];
-      });
-  }
-
-  return pendingRequest;
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/<[^>]*>/g, "")
+    .trim();
 }
 
 /**
- * Perform actual HTTP request to NewsAPI
+ * Fetch recent tech & AI articles from NewsAPI + zero-key live feeds with SWR & Deduplication.
+ */
+export async function getTrendingTopics(forceRefresh = false): Promise<TrendingArticle[]> {
+  const apiKey = process.env.NEWS_API_KEY;
+  const now = Date.now();
+  const today = getUtcDayKey();
+
+  const isFresh =
+    !forceRefresh &&
+    articlesCache !== null &&
+    articlesCache.data.length > 0 &&
+    articlesCache.dayKey === today &&
+    now - articlesCache.timestamp < CACHE_TTL;
+
+  if (isFresh && articlesCache) {
+    return articlesCache.data;
+  }
+
+  const runFetch = (): Promise<TrendingArticle[]> => {
+    if (!pendingRequest) {
+      console.log("[newsService] Fetching fresh trending news articles...");
+      pendingRequest = fetchLiveArticles(apiKey)
+        .then((data) => {
+          if (data.length > 0) {
+            articlesCache = { data, timestamp: Date.now(), dayKey: getUtcDayKey() };
+            return data;
+          }
+          return articlesCache?.data || [];
+        })
+        .catch((err) => {
+          console.error("[newsService] Live news fetch failed:", err.message);
+          return articlesCache?.data || [];
+        })
+        .finally(() => {
+          pendingRequest = null;
+        });
+    }
+    return pendingRequest;
+  };
+
+  // SWR when stale cache exists unless explicitly forcing fresh articles
+  if (!forceRefresh && articlesCache && articlesCache.data.length > 0) {
+    void runFetch();
+    return articlesCache.data;
+  }
+
+  return runFetch();
+}
+
+async function fetchLiveArticles(apiKey?: string): Promise<TrendingArticle[]> {
+  const [gnewsRes, newsApiRes, hnRes] = await Promise.allSettled([
+    fetchFromGoogleNewsRSS(),
+    apiKey ? fetchFromNewsAPI(apiKey) : Promise.resolve([] as TrendingArticle[]),
+    fetchFromHackerNews(),
+  ]);
+
+  const collected: TrendingArticle[] = [];
+  if (newsApiRes.status === "fulfilled") collected.push(...newsApiRes.value);
+  else console.warn("[newsService] NewsAPI unavailable:", newsApiRes.reason?.message || newsApiRes.reason);
+
+  if (gnewsRes.status === "fulfilled") collected.push(...gnewsRes.value);
+  else console.warn("[newsService] Google News RSS failed:", gnewsRes.reason?.message || gnewsRes.reason);
+
+  if (hnRes.status === "fulfilled") collected.push(...hnRes.value);
+  else console.warn("[newsService] Hacker News fetch failed:", hnRes.reason?.message || hnRes.reason);
+
+  const seen = new Set<string>();
+  const deduped: TrendingArticle[] = [];
+
+  for (const art of collected) {
+    const cleanTitle = art.title?.trim();
+    if (!cleanTitle || cleanTitle === "[Removed]") continue;
+    const key = cleanTitle.toLowerCase().slice(0, 60);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    deduped.push({ ...art, title: cleanTitle });
+  }
+
+  deduped.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
+  return deduped.slice(0, 25);
+}
+
+/**
+ * Perform actual HTTP request to NewsAPI (last 48h).
  */
 async function fetchFromNewsAPI(apiKey: string): Promise<TrendingArticle[]> {
   const url = "https://newsapi.org/v2/everything";
-  
-  console.log(`[newsService] Querying NewsAPI for trend data...`);
+  const fromIso = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+
+  console.log("[newsService] Querying NewsAPI for trend data...");
   const response = await axios.get(url, {
     params: {
       q: SEARCH_QUERY,
+      from: fromIso,
       sortBy: "publishedAt",
       language: "en",
       pageSize: 15,
-      apiKey: apiKey
+      apiKey,
     },
-    timeout: 6000 // 6 second timeout safety
+    timeout: 5000,
   });
 
   if (response.data && Array.isArray(response.data.articles)) {
-    return response.data.articles.map((art: any) => ({
-      title: art.title || "",
-      source: art.source?.name || "News",
-      publishedAt: art.publishedAt || new Date().toISOString(),
-      description: art.description || ""
-    }));
+    return response.data.articles
+      .filter((art: any) => art?.title && art.title !== "[Removed]")
+      .map((art: any) => ({
+        title: art.title || "",
+        source: art.source?.name || "News",
+        publishedAt: art.publishedAt || new Date().toISOString(),
+        description: art.description || "",
+      }));
   }
 
   return [];
+}
+
+/**
+ * Zero-key daily tech/AI news feed via Google News RSS (past 24h).
+ */
+async function fetchFromGoogleNewsRSS(): Promise<TrendingArticle[]> {
+  const response = await axios.get(GOOGLE_NEWS_RSS_URL, {
+    timeout: 5000,
+    responseType: "text",
+  });
+
+  const xml = typeof response.data === "string" ? response.data : "";
+  const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 15);
+  const articles: TrendingArticle[] = [];
+
+  for (const match of items) {
+    const block = match[1];
+    const rawTitle = block.match(/<title>([\s\S]*?)<\/title>/)?.[1];
+    const pubDate = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/)?.[1];
+    const sourceTag = block.match(/<source[^>]*>([\s\S]*?)<\/source>/)?.[1];
+
+    if (!rawTitle) continue;
+    let title = decodeHtmlEntities(rawTitle);
+    const source = sourceTag ? decodeHtmlEntities(sourceTag) : "News";
+
+    if (sourceTag && title.endsWith(` - ${source}`)) {
+      title = title.slice(0, -(` - ${source}`.length)).trim();
+    }
+
+    const parsedDate = pubDate ? new Date(pubDate.trim()) : new Date();
+    articles.push({
+      title,
+      source,
+      publishedAt: Number.isNaN(parsedDate.getTime()) ? new Date().toISOString() : parsedDate.toISOString(),
+      description: title,
+    });
+  }
+
+  return articles;
+}
+
+/**
+ * Zero-key developer/startup front-page stories via Hacker News Algolia API.
+ */
+async function fetchFromHackerNews(): Promise<TrendingArticle[]> {
+  const response = await axios.get(HN_FRONT_PAGE_URL, { timeout: 4500 });
+  const hits = Array.isArray(response.data?.hits) ? response.data.hits : [];
+
+  return hits
+    .filter((hit: any) => typeof hit?.title === "string" && hit.title.trim().length > 10)
+    .slice(0, 10)
+    .map((hit: any) => ({
+      title: hit.title.trim(),
+      source: "Hacker News",
+      publishedAt: hit.created_at || new Date().toISOString(),
+      description: hit.story_text ? decodeHtmlEntities(String(hit.story_text)).slice(0, 200) : hit.title.trim(),
+    }));
 }
 
 /**
@@ -122,10 +231,10 @@ async function fetchFromNewsAPI(apiKey: string): Promise<TrendingArticle[]> {
 export async function getIndustryMomentum(industry: string): Promise<IndustryMomentum> {
   const articles = await getTrendingTopics();
   const ind = industry.toLowerCase();
-  
+
   // Filter articles matching keywords in title/description
-  const matches = articles.filter(art => 
-    art.title.toLowerCase().includes(ind) || 
+  const matches = articles.filter(art =>
+    art.title.toLowerCase().includes(ind) ||
     art.description.toLowerCase().includes(ind)
   );
 
@@ -227,7 +336,7 @@ export async function getRecommendedPostingWindow(
     if (tzRegion && tzRegion !== "UTC") {
       tzLabel = `Optimized for ${tzRegion} business hours`;
     }
-  } catch (e) {}
+  } catch (e) { }
 
   if (tzLabel) {
     reasons.push(tzLabel);

@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Link } from "react-router-dom";
-import { Mic, Sliders, Hash, Calendar, ArrowRight } from "lucide-react";
+import { FileText, Sliders, Hash, Calendar, ArrowRight } from "lucide-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -45,16 +45,16 @@ export function CoreFeatures({ onStart }: CoreFeaturesProps) {
     {
       step: "01",
       badge: "Idea Capture",
-      title: "Raw voice & thought capture",
-      desc: "Record thoughts on the go or type unfiltered brain dumps. PostAura stores your voice notes and raw notes in one distraction-free scratchpad.",
-      icon: Mic,
+      title: "Raw thought capture",
+      desc: "Jot down rough thoughts or type unfiltered brain dumps. PostAura turns your raw notes into structured drafts from one distraction-free scratchpad.",
+      icon: FileText,
       preview: (
         <div className="rounded-xl bg-stone-950 p-4 border border-stone-800 space-y-2 text-xs font-mono">
           <div className="flex items-center justify-between text-stone-400">
             <span className="flex items-center gap-1.5 text-[#D4522A]">
-              <span className="w-2 h-2 rounded-full bg-[#D4522A] animate-pulse" /> Audio Note
+              <span className="w-2 h-2 rounded-full bg-[#D4522A]" /> Scratchpad Note
             </span>
-            <span>0:42 recorded</span>
+            <span>Raw draft</span>
           </div>
           <p className="text-stone-300 italic">
             "Clients don't care how many hours you work, they care about clarity of outcome..."
@@ -92,7 +92,7 @@ export function CoreFeatures({ onStart }: CoreFeaturesProps) {
       icon: Hash,
       preview: (
         <div className="rounded-xl bg-stone-950 p-3.5 border border-stone-800 space-y-2 text-xs font-mono">
-          <div className="text-[10px] text-stone-500 uppercase tracking-wider">Select Framework:</div>
+          <div className="text-[10px] text-stone-400 uppercase tracking-wider">Select Framework:</div>
           <div className="space-y-1.5">
             <div className="p-2 rounded bg-stone-900 border border-stone-800 text-stone-300 flex items-center justify-between">
               <span>Contrarian Truth</span>
@@ -121,7 +121,7 @@ export function CoreFeatures({ onStart }: CoreFeaturesProps) {
             <span>Thu 09:15 AM</span>
             <span className="text-stone-300">Queued</span>
           </div>
-          <div className="text-[10px] text-stone-500 pt-1">
+          <div className="text-[10px] text-stone-400 pt-1">
             Linked to personal LinkedIn profile
           </div>
         </div>
@@ -168,7 +168,7 @@ export function CoreFeatures({ onStart }: CoreFeaturesProps) {
                     <div className="p-2.5 rounded-xl bg-stone-950 border border-stone-800 text-[#D4522A] group-hover:border-[#D4522A]/40 transition-colors">
                       <Icon className="h-5 w-5" />
                     </div>
-                    <span className="font-mono text-xs text-stone-500 font-medium">
+                    <span className="font-mono text-xs text-stone-400 font-medium">
                       {feat.step}
                     </span>
                   </div>
@@ -202,7 +202,7 @@ export function CoreFeatures({ onStart }: CoreFeaturesProps) {
               Ready to see the workspace in action?
             </h4>
             <p className="text-xs font-mono text-stone-400">
-              Free 7-day trial · No credit card required · Instant setup
+              3 free generations to try PostAura · No credit card required · Instant setup
             </p>
           </div>
 

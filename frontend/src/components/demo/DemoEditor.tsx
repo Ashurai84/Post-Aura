@@ -197,6 +197,9 @@ export const DemoEditor: React.FC<DemoEditorProps> = ({
                 <div className="flex items-center gap-1.5">
                   <span className="font-semibold text-sm text-stone-100">{DEMO_USER.name}</span>
                   <span className="text-[10px] text-stone-400">· 1st</span>
+                  <span className="px-1.5 py-0.5 rounded bg-stone-800 border border-stone-700 text-[10px] font-mono uppercase tracking-wider text-stone-300">
+                    {DEMO_USER.sampleLabel}
+                  </span>
                 </div>
                 <p className="text-xs text-stone-400 truncate">{DEMO_USER.headline}</p>
                 <div className="flex items-center gap-1 text-[11px] text-stone-400 mt-0.5">

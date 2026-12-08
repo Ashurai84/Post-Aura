@@ -16,6 +16,14 @@ interface CacheEntry {
 // ── In-Memory Cache ─────────────────────────────────────────────────────────
 const memoryCache = new Map<string, CacheEntry>();
 
+export function getMemoryCacheSize(): number {
+  return memoryCache.size;
+}
+
+export function clearMemoryCache(): void {
+  memoryCache.clear();
+}
+
 /**
  * Cleanup expired memory cache entries periodically to prevent leaks.
  */

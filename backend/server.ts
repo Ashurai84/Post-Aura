@@ -7,6 +7,7 @@ import { securityHeaders } from './middleware/securityHeaders';
 import { sanitizeResponse } from './middleware/sanitizeResponse';
 import { globalRateLimiter, adminRateLimiter } from './middleware/rateLimiter';
 import { startScheduler } from './scheduler';
+import { warmGlobalTrends } from './services/trendEngine';
 import { logError } from './services/monitor.service';
 
 // ✅ SAFETY: Prevent unhandled errors from crashing the server
@@ -25,15 +26,20 @@ const PORT = process.env.PORT || 8000;
 app.set('trust proxy', 1);
 
 // ✅ SECURITY: Define allowed CORS origins
-const ALLOWED_ORIGINS = [
-  "http://localhost:3000", 
-  "http://localhost:5173", 
-  "http://localhost:5174",
-  "http://localhost:5175",
-  "https://postaura.dev",
-  "https://post-aura-frontend.netlify.app",
-  "https://post-aura-admin.netlify.app"
-];
+const ALLOWED_ORIGINS = Array.from(
+  new Set([
+    "http://localhost:3000",
+    "http://localhost:5173",
+    "http://localhost:5174",
+    "http://localhost:5175",
+    "https://postaura.dev",
+    "https://www.postaura.dev",
+    "https://post-aura-frontend.netlify.app",
+    "https://post-aura-admin.netlify.app",
+    ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL.replace(/\/$/, "")] : []),
+    ...(process.env.ADMIN_URL ? [process.env.ADMIN_URL.replace(/\/$/, "")] : []),
+  ])
+);
 
 app.use(cors({
   origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
@@ -132,8 +138,9 @@ const startServer = async () => {
     console.log(`[SECURITY] ✅ Rate limiting enabled (7 CORS origins)`);
     console.log(`[SECURITY] ✅ Admin endpoints protected with stricter rate limits`);
     
-    // Start background tasks
+    // Start background tasks and pre-warm global trending topics
     startScheduler();
+    void warmGlobalTrends();
     console.log(`[PostAura] Scheduler started for background tasks.`);
   });
 };

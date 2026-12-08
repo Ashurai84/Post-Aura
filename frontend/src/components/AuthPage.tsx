@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
 import {
@@ -46,21 +46,27 @@ export function AuthPage({ mode: propMode }: AuthPageProps = {}) {
     (location.pathname === "/register" || location.pathname === "/signup"
       ? "register"
       : location.pathname === "/forgot-password"
-      ? "forgot-password"
-      : "login");
+        ? "forgot-password"
+        : "login");
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resetSent, setResetSent] = useState(false);
+  const consentRef = useRef<HTMLInputElement>(null);
+
+  const CONSENT_ERROR_MSG =
+    "Please agree to the Terms and Privacy Policy and confirm you are 18 or older.";
 
   // Clear errors and reset state when route/mode changes
   useEffect(() => {
     setError(null);
     setResetSent(false);
+    setAcceptedTerms(false);
   }, [currentMode]);
 
   // Authentication redirect listener for OAuth / persisting session
@@ -72,7 +78,7 @@ export function AuthPage({ mode: propMode }: AuthPageProps = {}) {
           navigate("/dashboard", { replace: true });
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     return () => {
       isMounted = false;
@@ -82,6 +88,11 @@ export function AuthPage({ mode: propMode }: AuthPageProps = {}) {
   // Google Sign-In
   const handleGoogleSignIn = async () => {
     if (isLoading) return;
+    if (currentMode === "register" && !acceptedTerms) {
+      setError(CONSENT_ERROR_MSG);
+      consentRef.current?.focus();
+      return;
+    }
     setIsLoading(true);
     setError(null);
     try {
@@ -143,6 +154,12 @@ export function AuthPage({ mode: propMode }: AuthPageProps = {}) {
       return;
     }
 
+    if (currentMode === "register" && !acceptedTerms) {
+      setError(CONSENT_ERROR_MSG);
+      consentRef.current?.focus();
+      return;
+    }
+
     setIsLoading(true);
     setError(null);
 
@@ -186,11 +203,18 @@ export function AuthPage({ mode: propMode }: AuthPageProps = {}) {
     }
   };
 
+  const isConsentError = error === CONSENT_ERROR_MSG;
   const isEmailError = Boolean(
-    error && (error.toLowerCase().includes("email") || error.toLowerCase().includes("account"))
+    !isConsentError &&
+    error &&
+    (error.toLowerCase().includes("email") || error.toLowerCase().includes("account"))
   );
-  const isPasswordError = Boolean(error && error.toLowerCase().includes("password"));
-  const isGeneralError = Boolean(error && !isEmailError && !isPasswordError);
+  const isPasswordError = Boolean(
+    !isConsentError && error && error.toLowerCase().includes("password")
+  );
+  const isGeneralError = Boolean(
+    error && !isConsentError && !isEmailError && !isPasswordError
+  );
 
   // Animation variants
   const fadeUp = {
@@ -391,7 +415,7 @@ export function AuthPage({ mode: propMode }: AuthPageProps = {}) {
                     PostAura
                   </span>
                 </div>
-                <div className="flex items-center gap-2 text-[10px] font-mono text-stone-500">
+                <div className="flex items-center gap-2 text-[10px] font-mono text-stone-400">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   <span>Interactive Workspace Preview</span>
                 </div>
@@ -427,7 +451,7 @@ export function AuthPage({ mode: propMode }: AuthPageProps = {}) {
                     </div>
                     <div className="text-[10px] leading-tight overflow-hidden">
                       <div className="text-stone-200 font-medium truncate">Creator</div>
-                      <div className="text-stone-500 text-[9px]">Free Plan</div>
+                      <div className="text-stone-400 text-[9px]">Free Plan</div>
                     </div>
                   </div>
                 </div>
@@ -444,7 +468,7 @@ export function AuthPage({ mode: propMode }: AuthPageProps = {}) {
                         I spent 3 weeks building our MVP with 0 users. It was exhausting but I learned a lot about focus, product, and consistency.
                         <span className="inline-block w-1.5 h-3.5 bg-[#EA541C] ml-1 animate-pulse align-middle" />
                       </p>
-                      <div className="text-right text-[10px] font-mono text-stone-600 mt-3">
+                      <div className="text-right text-[10px] font-mono text-stone-400 mt-3">
                         120/1000
                       </div>
                     </div>
@@ -765,7 +789,7 @@ export function AuthPage({ mode: propMode }: AuthPageProps = {}) {
                           Email
                         </label>
                         <div className="relative">
-                          <Mail className="w-4 h-4 text-stone-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <Mail className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                           <input
                             id="reset-email"
                             type="email"
@@ -777,7 +801,7 @@ export function AuthPage({ mode: propMode }: AuthPageProps = {}) {
                             }}
                             disabled={isLoading}
                             placeholder="name@example.com"
-                            className="w-full h-10 bg-[#181614] border border-stone-800 focus:border-[#EA541C] rounded-[8px] pl-10 pr-3 text-[14px] font-sans text-[#F5F5F4] placeholder:text-stone-600 outline-none transition-colors"
+                            className="w-full h-10 bg-[#181614] border border-stone-800 focus:border-[#EA541C] rounded-[8px] pl-10 pr-3 text-[14px] font-sans text-[#F5F5F4] placeholder:text-stone-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA541C] transition-colors"
                           />
                         </div>
                       </div>
@@ -793,7 +817,7 @@ export function AuthPage({ mode: propMode }: AuthPageProps = {}) {
                       <div className="text-center mt-3">
                         <Link
                           to="/login"
-                          className="text-xs text-stone-400 hover:text-stone-200 transition-colors"
+                          className="text-xs text-stone-400 hover:text-stone-200 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA541C]"
                         >
                           Cancel and return to sign in
                         </Link>
@@ -835,7 +859,7 @@ export function AuthPage({ mode: propMode }: AuthPageProps = {}) {
                   {/* Divider */}
                   <div className="flex items-center gap-3 my-5">
                     <div className="flex-1 h-[1px] bg-stone-800" />
-                    <span className="font-sans font-light text-[12px] text-stone-500">
+                    <span className="font-sans font-light text-[12px] text-stone-400">
                       or
                     </span>
                     <div className="flex-1 h-[1px] bg-stone-800" />
@@ -865,7 +889,7 @@ export function AuthPage({ mode: propMode }: AuthPageProps = {}) {
                           Full name
                         </label>
                         <div className="relative">
-                          <User className="w-4 h-4 text-stone-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <User className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                           <input
                             id="auth-name"
                             name="name"
@@ -878,7 +902,7 @@ export function AuthPage({ mode: propMode }: AuthPageProps = {}) {
                             }}
                             disabled={isLoading}
                             placeholder="Alex Morgan"
-                            className="w-full h-10 bg-[#181614] border border-stone-800 focus:border-[#EA541C] rounded-[8px] pl-10 pr-3 text-[14px] font-sans text-[#F5F5F4] placeholder:text-stone-600 outline-none transition-colors disabled:opacity-50"
+                            className="w-full h-10 bg-[#181614] border border-stone-800 focus:border-[#EA541C] rounded-[8px] pl-10 pr-3 text-[14px] font-sans text-[#F5F5F4] placeholder:text-stone-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA541C] transition-colors disabled:opacity-50"
                           />
                         </div>
                       </div>
@@ -893,7 +917,7 @@ export function AuthPage({ mode: propMode }: AuthPageProps = {}) {
                         Email
                       </label>
                       <div className="relative">
-                        <Mail className="w-4 h-4 text-stone-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <Mail className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                         <input
                           id="auth-email"
                           name="email"
@@ -907,7 +931,7 @@ export function AuthPage({ mode: propMode }: AuthPageProps = {}) {
                           }}
                           disabled={isLoading}
                           placeholder="name@example.com"
-                          className="w-full h-10 bg-[#181614] border border-stone-800 focus:border-[#EA541C] rounded-[8px] pl-10 pr-3 text-[14px] font-sans text-[#F5F5F4] placeholder:text-stone-600 outline-none transition-colors disabled:opacity-50"
+                          className="w-full h-10 bg-[#181614] border border-stone-800 focus:border-[#EA541C] rounded-[8px] pl-10 pr-3 text-[14px] font-sans text-[#F5F5F4] placeholder:text-stone-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA541C] transition-colors disabled:opacity-50"
                         />
                       </div>
                       {isEmailError && (
@@ -929,14 +953,14 @@ export function AuthPage({ mode: propMode }: AuthPageProps = {}) {
                         {currentMode === "login" && (
                           <Link
                             to="/forgot-password"
-                            className="text-[11px] font-sans text-stone-400 hover:text-stone-200 transition-colors"
+                            className="text-[11px] font-sans text-stone-400 hover:text-stone-200 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA541C]"
                           >
                             Forgot password?
                           </Link>
                         )}
                       </div>
                       <div className="relative">
-                        <Lock className="w-4 h-4 text-stone-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <Lock className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                         <input
                           id="auth-password"
                           name="password"
@@ -950,14 +974,14 @@ export function AuthPage({ mode: propMode }: AuthPageProps = {}) {
                           }}
                           disabled={isLoading}
                           placeholder={currentMode === "register" ? "At least 6 characters" : "••••••••"}
-                          className="w-full h-10 bg-[#181614] border border-stone-800 focus:border-[#EA541C] rounded-[8px] pl-10 pr-10 text-[14px] font-sans text-[#F5F5F4] placeholder:text-stone-600 outline-none transition-colors disabled:opacity-50"
+                          className="w-full h-10 bg-[#181614] border border-stone-800 focus:border-[#EA541C] rounded-[8px] pl-10 pr-10 text-[14px] font-sans text-[#F5F5F4] placeholder:text-stone-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA541C] transition-colors disabled:opacity-50"
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
                           disabled={isLoading}
                           aria-label={showPassword ? "Hide password" : "Show password"}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-300 cursor-pointer p-1 bg-transparent border-none"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-200 cursor-pointer p-1 bg-transparent border-none rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA541C]"
                         >
                           {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </button>
@@ -968,6 +992,62 @@ export function AuthPage({ mode: propMode }: AuthPageProps = {}) {
                         </p>
                       )}
                     </div>
+
+                    {currentMode === "register" && (
+                      <div className="space-y-1.5 pt-1">
+                        <div className="flex items-start gap-2.5">
+                          <input
+                            ref={consentRef}
+                            id="auth-consent"
+                            name="acceptedTerms"
+                            type="checkbox"
+                            required
+                            checked={acceptedTerms}
+                            onChange={(e) => {
+                              setAcceptedTerms(e.target.checked);
+                              if (isConsentError) setError(null);
+                            }}
+                            disabled={isLoading}
+                            aria-invalid={isConsentError}
+                            aria-describedby={isConsentError ? "auth-consent-error" : undefined}
+                            className="mt-0.5 h-4 w-4 shrink-0 rounded border border-stone-700 bg-[#181614] accent-[#EA541C] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA541C] disabled:opacity-50"
+                          />
+                          <label
+                            htmlFor="auth-consent"
+                            className="text-[12px] font-sans text-stone-300 leading-relaxed cursor-pointer"
+                          >
+                            I agree to the{" "}
+                            <Link
+                              to="/terms"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[#EA541C] underline hover:opacity-90 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA541C]"
+                            >
+                              Terms
+                            </Link>{" "}
+                            and{" "}
+                            <Link
+                              to="/privacy"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[#EA541C] underline hover:opacity-90 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA541C]"
+                            >
+                              Privacy Policy
+                            </Link>{" "}
+                            and confirm I am 18 or older
+                          </label>
+                        </div>
+                        {isConsentError && (
+                          <p
+                            id="auth-consent-error"
+                            role="alert"
+                            className="text-[12px] font-sans text-rose-400"
+                          >
+                            {error}
+                          </p>
+                        )}
+                      </div>
+                    )}
 
                     {/* Submit Button */}
                     <button
@@ -1032,7 +1112,7 @@ export function AuthPage({ mode: propMode }: AuthPageProps = {}) {
       {/* ──────────────────────────────────────────────────────────── */}
       <footer className="w-full relative z-10 border-t border-stone-900/80 py-6">
         <div className="max-w-[1400px] mx-auto px-6 sm:px-10">
-          <div className="text-[10px] font-mono tracking-[0.2em] uppercase text-stone-500 mb-3 text-center sm:text-left select-none">
+          <div className="text-[10px] font-mono tracking-[0.2em] uppercase text-stone-400 mb-3 text-center sm:text-left select-none">
             TRUSTED WORKSPACE FOR AMBITIOUS PROFESSIONALS
           </div>
           <div className="flex flex-wrap items-center justify-between gap-4 text-[12px] font-sans text-stone-400">
@@ -1056,7 +1136,7 @@ export function AuthPage({ mode: propMode }: AuthPageProps = {}) {
                 Built for consistent visibility
               </span>
             </div>
-            <div className="font-mono text-[11px] text-stone-600">
+            <div className="font-mono text-[11px] text-stone-400">
               PostAura v2.4
             </div>
           </div>

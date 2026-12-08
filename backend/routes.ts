@@ -331,19 +331,39 @@ router.post("/ai/synthesize", validateBody(synthesizeBodySchema), verifyFirebase
     const { topic, takeaway, audience, tone, hashtagCount } = req.body;
     const targetHashtagCount = normalizeHashtagCount(hashtagCount);
 
-    // Read voice profile from user doc (with error handling for local dev)
+    // Read voice profile and onboarding identity from user doc (with error handling for local dev)
     let voiceProfile = null;
+    let identityProfile: aiService.UserIdentityProfile | null = null;
     try {
       const userDoc = await getAdminDb().collection("users").doc(req.user!.uid).get();
       if (userDoc.exists) {
-        voiceProfile = userDoc.data()?.voiceProfile || null;
+        const userData = userDoc.data() || {};
+        voiceProfile = userData.voiceProfile || null;
+        identityProfile = {
+          whoAreYou: userData.whoAreYou,
+          writingStyle: userData.writingStyle,
+          vibeMix: userData.vibeMix,
+          emojiStyleNum: userData.emojiStyleNum,
+          emojiStyle: userData.emojiStyle,
+          defaultSignoff: userData.defaultSignoff,
+          customInstructions: userData.customInstructions,
+        };
       }
     } catch (e) {
       console.warn("[DEV] Could not read voice profile from Firebase:", (e as any)?.message);
       // Continue without voice profile - this is OK for local testing
     }
 
-    const rawResult = await aiService.synthesizePost(topic, takeaway || "", audience, tone, voiceProfile, targetHashtagCount, req.user!.uid);
+    const rawResult = await aiService.synthesizePost(
+      topic,
+      takeaway || "",
+      audience,
+      tone,
+      voiceProfile,
+      targetHashtagCount,
+      req.user!.uid,
+      identityProfile
+    );
   await incrementUsage(req.user!.uid);
     const extractedHashtags = extractHashtags(rawResult);
     const safeHashtags = ensureMandatoryHashtags(extractedHashtags, topic || "", audience || "", targetHashtagCount);

@@ -74,7 +74,8 @@ async function callRouterWithCache(
   const isCacheable =
     /inspiration|trend|hook.?today|creator.?hooks|starter.?idea|inspiration.?feed/i.test(prompt) &&
     !prompt.includes("TAKEAWAY:") &&
-    !prompt.includes("VOICE PROFILE");
+    !prompt.includes("VOICE PROFILE") &&
+    !prompt.includes("CREATOR IDENTITY");
 
   if (isCacheable) {
     const cached = await getCachedGeneration(prompt);
@@ -103,6 +104,16 @@ async function callRouterWithCache(
 
 // ── Core Service Functions ───────────────────────────────────────────────────
 
+export interface UserIdentityProfile {
+  whoAreYou?: string;
+  writingStyle?: string;
+  vibeMix?: string[];
+  emojiStyleNum?: number;
+  emojiStyle?: number | string;
+  defaultSignoff?: string;
+  customInstructions?: string;
+}
+
 export async function synthesizePost(
   topic: string,
   takeaway: string,
@@ -110,10 +121,40 @@ export async function synthesizePost(
   tone: string,
   voiceProfile?: any,
   hashtagCount = 5,
-  userId?: string
+  userId?: string,
+  identityProfile?: UserIdentityProfile | null
 ): Promise<string> {
-  // Build voice instructions from profile
+  // Build voice + onboarding identity instructions from profile
   let voiceInstructions = "";
+  const identityParts: string[] = [];
+  if (identityProfile) {
+    if (identityProfile.whoAreYou?.trim()) {
+      identityParts.push(`CREATOR BIO: ${identityProfile.whoAreYou.trim()}`);
+    }
+    if (identityProfile.writingStyle?.trim()) {
+      identityParts.push(`PREFERRED STYLE: ${identityProfile.writingStyle.trim()}`);
+    }
+    if (Array.isArray(identityProfile.vibeMix) && identityProfile.vibeMix.length > 0) {
+      identityParts.push(`VIBES: ${identityProfile.vibeMix.join(", ")}`);
+    }
+    const emojiLevel = typeof identityProfile.emojiStyleNum === "number"
+      ? identityProfile.emojiStyleNum
+      : typeof identityProfile.emojiStyle === "number"
+        ? identityProfile.emojiStyle
+        : undefined;
+    if (emojiLevel === 0) {
+      identityParts.push("EMOJI PREFERENCE: Do NOT include emojis.");
+    } else if (emojiLevel === 1) {
+      identityParts.push("EMOJI PREFERENCE: Use minimal emojis (1-2 max).");
+    }
+    if (identityProfile.customInstructions?.trim()) {
+      identityParts.push(`PERSONALIZATION NOTES: ${identityProfile.customInstructions.trim()}`);
+    }
+    if (identityProfile.defaultSignoff?.trim()) {
+      identityParts.push(`DEFAULT SIGNOFF: End with "${identityProfile.defaultSignoff.trim()}" before hashtags.`);
+    }
+  }
+
   if (voiceProfile) {
     const parts: string[] = [];
 
@@ -150,6 +191,9 @@ export async function synthesizePost(
       const postsInfo = voiceProfile.postsAnalyzed ? ` from ${voiceProfile.postsAnalyzed} posts` : " from profile analysis";
       voiceInstructions = `\n    VOICE PROFILE (learned${postsInfo}):\n    ${parts.join("\n    ")}`;
     }
+  }
+  if (identityParts.length > 0) {
+    voiceInstructions = `${voiceInstructions}\n    CREATOR IDENTITY:\n    ${identityParts.join("\n    ")}`;
   }
 
   const prompt = `
@@ -304,30 +348,25 @@ export async function enhanceTrendHeadlines(
   userId?: string
 ): Promise<string[]> {
   const articlesJson = JSON.stringify(articles.slice(0, 5));
+  const today = new Date().toISOString().slice(0, 10);
   const prompt = `
-    You are an expert LinkedIn ghostwriter. I have a list of trending professional news articles today.
-    Your task is to select and translate these trends into exactly 3 to 5 highly engaging, thought-provoking LinkedIn-native hook headlines.
+    You are an expert LinkedIn ghostwriter. Today is ${today}. Below are today's real breaking tech and business news articles.
+    Your task is to select and translate these exact stories into 3 to 5 concise, high-signal LinkedIn hook headlines.
     
     Here are the raw trending articles:
     ${articlesJson}
 
     RULES FOR CREATING HOOKS:
-    1. Do NOT write generic clickbait or "fake guru" guru-speak (e.g., "10x your productivity", "Secrets they don't want you to know", "Unleash your potential").
-    2. Write natural, professional, human-like statements. Emphasize real momentum, industry updates, developer issues, or career lessons.
-    3. Make it punchy, conversational, and direct.
-    4. Focus on categories: AI, startups, SaaS, software engineering, productivity, or creator economy.
+    1. Base EVERY headline strictly on the actual news articles above (include real companies, people, or shifts mentioned in them).
+    2. Do NOT write generic clickbait or "fake guru" guru-speak (e.g., "10x your productivity", "Secrets they don't want you to know", "Unleash your potential").
+    3. Write natural, professional, punchy statements under 14 words.
+    4. Cover the varied topics present in the articles: AI, startups, software engineering, career, SaaS, or productivity.
     
     Return the hooks strictly as a JSON array of strings. Do NOT include markdown code blocks, backticks (\`\`\`), or extra commentary. Return ONLY the raw JSON.
-    Example:
-    [
-      "AI layoffs are rising — no one talks about this",
-      "Most developers missed this WWDC update",
-      "Why AI internships are getting harder"
-    ]
   `;
 
-  const tier = await getUserTier(userId);
-  const rawResult = await callRouterWithCache(prompt, tier, 0.8, 512);
+  const tier = userId ? "pro" : await getUserTier(userId);
+  const rawResult = await callRouterWithCache(prompt, tier, 0.7, 512);
   
   try {
     const jsonMatch = rawResult.match(/\[\s*".*?"\s*\]/s) || rawResult.match(/\[\s*'.*?'\s*\]/s) || rawResult.match(/\[.*\]/s);

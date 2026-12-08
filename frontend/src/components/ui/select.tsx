@@ -39,7 +39,7 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "flex w-fit items-center justify-between gap-1.5 rounded-md border-[0.5px] border-[var(--pa-border)] bg-[var(--pa-bg-sunken)] py-2 pr-2 pl-2.5 text-sm whitespace-nowrap text-[var(--pa-text-primary)] transition-all duration-150 outline-none select-none focus-visible:border-[var(--pa-accent-border)] disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-[var(--pa-error)] data-placeholder:text-[var(--pa-text-secondary)]/50 data-[size=default]:h-9 data-[size=sm]:h-8 data-[size=sm]:rounded-sm *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex w-fit items-center justify-between gap-1.5 rounded-md border-[0.5px] border-[var(--pa-border)] bg-[var(--pa-bg-sunken)] py-2 pr-2 pl-2.5 text-sm whitespace-nowrap text-[var(--pa-text-primary)] transition-all duration-150 outline-none select-none focus-visible:border-[var(--pa-accent-border)] focus-visible:ring-2 focus-visible:ring-[var(--pa-accent)] disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-[var(--pa-error)] data-placeholder:text-[var(--pa-text-secondary)]/50 data-[size=default]:h-9 data-[size=sm]:h-8 data-[size=sm]:rounded-sm *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       {...props}
@@ -115,7 +115,7 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex w-full cursor-default items-center gap-1.5 rounded-sm py-1.5 pr-8 pl-2.5 text-sm text-[var(--pa-text-secondary)] outline-none select-none focus:bg-[var(--pa-bg-overlay)] focus:text-[var(--pa-text-primary)] focus:outline-none data-[state=checked]:text-[var(--pa-text-primary)] data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
+        "relative flex w-full cursor-default items-center gap-1.5 rounded-sm py-1.5 pr-8 pl-2.5 text-sm text-[var(--pa-text-secondary)] outline-none select-none focus:bg-[var(--pa-bg-overlay)] focus:text-[var(--pa-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--pa-accent)] data-[state=checked]:text-[var(--pa-text-primary)] data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
         className
       )}
       {...props}

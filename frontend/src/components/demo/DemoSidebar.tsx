@@ -59,11 +59,10 @@ export const DemoSidebar: React.FC<DemoSidebarProps> = ({
             <button
               type="button"
               onClick={() => onSelectTab("editor")}
-              className={`w-full flex items-center h-9 px-3 gap-3 rounded-[var(--pa-radius-sm)] border-none cursor-pointer transition-all text-sm font-sans ${
-                activeTab === "editor" && !activePostId
+              className={`w-full flex items-center h-9 px-3 gap-3 rounded-[var(--pa-radius-sm)] border-none cursor-pointer transition-all text-sm font-sans ${activeTab === "editor" && !activePostId
                   ? "bg-[var(--pa-bg-overlay)] text-[var(--pa-text-primary)] border-l-2 border-l-[var(--pa-accent)]"
                   : "text-[var(--pa-text-tertiary)] hover:bg-[var(--pa-bg-overlay)] hover:text-[var(--pa-text-secondary)] border-l-2 border-l-transparent"
-              }`}
+                }`}
             >
               <PlusCircle className="h-5 w-5 shrink-0" />
               <span>Generator</span>
@@ -72,11 +71,10 @@ export const DemoSidebar: React.FC<DemoSidebarProps> = ({
             <button
               type="button"
               onClick={() => onSelectTab("editor")}
-              className={`w-full flex items-center h-9 px-3 gap-3 rounded-[var(--pa-radius-sm)] border-none cursor-pointer transition-all text-sm font-sans ${
-                activeTab === "editor" && !!activePostId
+              className={`w-full flex items-center h-9 px-3 gap-3 rounded-[var(--pa-radius-sm)] border-none cursor-pointer transition-all text-sm font-sans ${activeTab === "editor" && !!activePostId
                   ? "bg-[var(--pa-bg-overlay)] text-[var(--pa-text-primary)] border-l-2 border-l-[var(--pa-accent)]"
                   : "text-[var(--pa-text-tertiary)] hover:bg-[var(--pa-bg-overlay)] hover:text-[var(--pa-text-secondary)] border-l-2 border-l-transparent"
-              }`}
+                }`}
             >
               <PenSquare className="h-5 w-5 shrink-0" />
               <span>Editor</span>
@@ -115,10 +113,15 @@ export const DemoSidebar: React.FC<DemoSidebarProps> = ({
             </button>
             <button
               type="button"
-              className="w-full flex items-center h-9 px-3 gap-3 rounded-[var(--pa-radius-sm)] border-none text-sm font-sans text-[var(--pa-text-tertiary)] hover:bg-[var(--pa-bg-overlay)] border-l-2 border-l-transparent"
+              className="w-full flex items-center justify-between h-9 px-3 gap-2 rounded-[var(--pa-radius-sm)] border-none text-sm font-sans text-[var(--pa-text-tertiary)] hover:bg-[var(--pa-bg-overlay)] border-l-2 border-l-transparent"
             >
-              <Compass className="h-5 w-5 shrink-0" />
-              <span>Inspirations</span>
+              <span className="flex items-center gap-3 min-w-0">
+                <Compass className="h-5 w-5 shrink-0" />
+                <span>Inspirations</span>
+              </span>
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--pa-bg-sunken)] border border-[var(--pa-border)] text-[var(--pa-text-tertiary)] shrink-0">
+                Coming soon
+              </span>
             </button>
           </div>
         </div>
@@ -140,11 +143,10 @@ export const DemoSidebar: React.FC<DemoSidebarProps> = ({
             <button
               type="button"
               onClick={() => onSelectTab("myposts")}
-              className={`w-full flex items-center h-9 px-3 gap-3 rounded-[var(--pa-radius-sm)] border-none cursor-pointer transition-all text-sm font-sans ${
-                activeTab === "myposts"
+              className={`w-full flex items-center h-9 px-3 gap-3 rounded-[var(--pa-radius-sm)] border-none cursor-pointer transition-all text-sm font-sans ${activeTab === "myposts"
                   ? "bg-[var(--pa-bg-overlay)] text-[var(--pa-text-primary)] border-l-2 border-l-[var(--pa-accent)]"
                   : "text-[var(--pa-text-tertiary)] hover:bg-[var(--pa-bg-overlay)] hover:text-[var(--pa-text-secondary)] border-l-2 border-l-transparent"
-              }`}
+                }`}
             >
               <LayoutGrid className="h-5 w-5 shrink-0" />
               <span>My Posts</span>
@@ -153,11 +155,10 @@ export const DemoSidebar: React.FC<DemoSidebarProps> = ({
             <button
               type="button"
               onClick={() => onSelectTab("calendar")}
-              className={`w-full flex items-center h-9 px-3 gap-3 rounded-[var(--pa-radius-sm)] border-none cursor-pointer transition-all text-sm font-sans ${
-                activeTab === "calendar"
+              className={`w-full flex items-center h-9 px-3 gap-3 rounded-[var(--pa-radius-sm)] border-none cursor-pointer transition-all text-sm font-sans ${activeTab === "calendar"
                   ? "bg-[var(--pa-bg-overlay)] text-[var(--pa-text-primary)] border-l-2 border-l-[var(--pa-accent)]"
                   : "text-[var(--pa-text-tertiary)] hover:bg-[var(--pa-bg-overlay)] hover:text-[var(--pa-text-secondary)] border-l-2 border-l-transparent"
-              }`}
+                }`}
             >
               <CalendarDays className="h-5 w-5 shrink-0" />
               <span>Calendar</span>
@@ -181,17 +182,27 @@ export const DemoSidebar: React.FC<DemoSidebarProps> = ({
           <div className="mt-1 space-y-0.5">
             <button
               type="button"
-              className="w-full flex items-center h-9 px-3 gap-3 rounded-[var(--pa-radius-sm)] border-none text-sm font-sans text-[var(--pa-text-tertiary)] hover:bg-[var(--pa-bg-overlay)] border-l-2 border-l-transparent"
+              className="w-full flex items-center justify-between h-9 px-3 gap-2 rounded-[var(--pa-radius-sm)] border-none text-sm font-sans text-[var(--pa-text-tertiary)] hover:bg-[var(--pa-bg-overlay)] border-l-2 border-l-transparent"
             >
-              <ChartLine className="h-5 w-5 shrink-0" />
-              <span>Metrics</span>
+              <span className="flex items-center gap-3 min-w-0">
+                <ChartLine className="h-5 w-5 shrink-0" />
+                <span>Metrics</span>
+              </span>
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--pa-bg-sunken)] border border-[var(--pa-border)] text-[var(--pa-text-tertiary)] shrink-0">
+                Coming soon
+              </span>
             </button>
             <button
               type="button"
-              className="w-full flex items-center h-9 px-3 gap-3 rounded-[var(--pa-radius-sm)] border-none text-sm font-sans text-[var(--pa-text-tertiary)] hover:bg-[var(--pa-bg-overlay)] border-l-2 border-l-transparent"
+              className="w-full flex items-center justify-between h-9 px-3 gap-2 rounded-[var(--pa-radius-sm)] border-none text-sm font-sans text-[var(--pa-text-tertiary)] hover:bg-[var(--pa-bg-overlay)] border-l-2 border-l-transparent"
             >
-              <MessageCircleMore className="h-5 w-5 shrink-0" />
-              <span>Engagement</span>
+              <span className="flex items-center gap-3 min-w-0">
+                <MessageCircleMore className="h-5 w-5 shrink-0" />
+                <span>Engagement</span>
+              </span>
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--pa-bg-sunken)] border border-[var(--pa-border)] text-[var(--pa-text-tertiary)] shrink-0">
+                Coming soon
+              </span>
             </button>
           </div>
         </div>
@@ -210,23 +221,28 @@ export const DemoSidebar: React.FC<DemoSidebarProps> = ({
           <div className="flex items-center gap-2 mb-2">
             <Sparkles className="h-4 w-4 text-[var(--pa-accent)]" />
             <p className="text-[11px] font-semibold text-[var(--pa-accent)] tracking-wide uppercase">
-              Pro Active Perks
+              Sample Preview
             </p>
           </div>
           <p className="text-[11px] text-[var(--pa-text-secondary)] font-normal leading-relaxed">
-            Unlimited AI writing & algorithm hook optimizer enabled.
+            Interactive product tour with sample creator data.
           </p>
         </div>
 
         {/* User Card */}
         <div className="flex items-center gap-3 pt-2 border-t border-[var(--pa-border)]">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-600 to-orange-700 grid place-items-center font-semibold text-xs text-white">
+          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-600 to-orange-700 grid place-items-center font-semibold text-xs text-white shrink-0">
             {DEMO_USER.initials}
           </div>
-          <div className="overflow-hidden">
-            <p className="text-xs font-medium text-[var(--pa-text-primary)] truncate">
-              {DEMO_USER.name}
-            </p>
+          <div className="overflow-hidden min-w-0">
+            <div className="flex items-center gap-1.5">
+              <p className="text-xs font-medium text-[var(--pa-text-primary)] truncate">
+                {DEMO_USER.name}
+              </p>
+              <span className="text-[9px] font-mono uppercase px-1 py-0.5 rounded bg-[var(--pa-bg-sunken)] border border-[var(--pa-border)] text-[var(--pa-text-tertiary)] shrink-0">
+                {DEMO_USER.sampleLabel}
+              </span>
+            </div>
             <p className="text-[10px] text-[var(--pa-text-tertiary)] truncate">
               {DEMO_USER.headline}
             </p>

@@ -62,11 +62,10 @@ export function PricingSection({ onStart }: PricingSectionProps) {
           </h2>
 
           <p className="text-base sm:text-lg text-stone-300 font-light leading-relaxed">
-            Start free without a credit card. Upgrade whenever you need unlimited volume and direct
-            scheduling.
+            Start with 3 free generations to try PostAura — no credit card required. Pro is coming soon.
           </p>
 
-          {/* Monthly / Annual Toggle */}
+          {/* Monthly / Annual Planned Pricing Toggle */}
           <div className="flex items-center justify-center gap-3 pt-6">
             <div className="relative inline-flex items-center bg-stone-900 border border-stone-800 rounded-full p-1 shadow-inner" role="tablist">
               <button
@@ -75,11 +74,10 @@ export function PricingSection({ onStart }: PricingSectionProps) {
                 role="tab"
                 aria-selected={!isYearly}
                 onClick={() => setIsYearly(false)}
-                className={`relative px-4 py-1.5 rounded-full text-xs font-mono transition-all duration-200 cursor-pointer ${
-                  !isYearly
-                    ? "bg-stone-800 text-stone-100 font-semibold border border-stone-700 shadow-xs"
-                    : "text-stone-400 hover:text-stone-200"
-                }`}
+                className={`relative px-4 py-1.5 rounded-full text-xs font-mono transition-all duration-200 cursor-pointer ${!isYearly
+                  ? "bg-stone-800 text-stone-100 font-semibold border border-stone-700 shadow-xs"
+                  : "text-stone-400 hover:text-stone-200"
+                  }`}
               >
                 Monthly
               </button>
@@ -89,11 +87,10 @@ export function PricingSection({ onStart }: PricingSectionProps) {
                 role="tab"
                 aria-selected={isYearly}
                 onClick={() => setIsYearly(true)}
-                className={`relative px-4 py-1.5 rounded-full text-xs font-mono transition-all duration-200 cursor-pointer ${
-                  isYearly
-                    ? "bg-stone-800 text-stone-100 font-semibold border border-stone-700 shadow-xs"
-                    : "text-stone-400 hover:text-stone-200"
-                }`}
+                className={`relative px-4 py-1.5 rounded-full text-xs font-mono transition-all duration-200 cursor-pointer ${isYearly
+                  ? "bg-stone-800 text-stone-100 font-semibold border border-stone-700 shadow-xs"
+                  : "text-stone-400 hover:text-stone-200"
+                  }`}
               >
                 Annual Billing
               </button>
@@ -120,7 +117,7 @@ export function PricingSection({ onStart }: PricingSectionProps) {
                   Starter Plan
                 </span>
                 <h3 className="font-serif italic text-2xl text-stone-100 font-normal">
-                  Free Forever
+                  Starter Trial
                 </h3>
                 <p className="text-xs text-stone-400">
                   Ideal for testing the writing workspace.
@@ -129,13 +126,13 @@ export function PricingSection({ onStart }: PricingSectionProps) {
 
               <div className="flex items-baseline gap-1.5 pt-2">
                 <span className="font-serif italic text-5xl text-stone-100">₹0</span>
-                <span className="font-mono text-xs text-stone-400">/ month</span>
+                <span className="font-mono text-xs text-stone-400">· 3 free generations to try PostAura</span>
               </div>
 
               <div className="pt-4 border-t border-stone-800/80 space-y-3 font-sans text-xs text-stone-300">
                 <div className="flex items-center gap-2.5">
                   <Check className="h-4 w-4 text-stone-400 shrink-0" />
-                  <span>Limited AI generations per month</span>
+                  <span>3 free generations to try PostAura</span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <Check className="h-4 w-4 text-stone-400 shrink-0" />
@@ -143,7 +140,7 @@ export function PricingSection({ onStart }: PricingSectionProps) {
                 </div>
                 <div className="flex items-center gap-2.5">
                   <Check className="h-4 w-4 text-stone-400 shrink-0" />
-                  <span>Standard inspiration feed</span>
+                  <span>Editorial post editor &amp; drafts</span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <Check className="h-4 w-4 text-stone-400 shrink-0" />
@@ -161,16 +158,16 @@ export function PricingSection({ onStart }: PricingSectionProps) {
                 <span>Start Writing Free</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
-              <p className="text-[11px] font-mono text-stone-500 text-center">
+              <p className="text-[11px] font-mono text-stone-400 text-center">
                 No credit card required
               </p>
             </div>
           </div>
 
-          {/* Pro Tier (Featured) */}
+          {/* Pro Tier (Coming Soon) */}
           <div className="flex flex-col justify-between rounded-2xl bg-stone-900 border-2 border-[#D4522A] p-8 shadow-[0_8px_32px_rgba(212,82,42,0.15)] relative">
             <div className="absolute -top-3 left-8 px-3 py-0.5 rounded-full bg-[#D4522A] text-white text-[10px] font-mono uppercase tracking-wider font-semibold flex items-center gap-1 shadow-sm">
-              <Sparkles className="h-3 w-3" /> Recommended
+              <Sparkles className="h-3 w-3" /> Coming Soon
             </div>
 
             <div className="space-y-6">
@@ -188,15 +185,14 @@ export function PricingSection({ onStart }: PricingSectionProps) {
 
               <div className="space-y-1 pt-2">
                 <div className="flex items-baseline gap-1.5">
-                  <span className="font-serif italic text-5xl text-stone-100">
-                    ₹{isYearly ? "79" : "99"}
+                  <span className="font-serif italic text-4xl text-stone-100">
+                    Pro is coming soon
                   </span>
-                  <span className="font-mono text-xs text-stone-400">/ month</span>
                 </div>
                 <p className="text-[11px] font-mono text-[#D4522A]">
                   {isYearly
-                    ? "Billed annually at ₹948/yr (Save 20%)"
-                    : "Billed monthly"}
+                    ? "Planned rate: ₹79/mo (billed annually) when live"
+                    : "Planned rate: ₹99/mo when live"}
                 </p>
               </div>
 
@@ -219,22 +215,25 @@ export function PricingSection({ onStart }: PricingSectionProps) {
                 </div>
                 <div className="flex items-center gap-2.5">
                   <Check className="h-4 w-4 text-[#D4522A] shrink-0" />
-                  <span>Priority email support</span>
+                  <span>Email support</span>
                 </div>
               </div>
             </div>
 
             <div className="pt-8 mt-6 border-t border-stone-800/80 space-y-3">
-              <Link
-                to="/register"
+              <div className="w-full h-11 rounded-lg bg-stone-950 text-stone-300 border border-stone-800 font-medium text-xs flex items-center justify-center">
+                Pro is coming soon
+              </div>
+              <a
+                href="mailto:hello@postaura.dev?subject=Notify%20me%20when%20PostAura%20Pro%20launches"
                 id="pricing-pro-plan-btn"
                 className="w-full h-11 rounded-lg bg-[#D4522A] hover:bg-[#b8431e] text-white font-medium text-xs flex items-center justify-center gap-2 shadow-[0_4px_16px_rgba(212,82,42,0.3)] hover:shadow-[0_8px_24px_rgba(212,82,42,0.4)] transition-all"
               >
-                <span>Start 7-Day Free Trial</span>
+                <span>Notify me</span>
                 <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
+              </a>
               <p className="text-[11px] font-mono text-stone-400 text-center">
-                Cancel anytime in 1 click · Zero lock-in
+                Payments are not open yet · Email hello@postaura.dev for launch updates
               </p>
             </div>
           </div>

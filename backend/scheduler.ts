@@ -1,9 +1,20 @@
 import cron from "node-cron";
 import { getAdminDb, FieldValue } from "./services/firebaseAdmin";
 import { EncryptionService } from "./services/encryption";
+import { refreshGlobalTrends } from "./services/trendEngine";
 import axios from "axios";
 
 export const startScheduler = () => {
+  // Refresh global trending topics every 6 hours (guaranteed multiple updates per 24h)
+  cron.schedule("0 */6 * * *", async () => {
+    try {
+      console.log("[Scheduler] Running scheduled global trends refresh...");
+      await refreshGlobalTrends(true);
+    } catch (error) {
+      console.error("[Scheduler] Failed to refresh global trends:", error);
+    }
+  });
+
   // Check every minute for scheduled posts that are due
   cron.schedule("* * * * *", async () => {
     try {
@@ -102,8 +113,13 @@ export const startScheduler = () => {
           await doc.ref.update({ status: "failed", error: postError.message || "Unknown error" });
         }
       }
-    } catch (error) {
-      console.error("[Scheduler] Error running cron job:", error);
+    } catch (error: any) {
+      const msg = error?.message || String(error);
+      if (error?.code === 14 || /ENOTFOUND|ECONNREFUSED|UNAVAILABLE|ETIMEDOUT/i.test(msg)) {
+        console.warn("[Scheduler] Skipping scheduled post check (network/Firestore unreachable).");
+      } else {
+        console.error("[Scheduler] Error running cron job:", msg);
+      }
     }
   });
 };
